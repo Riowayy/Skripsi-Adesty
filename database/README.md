@@ -1,6 +1,6 @@
 # Fondasi database dan akun internal
 
-Fase 7A mengaktifkan login dan hak akses Pemilik serta Kasir. Fase 7B mengintegrasikan katalog dan stok harian. Fase 7C mengintegrasikan penjualan langsung pada POS Kasir. Halaman publik tetap dapat dibuka tanpa akun.
+Fase 7A mengaktifkan login dan hak akses Pemilik serta Kasir. Fase 7B mengintegrasikan katalog dan stok harian. Fase 7C mengintegrasikan penjualan langsung pada POS Kasir. Fase 7D mengintegrasikan pengajuan pelanggan tanpa akun dan antrean baca-saja.
 
 ## XAMPP
 
@@ -41,7 +41,7 @@ Buka `login/login.php`. URL lama `login/login.html` tetap dapat digunakan melalu
 | --- | --- | --- |
 | Autentikasi | `users`, `auth_login_attempts` | Dipakai pada Fase 7A |
 | Katalog dan stok | `product_categories`, `products`, `daily_product_stocks`, `stock_adjustment_logs` | Dipakai pada Fase 7B |
-| Pesanan | `orders`, `order_items`, `order_status_logs`, `order_change_logs` | Struktur dasar |
+| Pesanan | `orders`, `order_items`, `order_status_logs`, `order_change_logs` | Fase 7D memakai tiga tabel pertama untuk pengajuan, snapshot item, dan peristiwa awal |
 | Penjualan | `sales_transactions`, `sales_transaction_items` | Dipakai pada Fase 7C untuk transaksi langsung |
 
 - D-01, D-04, D-05 dan D-08 masih menentukan wewenang dan transisi status, pemenuhan di luar jam operasional, pengantaran, serta proses perubahan pesanan. Kolom status dan pemenuhan belum menentukan alur atau default bisnis.
@@ -65,3 +65,11 @@ Acuan teknis mencakup pengaturan cookie dan sesi PHP, hashing kata sandi, serta 
 - Kasir menjual produk aktif dengan sisa stok pada tanggal WITA berjalan. Header transaksi, snapshot item, dan pengurangan stok menjadi satu commit. Kunci idempotensi unik memastikan retry mengembalikan nomor transaksi yang sama. Payload berbeda untuk kunci yang sudah digunakan ditolak.
 - Untuk tunai, backend menyimpan nominal diterima dan kembalian. Untuk QRIS, kasir memeriksa pembayaran melalui sarana resmi toko dan mengonfirmasinya sebelum menyimpan. POS memakai QRIS resmi yang tersedia di toko. Kolom uang diterima dan kembalian tunai bernilai `NULL` untuk QRIS. Status `completed` berarti penjualan langsung telah tercatat.
 - `sold_at` disimpan dalam UTC. POS mengonversi awal dan akhir hari WITA ke UTC saat memilih transaksi dan mengubah jam kembali ke WITA untuk tampilan.
+
+## Fase 7D
+
+- Skema dasar dan migrasi 002 sudah mencukupi. Tambahkan izin runtime `SELECT, INSERT` pada `orders` dan `order_items`, serta `INSERT` pada `order_status_logs`. Pembatas pengajuan memakai tabel counter `auth_login_attempts` yang sudah ada. Kunci pengajuan dan kunci login memiliki namespace berbeda.
+- Server menyimpan `order_placed_at` dan `scheduled_at` dalam UTC. Jadwal ditafsirkan dalam WITA. Tanggal yang sama masuk antrean Kasir hari berjalan, dan tanggal mendatang masuk antrean Pemilik menurut jadwal terdekat.
+- `submitted` berarti menunggu pemeriksaan toko. Header, snapshot item dan peristiwa awal disimpan dalam satu transaksi. Tunai dan QRIS disimpan sebagai pilihan metode untuk diperiksa. Pengajuan tidak memotong stok atau membuat penjualan POS.
+- Form membuka opsi Diambil di Toko. Diantar menunggu D-05. Alamat dan geotag wajib sesuai penanda pada desain form. Jadwal di luar jam biasa diterima sebagai permintaan untuk diperiksa, menunggu prosedur D-04.
+- Draft pengajuan menggunakan kunci idempotensi yang terikat sesi. Konfirmasi sesudah simpan memakai sesi yang sama. Nomor pesanan berfungsi sebagai referensi. Detail hanya tersedia melalui antrean internal sesuai role dan jenis pesanan. Cek status pelanggan menunggu D-07.

@@ -129,10 +129,14 @@ function verifyCredentials(string $username, string $password): ?array
 
 function consumeLoginAttempt(): bool
 {
+    return consumeRequestAttempt('', LOGIN_MAX_ATTEMPTS, LOGIN_WINDOW_MINUTES);
+}
+
+function consumeRequestAttempt(string $scope, int $limit, int $window): bool
+{
     // Use the server-observed address, without trusting client-supplied proxy headers.
-    $client = hash('sha256', $_SERVER['REMOTE_ADDR'] ?? '');
-    $window = LOGIN_WINDOW_MINUTES;
-    $cappedAttempts = LOGIN_MAX_ATTEMPTS + 1;
+    $client = hash('sha256', $scope . ($_SERVER['REMOTE_ADDR'] ?? ''));
+    $cappedAttempts = $limit + 1;
     $pdo = database();
     $pdo->beginTransaction();
     try {
@@ -156,7 +160,7 @@ function consumeLoginAttempt(): bool
         throw $error;
     }
 
-    return $attempts <= LOGIN_MAX_ATTEMPTS;
+    return $attempts <= $limit;
 }
 
 function signIn(array $user): void

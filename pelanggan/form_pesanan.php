@@ -1,3 +1,46 @@
+<?php
+require __DIR__ . '/../app/bootstrap.php';
+require __DIR__ . '/../app/orders.php';
+
+$method = $_SERVER['REQUEST_METHOD'];
+if (!in_array($method, ['GET', 'HEAD', 'POST'], true)) {
+    header('Allow: GET, HEAD, POST');
+    rejectAuthRequest(405, 'Metode permintaan tidak didukung.');
+}
+$csrf = csrfToken();
+$errorMessage = null;
+$receipt = null;
+$input = [];
+if ($method === 'POST') {
+    if (!hasValidCsrfToken($_POST['csrf_token'] ?? null)) {
+        rejectAuthRequest(403, 'Token keamanan tidak valid.');
+    }
+    $input = $_POST;
+    try {
+        $_SESSION['order_receipt'] = saveOrder(database(), orderDraft($input, $csrf));
+        redirectTo('form_pesanan.php?submitted=1');
+    } catch (DomainException $error) {
+        http_response_code($error->getCode());
+        if ($error->getCode() === 429) {
+            header('Retry-After: 900');
+        }
+        $errorMessage = $error->getMessage();
+    } catch (Throwable $error) {
+        error_log('[Berkat Ikhtiar] ' . get_class($error) . ' saat menyimpan pengajuan.');
+        http_response_code(503);
+        $errorMessage = 'Status pengajuan belum dapat dipastikan. Coba kirim ulang dari formulir ini.';
+    }
+} elseif (isset($_GET['submitted']) && $method === 'GET') {
+    $receipt = $_SESSION['order_receipt'] ?? null;
+    unset($_SESSION['order_receipt']);
+}
+$value = static fn(string $key, int $max): string => is_string($input[$key] ?? null)
+    ? escapeHtml(mb_substr($input[$key], 0, $max))
+    : '';
+$key = $input['draft'] ?? null;
+$draftKey = is_string($key) && preg_match('/\A[0-9a-f]{64}\z/', $key) ? $key : bin2hex(random_bytes(32));
+$products = publicCatalog(false, '');
+?>
 <!DOCTYPE html><html lang="id"><head>
 <meta charset="utf-8">
 <meta content="width=device-width, initial-scale=1.0" name="viewport">
@@ -50,7 +93,15 @@ require __DIR__ . '/partials/navbar.php';
 <!-- END: HeroSection -->
 <!-- BEGIN: MainContentGrid -->
 <main class="max-w-7xl mx-auto px-4 sm:px-8 mt-6">
-<div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+<form method="post" action="form_pesanan.php" id="order-form" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start" data-max-quantity="<?= ORDER_MAX_QUANTITY ?>" data-max-items="<?= ORDER_MAX_ITEMS ?>">
+<input type="hidden" name="csrf_token" value="<?= escapeHtml($csrf) ?>">
+<input type="hidden" name="draft" value="<?= escapeHtml($draftKey) ?>">
+<input type="hidden" name="items" id="order-items" value="<?= $value('items', 8192) ?>">
+<?php if ($receipt): ?>
+<p role="status" class="lg:col-span-12 rounded-xl border border-[#d8e2dc] bg-[#ebf7ed] px-4 py-3 text-sm text-[#184c3a]">
+    Pengajuan <strong><?= escapeHtml($receipt['number']) ?></strong> sudah diterima untuk diperiksa oleh toko. Estimasi total <?= rupiah($receipt['total']) ?>. Jadwal dan pembayaran menunggu pemeriksaan.
+</p>
+<?php endif; ?>
 <!-- LEFT COLUMN: Forms Container (~65% width) -->
 <section class="lg:col-span-8 space-y-4" data-purpose="order-form-container">
 <!-- CARD 1: Informasi Pemesan -->
@@ -75,7 +126,7 @@ require __DIR__ . '/partials/navbar.php';
 <path d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" stroke-linecap="round" stroke-linejoin="round"></path>
 </svg>
 </span>
-<input class="custom-input w-full rounded-xl pl-10 pr-3.5 py-2.5 text-xs sm:text-sm text-gray-700 placeholder-gray-400" id="nama_pemesan" placeholder="Masukkan nama lengkap" required="" type="text">
+<input class="custom-input w-full rounded-xl pl-10 pr-3.5 py-2.5 text-xs sm:text-sm text-gray-700 placeholder-gray-400" id="nama_pemesan" name="nama_pemesan" maxlength="120" value="<?= $value('nama_pemesan', 120) ?>" placeholder="Masukkan nama lengkap" required="" type="text">
 </div>
 </div>
 <div>
@@ -88,7 +139,7 @@ require __DIR__ . '/partials/navbar.php';
 <path d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" stroke-linecap="round" stroke-linejoin="round"></path>
 </svg>
 </span>
-<input class="custom-input w-full rounded-xl pl-10 pr-3.5 py-2.5 text-xs sm:text-sm text-gray-700 placeholder-gray-400" id="email_pemesan" placeholder="Masukkan alamat email" required="" type="email">
+<input class="custom-input w-full rounded-xl pl-10 pr-3.5 py-2.5 text-xs sm:text-sm text-gray-700 placeholder-gray-400" id="email_pemesan" name="email_pemesan" maxlength="254" value="<?= $value('email_pemesan', 254) ?>" placeholder="Masukkan alamat email" required="" type="email">
 </div>
 </div>
 </div>
@@ -104,7 +155,7 @@ require __DIR__ . '/partials/navbar.php';
 <path d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" stroke-linecap="round" stroke-linejoin="round"></path>
 </svg>
 </span>
-<input class="custom-input w-full rounded-xl pl-10 pr-3.5 py-2.5 text-xs sm:text-sm text-gray-700 placeholder-gray-400" id="alamat_lengkap" placeholder="Masukkan alamat lengkap (jalan, nomor, kelurahan, kecamatan)" required="" type="text">
+<input class="custom-input w-full rounded-xl pl-10 pr-3.5 py-2.5 text-xs sm:text-sm text-gray-700 placeholder-gray-400" id="alamat_lengkap" name="alamat_lengkap" maxlength="1000" value="<?= $value('alamat_lengkap', 1000) ?>" placeholder="Masukkan alamat lengkap (jalan, nomor, kelurahan, kecamatan)" required="" type="text">
 </div>
 </div>
 <!-- Row 3: Titik Lokasi Geotag -->
@@ -119,14 +170,18 @@ require __DIR__ . '/partials/navbar.php';
 <path d="M12 2v3m0 14v3m10-10h-3M5 12H2" stroke-linecap="round" stroke-linejoin="round"></path>
 </svg>
 </div>
-<input class="w-full border-0 py-2.5 px-3 text-xs sm:text-sm text-gray-700 placeholder-gray-400 focus:ring-0" id="geotag_input" placeholder="Pilih titik lokasi di peta" type="text">
-<button aria-label="Buka peta" class="bg-[#f0f6f2] hover:bg-[#e1ece4] text-[#184c3a] px-3.5 py-2.5 border-l border-[#d8e2dc] flex items-center justify-center transition-colors" type="button">
+<input class="w-full border-0 py-2.5 px-3 text-xs sm:text-sm text-gray-700 placeholder-gray-400 focus:ring-0" id="geotag_input" name="geotag" maxlength="32" value="<?= $value('geotag', 32) ?>" placeholder="Pilih titik atau isi lintang, bujur" required type="text">
+<button id="toggle-map" aria-label="Buka peta" aria-controls="map-picker" aria-expanded="false" class="bg-[#f0f6f2] hover:bg-[#e1ece4] text-[#184c3a] px-3.5 py-2.5 border-l border-[#d8e2dc] flex items-center justify-center transition-colors" type="button">
 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
 <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon>
 <line x1="8" x2="8" y1="2" y2="18"></line>
 <line x1="16" x2="16" y1="6" y2="22"></line>
 </svg>
 </button>
+</div>
+<div id="map-picker" class="hidden mt-2">
+<p id="map-notice" class="text-xs mb-2 text-gray-600" role="status">Klik titik pada peta, atau isi koordinat secara manual.</p>
+<div id="order-map" class="relative isolate h-64 rounded-xl overflow-hidden"></div>
 </div>
 </div>
 </div>
@@ -147,15 +202,12 @@ require __DIR__ . '/partials/navbar.php';
                 Pesanan Kue <span class="text-red-500">*</span>
 </label>
 <select class="custom-input w-full rounded-xl py-2.5 px-3.5 text-xs sm:text-sm text-gray-700" id="select-kue">
-<option data-price="0" value="">Pilih kue...</option>
-<option data-price="3000" value="Putu Ayu">Putu Ayu - Rp3.000/pcs</option>
-<option data-price="4000" value="Risoles Ragout">Risoles - Rp4.000/pcs</option>
-<option data-price="3500" value="Pastel Segitiga">Pastel - Rp3.500/pcs</option>
-<option data-price="25000" value="Bolu Gulung Mini">Bolu Gulung - Rp25.000/roll</option>
-<option data-price="3500" value="Onde-Onde Wijen">Onde-Onde - Rp3.500/pcs</option>
-<option data-price="3000" value="Kue Lapis Beras">Kue Lapis - Rp3.000/pcs</option>
-<option data-price="3000" value="Kue Nona Manis">Nona Manis - Rp3.000/pcs</option>
-<option data-price="3000" value="Bolu Kukus Mekar">Bolu Kukus - Rp3.000/pcs</option>
+<option value=""><?= $products ? 'Pilih kue...' : 'Belum ada kue yang bisa dipesan' ?></option>
+<?php foreach ($products as $product): ?>
+<option data-name="<?= escapeHtml($product['name']) ?>" data-price="<?= moneyCents($product['price']) ?>" value="<?= (int) $product['id'] ?>">
+    <?= escapeHtml($product['name']) ?> - <?= rupiah($product['price']) ?>/<?= escapeHtml($product['unit']) ?>
+</option>
+<?php endforeach; ?>
 </select>
 </div>
 <!-- Stepper Quantity -->
@@ -208,8 +260,11 @@ require __DIR__ . '/partials/navbar.php';
 <line x1="8" x2="8" y1="2" y2="6"></line>
 </svg>
 </span>
-<input class="custom-input w-full rounded-xl pl-10 pr-3.5 py-2.5 text-xs sm:text-sm text-gray-700" id="jadwal-tanggal" placeholder="Pilih tanggal" type="date">
+<input class="custom-input w-full rounded-xl pl-10 pr-3.5 py-2.5 text-xs sm:text-sm text-gray-700" id="jadwal-tanggal" name="jadwal_tanggal" min="<?= escapeHtml(stockDateToday()) ?>" value="<?= $value('jadwal_tanggal', 10) ?>" required type="date">
 </div>
+<label class="block text-xs font-bold text-gray-700 mt-3 mb-1.5" for="jadwal-jam">Jam Pesanan (WITA) <span class="text-red-500">*</span></label>
+<input class="custom-input w-full rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-gray-700" id="jadwal-jam" name="jadwal_jam" value="<?= $value('jadwal_jam', 5) ?>" required type="time">
+<p id="schedule-note" class="hidden mt-2 text-xs text-[#8e531e]">Jadwal ini di luar jam operasional biasa 07.00 sampai 13.00 WITA dan perlu diperiksa toko.</p>
 </div>
 <!-- Metode Pengambilan Radios -->
 <div>
@@ -218,7 +273,7 @@ require __DIR__ . '/partials/navbar.php';
 </span>
 <div class="grid grid-cols-2 gap-2">
 <!-- Option: Diambil di Toko (Active default) -->
-<label class="flex items-center gap-2 p-2.5 border rounded-xl cursor-pointer text-xs font-semibold transition-all border-[#2d7d5d] bg-[#ebf7ed] text-[#184c3a]">
+<label class="order-choice flex items-center gap-2 p-2.5 border rounded-xl cursor-pointer text-xs font-medium text-gray-700 border-gray-200 hover:bg-gray-50 transition-all">
 <input checked="" class="text-[#184c3a] focus:ring-[#184c3a]" name="metode_pengambilan" type="radio" value="pickup">
 <svg class="w-4 h-4 shrink-0 text-[#184c3a]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
 <path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" stroke-linecap="round" stroke-linejoin="round"></path>
@@ -226,8 +281,8 @@ require __DIR__ . '/partials/navbar.php';
 <span class="truncate">Diambil di Toko</span>
 </label>
 <!-- Option: Diantar ke Alamat -->
-<label class="flex items-center gap-2 p-2.5 border rounded-xl cursor-pointer text-xs font-medium text-gray-700 border-gray-200 hover:bg-gray-50 transition-all">
-<input class="text-[#184c3a] focus:ring-[#184c3a]" name="metode_pengambilan" type="radio" value="delivery">
+<label class="order-choice flex items-center gap-2 p-2.5 border rounded-xl text-xs font-medium text-gray-500 border-gray-200">
+<input class="text-[#184c3a] focus:ring-[#184c3a]" name="metode_pengambilan" type="radio" value="delivery" disabled aria-describedby="delivery-note">
 <svg class="w-4 h-4 shrink-0 text-gray-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
 <rect height="13" width="15" x="1" y="3"></rect>
 <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon>
@@ -237,6 +292,7 @@ require __DIR__ . '/partials/navbar.php';
 <span class="truncate">Diantar ke Alamat</span>
 </label>
 </div>
+<p id="delivery-note" class="mt-2 text-xs text-gray-500">Layanan antar belum tersedia.</p>
 </div>
 </div>
 </article>
@@ -251,7 +307,7 @@ require __DIR__ . '/partials/navbar.php';
 </svg>
 <label class="text-xs font-bold text-gray-700" for="catatan_pesanan">Catatan Pesanan</label>
 </div>
-<textarea class="custom-input w-full rounded-xl py-2 px-3 text-xs sm:text-sm text-gray-700 placeholder-gray-400 resize-none" id="catatan_pesanan" placeholder="Tulis catatan untuk pesanan Anda (opsional)" rows="2"></textarea>
+<textarea class="custom-input w-full rounded-xl py-2 px-3 text-xs sm:text-sm text-gray-700 placeholder-gray-400 resize-none" id="catatan_pesanan" name="catatan_pesanan" maxlength="1000" placeholder="Tulis catatan untuk pesanan Anda (opsional)" rows="2"><?= $value('catatan_pesanan', 1000) ?></textarea>
 </div>
 <!-- Right Sub-card: Metode Pembayaran -->
 <div>
@@ -260,8 +316,8 @@ require __DIR__ . '/partials/navbar.php';
 </span>
 <div class="grid grid-cols-2 gap-2">
 <!-- Option Tunai (Active default) -->
-<label class="flex items-center gap-2 p-2.5 border rounded-xl cursor-pointer text-xs font-semibold transition-all border-[#2d7d5d] bg-[#ebf7ed] text-[#184c3a]">
-<input checked="" class="text-[#184c3a] focus:ring-[#184c3a]" name="metode_pembayaran" type="radio" value="cash">
+<label class="order-choice flex items-center gap-2 p-2.5 border rounded-xl cursor-pointer text-xs font-medium text-gray-700 border-gray-200 hover:bg-gray-50 transition-all">
+<input <?= ($input['metode_pembayaran'] ?? 'cash') !== 'qris' ? 'checked' : '' ?> class="text-[#184c3a] focus:ring-[#184c3a]" name="metode_pembayaran" type="radio" value="cash">
 <!-- Wallet icon -->
 <svg class="w-4 h-4 shrink-0 text-[#184c3a]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
 <rect height="14" rx="2" width="20" x="2" y="5"></rect>
@@ -270,8 +326,8 @@ require __DIR__ . '/partials/navbar.php';
 <span class="truncate">Tunai (Cash)</span>
 </label>
 <!-- Option QRIS -->
-<label class="flex items-center gap-2 p-2.5 border rounded-xl cursor-pointer text-xs font-medium text-gray-700 border-gray-200 hover:bg-gray-50 transition-all">
-<input class="text-[#184c3a] focus:ring-[#184c3a]" name="metode_pembayaran" type="radio" value="qris">
+<label class="order-choice flex items-center gap-2 p-2.5 border rounded-xl cursor-pointer text-xs font-medium text-gray-700 border-gray-200 hover:bg-gray-50 transition-all">
+<input class="text-[#184c3a] focus:ring-[#184c3a]" name="metode_pembayaran" type="radio" value="qris" <?= ($input['metode_pembayaran'] ?? null) === 'qris' ? 'checked' : '' ?>>
 <!-- QR icon -->
 <svg class="w-4 h-4 shrink-0 text-gray-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
 <rect height="7" width="7" x="3" y="3"></rect>
@@ -324,8 +380,16 @@ require __DIR__ . '/partials/navbar.php';
 <span class="font-bold text-xs sm:text-sm text-[#184c3a]">Estimasi Total</span>
 <span class="font-bold text-base sm:text-lg text-[#184c3a]" id="grand-total">Rp0</span>
 </div>
+<p id="order-error" role="alert" class="<?= $errorMessage === null ? 'hidden ' : '' ?>mb-3 text-xs text-red-700" tabindex="-1"><?= escapeHtml($errorMessage ?? '') ?></p>
+<template id="summary-item-template">
+<div class="py-2 flex items-center justify-between text-xs text-gray-700">
+    <div><div class="font-bold text-[#184c3a]" data-name></div><div class="text-[11px] text-gray-500" data-quantity></div></div>
+    <div class="flex items-center gap-2"><span class="font-bold text-gray-800" data-subtotal></span>
+    <button type="button" class="text-red-600 hover:text-red-800 font-bold ml-1" data-remove>&times;</button></div>
+</div>
+</template>
 <!-- CTA Submit Button -->
-<button class="w-full bg-[#184c3a] hover:bg-[#0b3d2b] active:scale-[0.99] text-white font-bold py-3 px-4 rounded-xl shadow transition flex items-center justify-center gap-2 text-sm sm:text-base" id="btn-ajukan-pesanan" type="button">
+<button class="w-full bg-[#184c3a] hover:bg-[#0b3d2b] active:scale-[0.99] text-white font-bold py-3 px-4 rounded-xl shadow transition flex items-center justify-center gap-2 text-sm sm:text-base" id="btn-ajukan-pesanan" type="submit">
 <svg class="w-4 h-4 transform rotate-45 mb-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
 <line x1="22" x2="11" y1="2" y2="13"></line>
 <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
@@ -346,7 +410,7 @@ require __DIR__ . '/partials/navbar.php';
 </div>
 </div>
 </aside>
-</div>
+</form>
 </main>
 <!-- END: MainContentGrid -->
 <!-- BEGIN: InteractiveScript -->

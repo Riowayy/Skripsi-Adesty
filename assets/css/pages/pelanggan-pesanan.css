@@ -26,3 +26,9 @@ body {
   outline: none;
   box-shadow: 0 0 0 2px rgba(24, 76, 58, 0.15);
 }
+.order-choice:has(input:checked) {
+    background-color: #ebf7ed;
+    border-color: #2d7d5d;
+    color: #184c3a;
+    font-weight: 600;
+}

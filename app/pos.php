@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/catalog.php';
 
-const POS_MAX_CENTS = 99999999999999;
-
 function posProducts(PDO $pdo, string $date): array
 {
     $query = $pdo->prepare('SELECT p.id, p.name, p.unit, p.price, p.image_path, s.quantity_remaining
@@ -34,15 +32,11 @@ function posSalesToday(PDO $pdo, string $date): array
 
 function posCents(mixed $amount): int
 {
-    if (!is_string($amount) || !preg_match('/\A([0-9]{1,12})(?:\.([0-9]{1,2}))?\z/', $amount, $parts)) {
+    $cents = is_string($amount) ? moneyCents($amount) : null;
+    if ($cents === null) {
         throw new DomainException('Nominal pembayaran tidak valid.', 422);
     }
-    return (int) $parts[1] * 100 + (int) str_pad($parts[2] ?? '', 2, '0');
-}
-
-function posDecimal(int $cents): string
-{
-    return intdiv($cents, 100) . '.' . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
+    return $cents;
 }
 
 function posDraft(array $data): array
@@ -132,12 +126,12 @@ function posLockItems(PDO $pdo, array $draft): array
             throw new DomainException('Stok ' . $row['name'] . ' tidak cukup. Muat ulang halaman.', 409);
         }
         $price = posCents($row['price']);
-        if ($price > intdiv(POS_MAX_CENTS - $total, $quantity)) {
+        if ($price > intdiv(MONEY_MAX_CENTS - $total, $quantity)) {
             throw new DomainException('Total melebihi batas transaksi.', 422);
         }
         $subtotal = $price * $quantity;
         $total += $subtotal;
-        $items[$id] = $row + ['stock_id' => $available['id'], 'quantity' => $quantity, 'subtotal' => posDecimal($subtotal)];
+        $items[$id] = $row + ['stock_id' => $available['id'], 'quantity' => $quantity, 'subtotal' => decimalMoney($subtotal)];
     }
     return [$items, $total];
 }
@@ -161,7 +155,7 @@ function posSaveSale(PDO $pdo, array $draft, int $cashier): array
         if ($received !== null && $received < $total) {
             throw new DomainException('Uang pembeli kurang dari total pembayaran.', 422);
         }
-        $change = $received === null ? null : posDecimal($received - $total);
+        $change = $received === null ? null : decimalMoney($received - $total);
         $now = new DateTimeImmutable('now', new DateTimeZone('Asia/Makassar'));
         if ($draft['date'] !== $now->format('Y-m-d')) {
             throw new DomainException('Tanggal penjualan sudah berganti. Muat ulang halaman.', 409);
@@ -171,8 +165,8 @@ function posSaveSale(PDO $pdo, array $draft, int $cashier): array
             (transaction_no, cashier_id, payment_method, total, amount_received, change_amount, sold_at, status, idempotency_key)
             VALUES (?, ?, ?, ?, ?, ?, ?, 'completed', ?)");
         $header->execute([
-            $number, $cashier, $draft['method'], posDecimal($total),
-            $received === null ? null : posDecimal($received), $change,
+            $number, $cashier, $draft['method'], decimalMoney($total),
+            $received === null ? null : decimalMoney($received), $change,
             $now->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s'), $draft['key'],
         ]);
         $saleId = $pdo->lastInsertId();
@@ -189,7 +183,7 @@ function posSaveSale(PDO $pdo, array $draft, int $cashier): array
             }
         }
         $pdo->commit();
-        return ['number' => $number, 'total' => posDecimal($total), 'change' => $change];
+        return ['number' => $number, 'total' => decimalMoney($total), 'change' => $change];
     } catch (Throwable $error) {
         if ($pdo->inTransaction()) {
             $pdo->rollBack();

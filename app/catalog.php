@@ -4,6 +4,21 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/auth.php';
 
+const MONEY_MAX_CENTS = 99999999999999;
+
+function moneyCents(string $amount): ?int
+{
+    if (!preg_match('/\A([0-9]{1,12})(?:\.([0-9]{1,2}))?\z/', $amount, $parts)) {
+        return null;
+    }
+    return (int) $parts[1] * 100 + (int) str_pad($parts[2] ?? '', 2, '0');
+}
+
+function decimalMoney(int $cents): string
+{
+    return intdiv($cents, 100) . '.' . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
+}
+
 function stockDateToday(): string
 {
     return (new DateTimeImmutable('now', new DateTimeZone('Asia/Makassar')))->format('Y-m-d');

@@ -1,6 +1,8 @@
 <?php
 require __DIR__ . '/../app/bootstrap.php';
 requireRole('owner');
+require __DIR__ . '/../app/order-queue.php';
+$orders = loadOrderQueue('scheduled');
 ?>
 <!DOCTYPE html><html lang="id"><head>
 <meta charset="utf-8">
@@ -92,33 +94,33 @@ require __DIR__ . '/partials/sidebar.php';
 <!-- QUICK STATUS PILLS / RINGKASAN STATUS MODERN -->
 <section class="flex flex-wrap items-center gap-2.5" id="statusPills">
 <!-- Semua -->
-<button class="status-pill active rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 flex items-center gap-2 bg-[#184C3A] text-white shadow-sm shadow-[#184C3A]/20 px-5 py-2.5" data-order-status="all" type="button">
+<button class="status-pill active rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 flex items-center gap-2 bg-[#184C3A] text-white shadow-sm shadow-[#184C3A]/20 px-5 py-2.5" data-queue-tab data-order-status="all" type="button">
 <span>Semua Pesanan</span>
-<span class="px-2 py-0.5 rounded-full text-xs bg-white/20 text-white font-bold">10</span>
+<span class="px-2 py-0.5 rounded-full text-xs bg-white/20 text-white font-bold"><?= count($orders) ?></span>
 </button>
-<!-- Menunggu Konfirmasi -->
-<button class="status-pill rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 flex items-center gap-2 bg-white text-[#C47A35] border border-[#E4E5DF] hover:border-[#C47A35]/40 hover:bg-[#FEF7EE] px-5 py-2.5" data-order-status="Menunggu Konfirmasi" type="button">
+<!-- Menunggu Pemeriksaan -->
+<button class="status-pill rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 flex items-center gap-2 bg-white text-[#C47A35] border border-[#E4E5DF] hover:border-[#C47A35]/40 hover:bg-[#FEF7EE] px-5 py-2.5" data-queue-tab data-order-status="Menunggu Pemeriksaan" type="button">
 <span class="w-2 h-2 rounded-full bg-[#C47A35]"></span>
-<span>Menunggu Konfirmasi</span>
-<span class="px-2 py-0.5 rounded-full text-xs bg-[#FEF7EE] text-[#C47A35] font-bold border border-[#F5E2C8]">3</span>
+<span>Menunggu Pemeriksaan</span>
+<span class="px-2 py-0.5 rounded-full text-xs bg-[#FEF7EE] text-[#C47A35] font-bold border border-[#F5E2C8]"><?= count($orders) ?></span>
 </button>
 <!-- Diproses -->
-<button class="status-pill rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 flex items-center gap-2 bg-white text-[#184C3A] border border-[#E4E5DF] hover:border-[#184C3A]/40 hover:bg-[#EBF5F0] px-5 py-2.5" data-order-status="Diproses" type="button">
+<button class="status-pill rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 flex items-center gap-2 bg-white text-[#184C3A] border border-[#E4E5DF] hover:border-[#184C3A]/40 hover:bg-[#EBF5F0] px-5 py-2.5" data-queue-tab data-order-status="Diproses" type="button">
 <span class="w-2 h-2 rounded-full bg-[#184C3A]"></span>
 <span>Diproses</span>
-<span class="px-2 py-0.5 rounded-full text-xs bg-[#EBF5F0] text-[#184C3A] font-bold border border-[#CDE5D9]">4</span>
+<span class="px-2 py-0.5 rounded-full text-xs bg-[#EBF5F0] text-[#184C3A] font-bold border border-[#CDE5D9]">0</span>
 </button>
 <!-- Selesai -->
-<button class="status-pill rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 flex items-center gap-2 bg-white text-[#2B6E4F] border border-[#E4E5DF] hover:border-[#2B6E4F]/40 hover:bg-[#E8F5EE] px-5 py-2.5" data-order-status="Selesai" type="button">
+<button class="status-pill rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 flex items-center gap-2 bg-white text-[#2B6E4F] border border-[#E4E5DF] hover:border-[#2B6E4F]/40 hover:bg-[#E8F5EE] px-5 py-2.5" data-queue-tab data-order-status="Selesai" type="button">
 <span class="w-2 h-2 rounded-full bg-[#2B6E4F]"></span>
 <span>Selesai</span>
-<span class="px-2 py-0.5 rounded-full text-xs bg-[#E8F5EE] text-[#2B6E4F] font-bold border border-[#C6E6D5]">2</span>
+<span class="px-2 py-0.5 rounded-full text-xs bg-[#E8F5EE] text-[#2B6E4F] font-bold border border-[#C6E6D5]">0</span>
 </button>
 <!-- Diambil -->
-<button class="status-pill rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 flex items-center gap-2 bg-white text-[#4B5563] border border-[#E4E5DF] hover:border-gray-400 hover:bg-gray-50 px-5 py-2.5" data-order-status="Diambil" type="button">
+<button class="status-pill rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 flex items-center gap-2 bg-white text-[#4B5563] border border-[#E4E5DF] hover:border-gray-400 hover:bg-gray-50 px-5 py-2.5" data-queue-tab data-order-status="Diambil" type="button">
 <span class="w-2 h-2 rounded-full bg-gray-400"></span>
 <span>Diambil</span>
-<span class="px-2 py-0.5 rounded-full text-xs bg-gray-100 text-[#4B5563] font-bold border border-gray-200">1</span>
+<span class="px-2 py-0.5 rounded-full text-xs bg-gray-100 text-[#4B5563] font-bold border border-gray-200">0</span>
 </button>
 </section>
 <!-- TOOLBAR PENCARIAN & FILTER (Clean, Modern, Single Chevron) -->
@@ -128,15 +130,15 @@ require __DIR__ . '/partials/sidebar.php';
 <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
 <span class="material-symbols-outlined text-[20px]">search</span>
 </div>
-<input class="w-full pl-10 pr-4 py-2.5 bg-[#FCFBF7] border border-[#E4E5DF] rounded-xl text-sm text-[#25302B] placeholder:text-gray-400 focus:outline-none focus:border-[#184C3A] focus:ring-1 focus:ring-[#184C3A] transition-all" id="searchInput" placeholder="Cari nomor pesanan atau nama pemesan..." type="text">
+<input class="w-full pl-10 pr-4 py-2.5 bg-[#FCFBF7] border border-[#E4E5DF] rounded-xl text-sm text-[#25302B] placeholder:text-gray-400 focus:outline-none focus:border-[#184C3A] focus:ring-1 focus:ring-[#184C3A] transition-all" id="searchInput" data-queue-search aria-label="Cari pengajuan" placeholder="Cari nomor pesanan atau nama pemesan..." type="text">
 </div>
 <!-- Filter Dropdowns -->
 <div class="flex flex-wrap sm:flex-nowrap items-center gap-3">
 <!-- Dropdown Status (Single Elegant Chevron) -->
 <div class="relative min-w-[170px] w-full sm:w-auto">
-<select class="w-full appearance-none bg-[#FCFBF7] border border-[#E4E5DF] text-[#25302B] text-sm font-medium py-2.5 pl-3.5 pr-9 rounded-xl focus:outline-none focus:border-[#184C3A] focus:ring-1 focus:ring-[#184C3A] cursor-pointer" id="statusFilter">
+<select class="w-full appearance-none bg-[#FCFBF7] border border-[#E4E5DF] text-[#25302B] text-sm font-medium py-2.5 pl-3.5 pr-9 rounded-xl focus:outline-none focus:border-[#184C3A] focus:ring-1 focus:ring-[#184C3A] cursor-pointer" id="statusFilter" data-queue-status aria-label="Filter status">
 <option value="all">Semua Status</option>
-<option value="Menunggu Konfirmasi">Menunggu Konfirmasi</option>
+<option value="Menunggu Pemeriksaan">Menunggu Pemeriksaan</option>
 <option value="Diproses">Diproses</option>
 <option value="Selesai">Selesai</option>
 <option value="Diambil">Diambil</option>
@@ -147,7 +149,7 @@ require __DIR__ . '/partials/sidebar.php';
 </div>
 <!-- Dropdown Urutan -->
 <div class="relative min-w-[185px] w-full sm:w-auto">
-<select class="w-full appearance-none bg-[#FCFBF7] border border-[#E4E5DF] text-[#25302B] text-sm font-medium py-2.5 pl-3.5 pr-9 rounded-xl focus:outline-none focus:border-[#184C3A] focus:ring-1 focus:ring-[#184C3A] cursor-pointer" id="sortFilter">
+<select class="w-full appearance-none bg-[#FCFBF7] border border-[#E4E5DF] text-[#25302B] text-sm font-medium py-2.5 pl-3.5 pr-9 rounded-xl focus:outline-none focus:border-[#184C3A] focus:ring-1 focus:ring-[#184C3A] cursor-pointer" id="sortFilter" data-queue-sort aria-label="Urutkan jadwal">
 <option value="asc">Jadwal Terdekat</option>
 <option value="desc">Jadwal Terjauh</option>
 </select>
@@ -172,222 +174,25 @@ require __DIR__ . '/partials/sidebar.php';
 </tr>
 </thead>
 <tbody class="divide-y divide-[#E4E5DF] text-sm text-[#25302B]" id="tableBody">
-<!-- Row 1: PSN-001 (Bapak Hendra) -->
-<tr class="order-row transition-colors hover:bg-[#F9F8F5]" data-customer="Bapak Hendra" data-id="PSN-001" data-phone="0813-8822-1920" data-status="Diproses">
-<td class="py-4 px-6 font-bold text-[#184C3A] tracking-tight">
-                  PSN-001
-                </td>
+<?php foreach ($orders as $order): ?>
+<tr class="order-row transition-colors hover:bg-[#F9F8F5]" data-search="<?= escapeHtml($order['order_no'] . ' ' . $order['customer_name']) ?>"
+    data-status="Menunggu Pemeriksaan" data-schedule="<?= escapeHtml($order['scheduled_at']) ?>">
+<td class="py-4 px-6 font-bold text-[#184C3A] tracking-tight"><?= escapeHtml($order['order_no']) ?></td>
+<td class="py-4 px-4 font-semibold"><?= escapeHtml($order['customer_name']) ?></td>
 <td class="py-4 px-4">
-<div class="flex flex-col">
-<span class="font-semibold text-[#25302B]">Bapak Hendra</span>
-<span class="text-xs text-[#6B7280]">0813-8822-1920</span>
-</div>
+<?php foreach ($order['items'] as $item): ?>
+<div class="flex items-center gap-2"><span aria-hidden="true" class="material-symbols-outlined text-[18px] text-[#184C3A]">bakery_dining</span>
+<span><?= escapeHtml($item['name']) ?> &middot; <strong class="text-[#184C3A]"><?= escapeHtml($item['quantity']) ?></strong></span></div>
+<?php endforeach; ?>
 </td>
-<td class="py-4 px-4">
-<div class="flex items-center gap-2">
-<span class="material-symbols-outlined text-[18px] text-[#184C3A]">bakery_dining</span>
-<span class="font-medium text-[#25302B]">Putu Ayu <span class="text-[#6B7280]">—</span> <strong class="text-[#184C3A]">30 pcs</strong></span>
-</div>
-</td>
-<td class="py-4 px-4">
-<div class="flex items-baseline gap-1">
-<span class="font-semibold text-[#25302B]">27 Nov 2026,</span>
-<span class="text-xs text-[#6B7280] font-medium">09.00 WITA</span>
-</div>
-</td>
-<td class="py-4 px-4">
-<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#EBF5F0] text-[#184C3A] border border-[#CDE5D9]">
-<span class="w-1.5 h-1.5 rounded-full bg-[#184C3A]"></span>
-                    Diproses
-                  </span>
-</td>
-<td class="py-4 px-6 text-right">
-<button class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E4E5DF] bg-white text-[#184C3A] hover:bg-[#184C3A] hover:text-white hover:border-[#184C3A] text-xs font-semibold shadow-2xs transition-all duration-150" data-detail-id="PSN-001" type="button">
-<span>Detail</span>
-<span class="material-symbols-outlined text-[15px]">visibility</span>
-</button>
-</td>
+<td class="py-4 px-4 font-semibold"><?= orderLocalTime($order['scheduled_at'])->format('d/m/Y H.i') ?> WITA</td>
+<td class="py-4 px-4"><span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#FEF7EE] text-[#8e531e] border border-[#F5E2C8]">
+<span class="w-1.5 h-1.5 rounded-full bg-[#C47A35]"></span>Menunggu Pemeriksaan</span></td>
+<td class="py-4 px-6 text-right"><button class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E4E5DF] bg-white text-[#184C3A] hover:bg-[#184C3A] hover:text-white text-xs font-semibold"
+    data-order-detail="<?= escapeHtml($order['order_no']) ?>" type="button">Detail <span aria-hidden="true" class="material-symbols-outlined text-[15px]">visibility</span></button></td>
 </tr>
-<!-- Row 2: PSN-002 (Ibu Ratna) -->
-<tr class="order-row transition-colors hover:bg-[#F9F8F5]" data-customer="Ibu Ratna" data-id="PSN-002" data-phone="0812-4455-8812" data-status="Selesai">
-<td class="py-4 px-6 font-bold text-[#184C3A] tracking-tight">
-                  PSN-002
-                </td>
-<td class="py-4 px-4">
-<div class="flex flex-col">
-<span class="font-semibold text-[#25302B]">Ibu Ratna</span>
-<span class="text-xs text-[#6B7280]">0812-4455-8812</span>
-</div>
-</td>
-<td class="py-4 px-4">
-<div class="flex items-center gap-2">
-<span class="material-symbols-outlined text-[18px] text-[#2B6E4F]">fastfood</span>
-<span class="font-medium text-[#25302B]">Risoles Ragout <span class="text-[#6B7280]">—</span> <strong class="text-[#2B6E4F]">40 pcs</strong></span>
-</div>
-</td>
-<td class="py-4 px-4">
-<div class="flex items-baseline gap-1">
-<span class="font-semibold text-[#25302B]">27 Nov 2026,</span>
-<span class="text-xs text-[#6B7280] font-medium">11.00 WITA</span>
-</div>
-</td>
-<td class="py-4 px-4">
-<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#E8F5EE] text-[#2B6E4F] border border-[#C6E6D5]">
-<span class="w-1.5 h-1.5 rounded-full bg-[#2B6E4F]"></span>
-                    Selesai
-                  </span>
-</td>
-<td class="py-4 px-6 text-right">
-<button class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E4E5DF] bg-white text-[#184C3A] hover:bg-[#184C3A] hover:text-white hover:border-[#184C3A] text-xs font-semibold shadow-2xs transition-all duration-150" data-detail-id="PSN-002" type="button">
-<span>Detail</span>
-<span class="material-symbols-outlined text-[15px]">visibility</span>
-</button>
-</td>
-</tr>
-<!-- Row 3: PSN-003 (Bapak Dimas) -->
-<tr class="order-row transition-colors hover:bg-[#F9F8F5]" data-customer="Bapak Dimas" data-id="PSN-003" data-phone="0852-7711-2349" data-status="Diproses">
-<td class="py-4 px-6 font-bold text-[#184C3A] tracking-tight">
-                  PSN-003
-                </td>
-<td class="py-4 px-4">
-<div class="flex flex-col">
-<span class="font-semibold text-[#25302B]">Bapak Dimas</span>
-<span class="text-xs text-[#6B7280]">0852-7711-2349</span>
-</div>
-</td>
-<td class="py-4 px-4">
-<div class="flex items-center gap-2">
-<span class="material-symbols-outlined text-[18px] text-[#184C3A]">bakery_dining</span>
-<span class="font-medium text-[#25302B]">Pastel Sayur Telur <span class="text-[#6B7280]">—</span> <strong class="text-[#184C3A]">25 pcs</strong></span>
-</div>
-</td>
-<td class="py-4 px-4">
-<div class="flex items-baseline gap-1">
-<span class="font-semibold text-[#25302B]">28 Nov 2026,</span>
-<span class="text-xs text-[#6B7280] font-medium">08.00 WITA</span>
-</div>
-</td>
-<td class="py-4 px-4">
-<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#EBF5F0] text-[#184C3A] border border-[#CDE5D9]">
-<span class="w-1.5 h-1.5 rounded-full bg-[#184C3A]"></span>
-                    Diproses
-                  </span>
-</td>
-<td class="py-4 px-6 text-right">
-<button class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E4E5DF] bg-white text-[#184C3A] hover:bg-[#184C3A] hover:text-white hover:border-[#184C3A] text-xs font-semibold shadow-2xs transition-all duration-150" data-detail-id="PSN-003" type="button">
-<span>Detail</span>
-<span class="material-symbols-outlined text-[15px]">visibility</span>
-</button>
-</td>
-</tr>
-<!-- Row 4: PSN-004 (Ibu Maya) -->
-<tr class="order-row transition-colors hover:bg-[#F9F8F5] bg-[#FEFDF9]" data-customer="Ibu Maya" data-id="PSN-004" data-phone="0819-3321-9080" data-status="Menunggu Konfirmasi">
-<td class="py-4 px-6 font-bold text-[#184C3A] tracking-tight">
-                  PSN-004
-                </td>
-<td class="py-4 px-4">
-<div class="flex flex-col">
-<span class="font-semibold text-[#25302B]">Ibu Maya</span>
-<span class="text-xs text-[#6B7280]">0819-3321-9080</span>
-</div>
-</td>
-<td class="py-4 px-4">
-<div class="flex items-center gap-2">
-<span class="material-symbols-outlined text-[18px] text-[#C47A35]">cake</span>
-<span class="font-medium text-[#25302B]">Bolu Gulung <span class="text-[#6B7280]">—</span> <strong class="text-[#C47A35]">2 loyang</strong></span>
-</div>
-</td>
-<td class="py-4 px-4">
-<div class="flex items-baseline gap-1.5">
-<span class="font-semibold text-[#25302B]">28 Nov 2026, 10.00 WITA</span>
-<span class="text-[11px] font-bold text-[#C47A35] bg-[#FEF7EE] px-1.5 py-0.5 rounded border border-[#F5E2C8] uppercase tracking-wider">(Diajukan)</span>
-</div>
-</td>
-<td class="py-4 px-4">
-<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#FEF7EE] text-[#C47A35] border border-[#F5E2C8]">
-<span class="w-1.5 h-1.5 rounded-full bg-[#C47A35]"></span>
-                    Menunggu Konfirmasi
-                  </span>
-</td>
-<td class="py-4 px-6 text-right">
-<button class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E4E5DF] bg-white text-[#184C3A] hover:bg-[#184C3A] hover:text-white hover:border-[#184C3A] text-xs font-semibold shadow-2xs transition-all duration-150" data-detail-id="PSN-004" type="button">
-<span>Detail</span>
-<span class="material-symbols-outlined text-[15px]">visibility</span>
-</button>
-</td>
-</tr>
-<!-- Row 5: PSN-005 (Ibu Sarah) -->
-<tr class="order-row transition-colors hover:bg-[#F9F8F5] bg-[#FEFDF9]" data-customer="Ibu Sarah" data-id="PSN-005" data-phone="0821-6677-1288" data-status="Menunggu Konfirmasi">
-<td class="py-4 px-6 font-bold text-[#184C3A] tracking-tight">
-                  PSN-005
-                </td>
-<td class="py-4 px-4">
-<div class="flex flex-col">
-<span class="font-semibold text-[#25302B]">Ibu Sarah</span>
-<span class="text-xs text-[#6B7280]">0821-6677-1288</span>
-</div>
-</td>
-<td class="py-4 px-4">
-<div class="flex items-center gap-2">
-<span class="material-symbols-outlined text-[18px] text-[#C47A35]">bakery_dining</span>
-<span class="font-medium text-[#25302B]">Kue Sus Vla <span class="text-[#6B7280]">—</span> <strong class="text-[#C47A35]">50 pcs</strong></span>
-</div>
-</td>
-<td class="py-4 px-4">
-<div class="flex items-baseline gap-1.5">
-<span class="font-semibold text-[#25302B]">29 Nov 2026, 10.00 WITA</span>
-<span class="text-[11px] font-bold text-[#C47A35] bg-[#FEF7EE] px-1.5 py-0.5 rounded border border-[#F5E2C8] uppercase tracking-wider">(Diajukan)</span>
-</div>
-</td>
-<td class="py-4 px-4">
-<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#FEF7EE] text-[#C47A35] border border-[#F5E2C8]">
-<span class="w-1.5 h-1.5 rounded-full bg-[#C47A35]"></span>
-                    Menunggu Konfirmasi
-                  </span>
-</td>
-<td class="py-4 px-6 text-right">
-<button class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E4E5DF] bg-white text-[#184C3A] hover:bg-[#184C3A] hover:text-white hover:border-[#184C3A] text-xs font-semibold shadow-2xs transition-all duration-150" data-detail-id="PSN-005" type="button">
-<span>Detail</span>
-<span class="material-symbols-outlined text-[15px]">visibility</span>
-</button>
-</td>
-</tr>
-<!-- Row 6: PSN-006 (Bapak Farhan) -->
-<tr class="order-row transition-colors hover:bg-[#F9F8F5] bg-[#FEFDF9]" data-customer="Bapak Farhan" data-id="PSN-006" data-phone="0813-9090-4411" data-status="Menunggu Konfirmasi">
-<td class="py-4 px-6 font-bold text-[#184C3A] tracking-tight">
-                  PSN-006
-                </td>
-<td class="py-4 px-4">
-<div class="flex flex-col">
-<span class="font-semibold text-[#25302B]">Bapak Farhan</span>
-<span class="text-xs text-[#6B7280]">0813-9090-4411</span>
-</div>
-</td>
-<td class="py-4 px-4">
-<div class="flex items-center gap-2">
-<span class="material-symbols-outlined text-[18px] text-[#C47A35]">cake</span>
-<span class="font-medium text-[#25302B]">Bolu Gulung <span class="text-[#6B7280]">—</span> <strong class="text-[#C47A35]">1 loyang</strong></span>
-</div>
-</td>
-<td class="py-4 px-4">
-<div class="flex items-baseline gap-1.5">
-<span class="font-semibold text-[#25302B]">29 Nov 2026, 11.00 WITA</span>
-<span class="text-[11px] font-bold text-[#C47A35] bg-[#FEF7EE] px-1.5 py-0.5 rounded border border-[#F5E2C8] uppercase tracking-wider">(Diajukan)</span>
-</div>
-</td>
-<td class="py-4 px-4">
-<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#FEF7EE] text-[#C47A35] border border-[#F5E2C8]">
-<span class="w-1.5 h-1.5 rounded-full bg-[#C47A35]"></span>
-                    Menunggu Konfirmasi
-                  </span>
-</td>
-<td class="py-4 px-6 text-right">
-<button class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E4E5DF] bg-white text-[#184C3A] hover:bg-[#184C3A] hover:text-white hover:border-[#184C3A] text-xs font-semibold shadow-2xs transition-all duration-150" data-detail-id="PSN-006" type="button">
-<span>Detail</span>
-<span class="material-symbols-outlined text-[15px]">visibility</span>
-</button>
-</td>
-</tr>
+<?php endforeach; ?>
+<tr data-queue-empty <?= $orders ? 'hidden' : '' ?>><td colspan="6" class="p-6 text-center text-sm">Belum ada pengajuan yang cocok.</td></tr>
 </tbody>
 </table>
 </div>
@@ -395,31 +200,31 @@ require __DIR__ . '/partials/sidebar.php';
 <div class="px-6 py-3.5 bg-[#FAF9F5] border-t border-[#E4E5DF] flex flex-col sm:flex-row items-center justify-between text-xs text-[#6B7280] gap-2">
 <div class="flex items-center gap-1.5">
 <span class="material-symbols-outlined text-[16px] text-[#184C3A]">info</span>
-<span>Menampilkan 6 pesanan aktif dari total 10 antrean • Jadwal acuan zona WITA (GMT+8)</span>
+<span><span data-queue-count><?= count($orders) ?></span> pengajuan terjadwal &middot; WITA</span>
 </div>
-<span class="font-medium text-[#184C3A]">Pembaruan otomatis tiap 2 menit</span>
+<p data-queue-error role="alert" hidden class="text-red-700"></p>
 </div>
 </section>
 </main>
 </div>
 <!-- ======================================================== -->
-<!-- MODAL DETAIL PESANAN (Terbuka Secara Default: PSN-001)  -->
+<!-- MODAL DETAIL PESANAN (Baca saja)  -->
 <!-- ======================================================== -->
-<div class="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-[#0F3327]/60 backdrop-blur-sm transition-opacity duration-200 hidden opacity-0 pointer-events-none" id="orderModal">
+<div class="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-[#0F3327]/60 backdrop-blur-sm transition-opacity duration-200 hidden opacity-0 pointer-events-none" id="orderModal" data-queue-modal role="dialog" aria-modal="true" aria-label="Detail pengajuan">
 <div class="bg-white w-full max-w-[680px] rounded-2xl shadow-2xl border border-[#E4E5DF] overflow-hidden flex flex-col max-h-[92vh] transform transition-all duration-200" id="modalContainer">
 <!-- MODAL HEADER -->
-<div class="px-6 py-4.5 bg-[#FAF9F5] border-b border-[#E4E5DF] flex items-center justify-between">
+<div class="px-6 py-4 bg-[#FAF9F5] border-b border-[#E4E5DF] flex items-center justify-between">
 <div class="flex items-center gap-3">
 <div class="w-10 h-10 rounded-xl bg-[#184C3A] text-white flex items-center justify-center shadow-sm">
 <span class="material-symbols-outlined text-[20px]">receipt_long</span>
 </div>
 <div>
 <div class="flex items-center gap-2">
-<span class="font-bold text-sm bg-white px-2 py-0.5 rounded border border-[#E4E5DF] text-[#184C3A]" id="modalOrderId">PSN-001</span>
-<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#EBF5F0] text-[#184C3A] border border-[#CDE5D9]" id="modalStatusBadge"><span class="w-1.5 h-1.5 rounded-full bg-[#184C3A]"></span> Diproses</span>
+<span class="font-bold text-sm bg-white px-2 py-0.5 rounded border border-[#E4E5DF] text-[#184C3A]" id="modalOrderId" data-order-field="number"></span>
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#EBF5F0] text-[#184C3A] border border-[#CDE5D9]" id="modalStatusBadge"><span class="w-1.5 h-1.5 rounded-full bg-[#C47A35]"></span> Menunggu Pemeriksaan</span>
 </div>
 <h2 class="text-base font-bold text-[#184C3A] mt-0.5">Detail Pesanan</h2>
-<p class="text-xs text-[#6B7280]" id="modalSubtitle">Dibuat pada 25 Nov 2026 • Metode: Ambil di Toko</p>
+<p class="text-xs text-[#6B7280]" id="modalSubtitle" data-order-field="placed"></p>
 </div>
 </div>
 <!-- Tombol Tutup (X) -->
@@ -441,25 +246,19 @@ require __DIR__ . '/partials/sidebar.php';
 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
 <div>
 <span class="text-xs text-[#6B7280] block">Nama Pemesan</span>
-<span class="font-bold text-sm text-[#25302B]" id="modalCustomerName">Bapak Hendra</span>
+<span class="font-bold text-sm text-[#25302B]" id="modalCustomerName" data-order-field="name"></span>
 </div>
 <div>
-<span class="text-xs text-[#6B7280] block">Kontak WhatsApp</span>
-<a class="inline-flex items-center gap-1.5 font-semibold text-[#184C3A] hover:underline text-sm" href="#">
-<span class="material-symbols-outlined text-[16px] text-[#184C3A]">call</span>
-<span id="modalCustomerPhone">0813-8822-1920</span>
-</a>
+<span class="text-xs text-[#6B7280] block">Email</span>
+<span class="font-semibold break-all" data-order-field="email"></span>
 </div>
 </div>
 <!-- Alamat Lengkap & Tombol Gmaps -->
 <div class="pt-2 border-t border-[#E4E5DF]/60">
 <span class="text-xs text-[#6B7280] block mb-1">Alamat Pelanggan</span>
-<p class="text-xs text-[#25302B] leading-relaxed" id="modalCustomerAddress">Jl. Ahmad Yani No. 25, Kelurahan Batu Piring, Kecamatan Paringin Selatan, Kabupaten Balangan, Kalimantan Selatan</p>
+<p class="text-xs text-[#25302B] leading-relaxed" id="modalCustomerAddress" data-order-field="address"></p>
 <div class="mt-2.5">
-<a class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E4E5DF] bg-white hover:bg-[#F4F0E8] text-[#184C3A] text-xs font-semibold shadow-2xs transition-colors" href="https://maps.google.com" target="_blank">
-<span class="material-symbols-outlined text-[16px] text-[#C47A35]">pin_drop</span>
-<span>Lihat di Gmaps</span>
-</a>
+<span class="text-xs text-[#6B7280]">Geotag</span> <span class="text-xs" data-order-field="coordinates"></span>
 </div>
 </div>
 </div>
@@ -470,28 +269,21 @@ require __DIR__ . '/partials/sidebar.php';
 <span class="material-symbols-outlined text-[18px]">shopping_bag</span>
 <span>Rincian Produk</span>
 </div>
-<span class="text-[11px] text-[#6B7280]">Item Siap Produksi</span>
+<span class="text-[11px] text-[#6B7280]">Item Pengajuan</span>
 </div>
 <!-- Item List mini -->
 <div class="space-y-2.5 pt-1">
-<div class="flex items-center justify-between p-2.5 rounded-xl bg-[#FAF9F5] border border-[#E4E5DF]">
-<div class="flex items-center gap-3">
-<div class="w-10 h-10 rounded-lg bg-[#EBF5F0] border border-[#CDE5D9] flex items-center justify-center text-[#184C3A] shrink-0 font-bold">
-<span class="material-symbols-outlined text-[20px]">bakery_dining</span>
-</div>
-<div>
-<h4 class="font-bold text-sm text-[#25302B]" id="modalItemTitle">Putu Ayu Tradisional</h4>
-<span class="text-xs text-[#6B7280]" id="modalItemQty">30 pcs • Rp1.500 / pcs</span>
-</div>
-</div>
-<div class="text-right">
-<span class="font-bold text-sm text-[#184C3A]" id="modalItemSubtotal">Rp45.000</span>
-</div>
-</div>
+<div class="space-y-2.5" data-order-items></div>
+<template data-order-item-template><div class="flex items-center justify-between p-2.5 rounded-xl bg-[#FAF9F5] border border-[#E4E5DF]">
+<div class="flex items-center gap-3"><div class="w-10 h-10 rounded-lg bg-[#EBF5F0] border border-[#CDE5D9] flex items-center justify-center text-[#184C3A] shrink-0">
+<span aria-hidden="true" class="material-symbols-outlined text-[20px]">bakery_dining</span></div>
+<div><h4 class="font-bold text-sm text-[#25302B]" data-item-name></h4><span class="text-xs text-[#6B7280]" data-item-detail></span></div></div>
+<span class="font-bold text-sm text-[#184C3A]" data-item-subtotal></span>
+</div></template>
 <!-- Total Bar -->
 <div class="flex items-center justify-between px-3 py-2.5 rounded-xl bg-[#F4F0E8] border border-[#E4E5DF]">
 <span class="font-semibold text-xs uppercase tracking-wide text-[#25302B]">Total Estimasi Pesanan</span>
-<span class="font-extrabold text-base text-[#184C3A]" id="modalTotalAmount">Rp45.000</span>
+<span class="font-extrabold text-base text-[#184C3A]" id="modalTotalAmount" data-order-field="total"></span>
 </div>
 </div>
 </div>
@@ -504,24 +296,26 @@ require __DIR__ . '/partials/sidebar.php';
 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
 <div>
 <span class="text-xs text-[#6B7280] block">Tanggal</span>
-<span class="font-bold text-xs sm:text-sm text-[#25302B]" id="modalDate">Jumat, 27 November 2026</span>
+<span class="font-bold text-xs sm:text-sm text-[#25302B]" id="modalDate" data-order-field="date"></span>
 </div>
 <div>
 <span class="text-xs text-[#6B7280] block">Waktu Pengambilan</span>
-<span class="font-bold text-xs sm:text-sm text-[#184C3A]" id="modalTime">09.00 WITA</span>
+<span class="font-bold text-xs sm:text-sm text-[#184C3A]" id="modalTime" data-order-field="time"></span>
 </div>
 <div>
 <span class="text-xs text-[#6B7280] block">Metode Penyerahan</span>
-<span class="font-semibold text-xs sm:text-sm text-[#25302B]" id="modalMethod">Ambil di Toko (Etalase)</span>
+<span class="font-semibold text-xs sm:text-sm text-[#25302B]" id="modalMethod" data-order-field="fulfillment"></span>
 </div>
 </div>
 </div>
+<p data-order-field="schedule_note" class="text-xs text-[#8e531e]"></p>
+<p class="text-xs"><span class="font-bold">Metode Pembayaran</span> <span data-order-field="payment"></span></p>
 <!-- SECTION D: CATATAN PELANGGAN -->
 <div class="bg-[#FFFDF5] p-3.5 rounded-xl border border-[#F4E3BA] flex items-start gap-2.5">
 <span class="material-symbols-outlined text-[#C47A35] text-[20px] shrink-0 mt-0.5">format_quote</span>
 <div class="flex-1">
 <span class="text-[11px] font-bold uppercase tracking-wider text-[#C47A35] block">Catatan Khusus Pelanggan</span>
-<p class="text-xs text-[#42382D] italic mt-0.5 leading-relaxed" id="modalCustomerNotes">"Warna pandan alami, parutan kelapa dipisah dalam wadah tertutup."</p>
+<p class="text-xs text-[#42382D] italic mt-0.5 leading-relaxed" id="modalCustomerNotes" data-order-field="notes"></p>
 </div>
 </div>
 </div>
@@ -531,23 +325,10 @@ require __DIR__ . '/partials/sidebar.php';
 <button class="px-4 py-2 rounded-xl border border-[#E4E5DF] bg-white hover:bg-gray-100 text-[#4B5563] text-xs font-semibold transition-colors" data-close-order-detail type="button">
           Tutup
         </button>
-<!-- Dynamic Action Button -->
-<div class="flex items-center gap-2">
-<button class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#184C3A] hover:bg-[#0F3327] text-white text-xs sm:text-sm font-bold shadow-md shadow-[#184C3A]/20 transition-all" id="modalActionBtn" type="button"><span class="material-symbols-outlined text-[18px]">check_circle</span><span id="modalActionText">Tandai Selesai</span></button>
 </div>
 </div>
 </div>
-</div>
-<!-- TOAST NOTIFICATION -->
-<div class="fixed bottom-6 right-6 z-50 bg-[#184C3A] text-white px-5 py-3.5 rounded-xl shadow-xl flex items-center gap-3 transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none" id="toastNotification">
-<span class="material-symbols-outlined text-[#E0EEE5] text-[22px]">check_circle</span>
-<div>
-<h5 class="text-xs sm:text-sm font-bold" id="toastTitle">Status Pesanan Diperbarui</h5>
-<p class="text-[11px] text-[#E0EEE5]" id="toastMessage">Perubahan status berhasil disimpan ke sistem.</p>
-</div>
-</div>
-<!-- SCRIPT LOGIC -->
-<script src="../assets/js/pages/owner-pesanan.js"></script>
+<script src="../assets/js/pages/order-queue.js"></script>
 
 
 
