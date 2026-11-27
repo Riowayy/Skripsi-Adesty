@@ -163,6 +163,7 @@ require __DIR__ . '/partials/sidebar.php';
 <td class="py-4 px-space-md text-center">
 <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary-fixed text-on-primary-fixed font-label-sm text-label-sm font-bold">
 <span class="w-1.5 h-1.5 rounded-full bg-primary-container"></span>Diambil</span>
+<span class="block mt-1 text-xs text-on-surface-variant">Pembayaran: <?= escapeHtml(orderPaymentStatusLabel($order['payment_sale'])) ?></span>
 </td>
 <td class="py-4 px-space-md text-right"><button class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-container text-primary-container hover:bg-primary-container hover:text-on-primary font-label-sm text-label-sm font-semibold"
     type="button" data-order-detail="<?= escapeHtml($order['order_no']) ?>">Detail <span aria-hidden="true" class="material-symbols-outlined text-[16px]">visibility</span></button></td>
@@ -289,6 +290,7 @@ require __DIR__ . '/partials/sidebar.php';
                   <span data-order-field="payment"></span>
                 </span>
 </div>
+<?php require __DIR__ . '/../app/order-payment-fields.php'; ?>
 <div class="flex items-center justify-between pt-2">
 <span class="font-title-md text-title-md text-on-surface font-bold">Total Estimasi</span>
 <span class="font-metric-num text-[20px] text-primary-container font-bold" id="modalTotalAmount" data-order-field="total"></span>

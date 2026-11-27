@@ -59,6 +59,10 @@ function orderDraft(array $input, string $sessionToken): array
     if (!in_array($payment, ['cash', 'qris'], true)) {
         throw new DomainException('Pilih metode pembayaran Tunai atau QRIS.', 422);
     }
+    $timing = $input['waktu_pembayaran'] ?? null;
+    if (!in_array($timing, ['submission', 'pickup'], true)) {
+        throw new DomainException('Pilih waktu pembayaran saat pengajuan atau saat pengambilan.', 422);
+    }
     $email = orderText($input, 'email_pemesan', 254, 'Email');
     if (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
         throw new DomainException('Masukkan alamat email yang valid.', 422);
@@ -80,6 +84,7 @@ function orderDraft(array $input, string $sessionToken): array
         'scheduled_at' => $scheduled->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s'),
         'fulfillment_method' => 'pickup',
         'payment_method' => $payment,
+        'payment_timing' => $timing,
         'notes' => $notes === '' ? null : $notes,
     ];
     $serialized = $input['items'] ?? null;
@@ -99,7 +104,8 @@ function orderReceipt(array $order): array
 function existingOrder(PDO $pdo, array $draft): ?array
 {
     $stmt = $pdo->prepare('SELECT id, order_no, estimated_total, customer_name, customer_email, address,
-        latitude, longitude, scheduled_at, fulfillment_method, payment_method, notes FROM orders WHERE idempotency_key = ?');
+        latitude, longitude, scheduled_at, fulfillment_method, payment_method, payment_timing, notes
+        FROM orders WHERE idempotency_key = ?');
     $stmt->execute([$draft['key']]);
     $order = $stmt->fetch();
     if (!$order) {
@@ -152,8 +158,8 @@ function saveOrder(PDO $pdo, array $draft): array
         $kind = $now->format('Y-m-d') === $scheduled->format('Y-m-d') ? 'intraday' : 'scheduled';
         $number = 'PSN-' . $now->format('Ymd') . '-' . strtoupper(bin2hex(random_bytes(8)));
         $header = $pdo->prepare("INSERT INTO orders (customer_name, customer_email, address, latitude, longitude,
-            scheduled_at, fulfillment_method, payment_method, notes, order_no, order_placed_at, order_kind,
-            estimated_total, idempotency_key, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'submitted')");
+            scheduled_at, fulfillment_method, payment_method, payment_timing, notes, order_no, order_placed_at, order_kind,
+            estimated_total, idempotency_key, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'submitted')");
         $header->execute([...array_values($draft['fields']), $number,
             $now->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s'), $kind, decimalMoney($total), $draft['key']]);
         $id = $pdo->lastInsertId();

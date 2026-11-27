@@ -520,8 +520,8 @@ Router PHP boleh memakai pola `routes/web.php` + `public/index.php` dengan Apach
 | No. | Prioritas | Pertanyaan/keputusan | Dampak |
 |---|---|---|---|
 | D-01 | **Tinggi** | Apakah role kasir hanya **melihat** pesanan intraday atau juga **menerima, mengubah status dan menandai sudah diserahkan**? | Menentukan aksi pada modal/detail dan state machine. |
-| D-02 | **Tinggi** | Bagaimana pembayaran pesanan online via QRIS statis diperiksa; kapan dianggap telah dibayar? | Menghindari status lunas fiktif dan pembayaran ganda. |
-| D-03 | **Tinggi** | Saat pesanan terjadwal/intraday selesai, apakah selalu dibuat transaksi POS terkait? | Mencegah total laporan dan stok dihitung ganda. |
+| D-02 | **Disetujui pada Fase 7F** | Tunai atau QRIS saat pengajuan atau pengambilan, untuk pesanan intraday dan terjadwal. Petugas mengonfirmasi penerimaan secara manual. | Status pembayaran terpisah dari pengerjaan dan penyerahan. |
+| D-03 | **Disetujui pada Fase 7F** | Konfirmasi pembayaran membuat satu penjualan tertaut per pesanan. | Konfirmasi penyerahan tidak membuat transaksi, dan pembayaran pesanan tidak mengurangi stok harian. |
 | D-04 | **Tinggi** | Bagaimana menangani pesanan yang diajukan di luar jam operasional atau stok tidak tersedia? | Alur penolakan/negosiasi jadwal tanpa janji otomatis. |
 | D-05 | **Tinggi** | Opsi `Diantar`: apakah benar layanan aktif? Siapa yang mengantar, bagaimana jadwal, dan apa status penyerahannya? | Ruang lingkup dan status akhir pesanan. |
 | D-06 | **[DISETUJUI]** | Produk dapat ditawarkan untuk **Penjualan** dan **Pesanan** sekaligus. | Dua atribut independen, `is_daily_sale` dan `is_orderable`. |

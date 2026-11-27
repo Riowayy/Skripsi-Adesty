@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/catalog.php';
+require_once __DIR__ . '/order-payments.php';
 
 const ORDER_TRANSITIONS = [
     'submitted' => ['processing', 'Konfirmasi & Proses'],
@@ -42,12 +43,13 @@ function orderQueueScope(string $kind): array
 function orderQueue(string $kind, ?string $number = null, bool $history = false): array
 {
     $query = 'SELECT o.id, o.order_no, o.customer_name, o.order_placed_at, o.scheduled_at, o.status, i.product_name_snapshot,
-            i.unit_snapshot, i.quantity, i.unit_price, i.subtotal';
+            i.unit_snapshot, i.quantity, i.unit_price, i.subtotal, p.transaction_no AS payment_sale';
     if ($number !== null) {
         $query .= ', o.customer_email, o.address, o.latitude, o.longitude, o.notes,
-            o.payment_method, o.fulfillment_method, o.estimated_total';
+            o.payment_method, o.payment_timing, o.fulfillment_method, o.estimated_total, p.sold_at AS paid_at';
     }
-    $from = ' FROM orders o JOIN order_items i ON i.order_id = o.id';
+    $from = " FROM orders o JOIN order_items i ON i.order_id = o.id
+        LEFT JOIN sales_transactions p ON p.order_id = o.id AND p.status = 'completed'";
     [$where, $args] = orderQueueScope($kind);
     if ($history) {
         $query .= ', h.handed_at';
@@ -60,7 +62,8 @@ function orderQueue(string $kind, ?string $number = null, bool $history = false)
     } else {
         $where .= $kind === 'intraday'
             ? " AND o.status IN ('submitted', 'processing', 'ready', 'handed_over')"
-            : " AND o.status IN ('submitted', 'processing', 'ready')";
+            : " AND (o.status IN ('submitted', 'processing', 'ready')
+                OR (o.status = 'handed_over' AND o.fulfillment_method = 'pickup' AND p.id IS NULL))";
     }
     if ($number !== null) {
         $where .= ' AND o.order_no = ?';
@@ -99,17 +102,10 @@ function changeOrderStatus(string $kind, int $actor, array $input): void
     if ($to === 'handed_over' && ($input['handover_confirmed'] ?? null) !== '1') {
         throw new DomainException('Konfirmasi bahwa pesanan sudah diserahkan kepada pelanggan.', 422);
     }
-    [$where, $args] = orderQueueScope($kind);
     $pdo = database();
     $pdo->beginTransaction();
     try {
-        $select = $pdo->prepare("SELECT o.id, o.status, o.fulfillment_method FROM orders o
-            WHERE o.order_no = ? AND $where FOR UPDATE");
-        $select->execute([$number, ...$args]);
-        $order = $select->fetch();
-        if (!$order) {
-            throw new DomainException('Pesanan tidak ditemukan di antrean ini.', 404);
-        }
+        $order = lockQueuedOrder($pdo, $kind, $number);
         if ($order['fulfillment_method'] !== 'pickup') {
             throw new DomainException('Aksi ini hanya berlaku untuk pengambilan di toko.', 422);
         }
@@ -131,6 +127,19 @@ function changeOrderStatus(string $kind, int $actor, array $input): void
     }
 }
 
+function lockQueuedOrder(PDO $pdo, string $kind, string $number): array
+{
+    [$where, $args] = orderQueueScope($kind);
+    $select = $pdo->prepare("SELECT o.id, o.status, o.fulfillment_method, o.payment_method, o.payment_timing, o.estimated_total
+        FROM orders o WHERE o.order_no = ? AND $where FOR UPDATE");
+    $select->execute([$number, ...$args]);
+    $order = $select->fetch();
+    if (!$order) {
+        throw new DomainException('Pesanan tidak ditemukan di antrean ini.', 404);
+    }
+    return $order;
+}
+
 function validOrderNumber(mixed $number): bool
 {
     return is_string($number) && preg_match('/\APSN-\d{8}-[A-F0-9]{16}\z/', $number) === 1;
@@ -146,7 +155,11 @@ function loadOrderQueue(string $kind, ?int $actor = null, bool $history = false)
         session_write_close();
         header('Content-Type: application/json; charset=utf-8');
         try {
-            changeOrderStatus($kind, $actor, $_POST);
+            match ($_POST['action'] ?? 'change_status') {
+                'change_status' => changeOrderStatus($kind, $actor, $_POST),
+                'confirm_payment' => confirmOrderPayment($kind, $actor, $_POST),
+                default => throw new DomainException('Aksi pesanan tidak dikenal.', 422),
+            };
             echo '{"ok":true}';
         } catch (DomainException $error) {
             http_response_code($error->getCode());
@@ -186,6 +199,11 @@ function loadOrderQueue(string $kind, ?int $actor = null, bool $history = false)
         'total' => rupiah($order['estimated_total']),
         'notes' => $order['notes'] ?? 'Tidak ada catatan.',
         'payment' => $order['payment_method'] === 'cash' ? 'Tunai' : 'QRIS',
+        'payment_timing' => orderPaymentTimingLabel($order['payment_timing']),
+        'payment_status' => orderPaymentStatusLabel($order['payment_sale']),
+        'payment_receipt' => $order['payment_sale'] === null ? '' : $order['payment_sale'] . ' · '
+            . orderLocalTime($order['paid_at'])->format('d/m/Y H.i') . ' WITA',
+        'can_confirm_payment' => $actor !== null && $order['payment_sale'] === null && canConfirmOrderPayment($order),
         'fulfillment' => $order['fulfillment_method'] === 'pickup' ? 'Diambil di Toko' : $order['fulfillment_method'],
         'schedule_note' => $scheduled->format('H:i') < '07:00' || $scheduled->format('H:i') > '13:00'
             ? 'Di luar jam operasional biasa. Jadwal perlu diperiksa.'

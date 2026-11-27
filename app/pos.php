@@ -21,7 +21,7 @@ function posSalesToday(PDO $pdo, string $date): array
     $query = $pdo->prepare("SELECT t.transaction_no, t.payment_method, t.total, t.sold_at,
             (SELECT SUM(i.quantity) FROM sales_transaction_items i WHERE i.sales_transaction_id = t.id) AS quantity
         FROM sales_transactions t
-        WHERE t.sold_at >= ? AND t.sold_at < ? AND t.status = 'completed'
+        WHERE t.sold_at >= ? AND t.sold_at < ? AND t.status = 'completed' AND t.order_id IS NULL
         ORDER BY t.sold_at DESC, t.id DESC");
     $query->execute([
         $start->setTimezone($utc)->format('Y-m-d H:i:s'),

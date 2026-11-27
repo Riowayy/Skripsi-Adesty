@@ -340,6 +340,22 @@ require __DIR__ . '/partials/navbar.php';
 <span class="truncate">QRIS</span>
 </label>
 </div>
+<fieldset class="mt-4">
+<legend class="text-xs font-bold text-gray-700 mb-2">Waktu Pembayaran <span class="text-red-500">*</span></legend>
+<div class="grid grid-cols-2 gap-2">
+<label class="order-choice flex items-center gap-2 p-2.5 border rounded-xl cursor-pointer text-xs text-gray-700 border-gray-200">
+<input class="text-[#184c3a] focus:ring-[#184c3a]" name="waktu_pembayaran" type="radio" value="submission"
+    <?= ($input['waktu_pembayaran'] ?? null) === 'submission' ? 'checked' : '' ?> required>
+Saat Pengajuan
+</label>
+<label class="order-choice flex items-center gap-2 p-2.5 border rounded-xl cursor-pointer text-xs text-gray-700 border-gray-200">
+<input class="text-[#184c3a] focus:ring-[#184c3a]" name="waktu_pembayaran" type="radio" value="pickup"
+    <?= ($input['waktu_pembayaran'] ?? 'pickup') !== 'submission' ? 'checked' : '' ?>>
+Saat Pengambilan
+</label>
+</div>
+<p class="mt-2 text-xs text-gray-600">Gunakan sarana pembayaran resmi toko. Petugas akan memeriksa pembayaran Anda secara manual.</p>
+</fieldset>
 </div>
 </div>
 </article>

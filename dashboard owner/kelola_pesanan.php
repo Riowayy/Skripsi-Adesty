@@ -184,7 +184,8 @@ require __DIR__ . '/partials/sidebar.php';
 </td>
 <td class="py-4 px-4 font-semibold"><?= orderLocalTime($order['scheduled_at'])->format('d/m/Y H.i') ?> WITA</td>
 <td class="py-4 px-4"><span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#FEF7EE] text-[#8e531e] border border-[#F5E2C8]">
-<span class="w-1.5 h-1.5 rounded-full bg-[#C47A35]"></span><?= escapeHtml(orderStatusLabel($order['status'], 'scheduled')) ?></span></td>
+<span class="w-1.5 h-1.5 rounded-full bg-[#C47A35]"></span><?= escapeHtml(orderStatusLabel($order['status'], 'scheduled')) ?></span>
+<span class="block mt-1 text-xs text-[#6B7280]">Pembayaran: <?= escapeHtml(orderPaymentStatusLabel($order['payment_sale'])) ?></span></td>
 <td class="py-4 px-6 text-right"><button class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E4E5DF] bg-white text-[#184C3A] hover:bg-[#184C3A] hover:text-white text-xs font-semibold"
     data-order-detail="<?= escapeHtml($order['order_no']) ?>" type="button">Detail <span aria-hidden="true" class="material-symbols-outlined text-[15px]">visibility</span></button></td>
 </tr>
@@ -307,6 +308,7 @@ require __DIR__ . '/partials/sidebar.php';
 </div>
 <p data-order-field="schedule_note" class="text-xs text-[#8e531e]"></p>
 <p class="text-xs"><span class="font-bold">Metode Pembayaran</span> <span data-order-field="payment"></span></p>
+<?php require __DIR__ . '/../app/order-payment-fields.php'; ?>
 <!-- SECTION D: CATATAN PELANGGAN -->
 <div class="bg-[#FFFDF5] p-3.5 rounded-xl border border-[#F4E3BA] flex items-start gap-2.5">
 <span class="material-symbols-outlined text-[#C47A35] text-[20px] shrink-0 mt-0.5">format_quote</span>

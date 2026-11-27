@@ -144,7 +144,8 @@ $inProgress = ($counts['submitted'] ?? 0) + ($counts['processing'] ?? 0);
 <span aria-hidden="true" class="material-symbols-outlined text-[16px] text-primary-container">schedule</span>
 <?= orderLocalTime($order['scheduled_at'])->format('H.i') ?> WITA</div></td>
 <td class="py-space-lg px-space-md"><span class="inline-flex items-center gap-1.5 px-space-md py-1 rounded-full bg-secondary-fixed/50 text-on-secondary-container font-label-md text-label-md">
-<span class="w-2 h-2 rounded-full bg-secondary"></span><?= escapeHtml(orderStatusLabel($order['status'], 'intraday')) ?></span></td>
+<span class="w-2 h-2 rounded-full bg-secondary"></span><?= escapeHtml(orderStatusLabel($order['status'], 'intraday')) ?></span>
+<span class="block mt-1 text-xs text-on-surface-variant">Pembayaran: <?= escapeHtml(orderPaymentStatusLabel($order['payment_sale'])) ?></span></td>
 <td class="py-space-lg px-space-lg text-right"><button type="button" class="inline-flex items-center justify-center gap-space-xs px-space-md py-2 rounded-xl bg-surface-container-low text-primary-container hover:bg-primary-container hover:text-on-primary transition-all font-label-lg text-label-lg"
     data-order-detail="<?= escapeHtml($order['order_no']) ?>"><span aria-hidden="true" class="material-symbols-outlined text-[18px]">visibility</span>Lihat</button></td>
 </tr>
@@ -264,6 +265,7 @@ $inProgress = ($counts['submitted'] ?? 0) + ($counts['processing'] ?? 0);
 <span class="material-symbols-outlined text-primary-container text-[20px]">payments</span>
 <span class="font-title-md text-title-md text-on-surface" id="modal-order-payment" data-order-field="payment"></span>
 </div>
+<?php require __DIR__ . '/../app/order-payment-fields.php'; ?>
 </div>
 </div>
 </div>

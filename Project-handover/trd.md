@@ -353,16 +353,16 @@ Tidak menyimpan password asli. Data seed user demo **tidak** boleh digunakan pad
 |---|---|---|
 | `id`, `transaction_no` | BIGINT PK, VARCHAR UNIQUE | Nomor unik |
 | `cashier_id` | BIGINT FK `users` | Pencatat transaksi |
-| `order_id` | BIGINT FK nullable | Referensi pesanan jika relevan; UNIQUE nullable setelah D-03 |
+| `order_id` | BIGINT FK nullable, UNIQUE | Penjualan pesanan tertaut. Penjualan langsung tetap menggunakan NULL. |
 | `payment_method` | ENUM('cash','qris') | Tunai/QRIS statis |
 | `total` | DECIMAL(14,2) | Nilai valid hasil server |
-| `amount_received`, `change_amount` | DECIMAL(14,2) NULL | Aturan QRIS ditentukan D-02 |
+| `amount_received`, `change_amount` | DECIMAL(14,2) NULL | QRIS memakai NULL. Tunai pesanan mencatat nominal penuh yang dikonfirmasi. |
 | `sold_at` | DATETIME | Waktu transaksi |
 | `status` | VARCHAR(30) | Hanya status sah yang diatur server |
 | `idempotency_key` | VARCHAR(100) UNIQUE | Cegah POST ganda; rekomendasi |
 | `created_at`, `updated_at` | DATETIME | Audit dasar |
 
-**[VALIDASI D-02/D-03]** Jika status pemeriksaan pembayaran QRIS dibutuhkan, definisikan kolom/riwayat khusus yang **tidak** mengasumsikan sukses otomatis. Status transaksinya harus disepakati sebelum agregasi laporan dinyatakan final.
+**D-02/D-03 (Fase 7F).** Transaksi tertaut dengan status `completed` mencatat konfirmasi manual. `cashier_id` menyimpan petugas pencatat, termasuk Pemilik untuk pesanan terjadwal. Konfirmasi menggunakan total snapshot rincian dan mencatat waktu konfirmasi dalam UTC.
 
 #### `sales_transaction_items`
 
@@ -495,7 +495,7 @@ Gunakan parameter PDO terikat; jangan menggabungkan nilai input langsung ke SQL.
 - UNIQUE constraint DB mencegah transaksi duplikat pada request yang bersamaan.
 - Bila idempotency key sama tetapi payload berbeda, respons `409`.
 - Bila operasi gagal, stok dan transaksi harus tetap seperti sebelum operasi.
-- Untuk penjualan berasal dari pesanan, `order_id` unik dan aturan pengurangan stok sekali **[VALIDASI D-03]**.
+- Konfirmasi pembayaran pesanan memakai `order_id` unik tanpa pengurangan stok harian. Daftar POS penjualan langsung memakai `order_id IS NULL`.
 
 ---
 
@@ -950,8 +950,8 @@ Fitur dinyatakan selesai jika:
 | ID | Prioritas | Hal yang perlu persetujuan | Implikasi teknis |
 |---|---|---|---|
 | **D-01** | Tinggi | Kasir intraday hanya lihat atau dapat menerima/mengubah status/menyerahkan? | RBAC, tombol modal, state machine, audit |
-| **D-02** | Tinggi | Pemeriksaan pembayaran QRIS statis dan waktu transaksi dianggap sah | Status pembayaran, pelaporan, UX kasir |
-| **D-03** | Tinggi | Apakah pemenuhan pesanan juga membuat penjualan POS? | Kunci `order_id`, aturan stok sekali, total laporan |
+| **D-02** | Disetujui pada Fase 7F | Tunai dan QRIS dikonfirmasi manual oleh petugas sesuai antrean. Pelanggan memilih waktu pembayaran. | Simpan `orders.payment_timing` dan tampilkan status pembayaran terpisah. |
+| **D-03** | Disetujui pada Fase 7F | Konfirmasi pembayaran, bukan penyerahan, mencatat satu penjualan per pesanan. | Kunci unik `order_id`, snapshot item, dan pencatatan atomik tanpa perubahan stok. |
 | **D-04** | Tinggi | Pesanan di luar jam operasional / permintaan tak tersedia | Kebijakan persetujuan/penjadwalan atau penolakan |
 | **D-05** | Tinggi | Layanan Diantar aktif? Siapa menyerahkan dan bagaimana status akhir? | Validasi form, label status, akses geotag |
 | D-06 | **[DISETUJUI]** | Produk dapat sekaligus Penjualan dan Pesanan. | `is_daily_sale` dan `is_orderable` independen. |

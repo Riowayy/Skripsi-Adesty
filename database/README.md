@@ -1,6 +1,6 @@
 # Fondasi database dan akun internal
 
-Fase 7A mengaktifkan login dan hak akses Pemilik serta Kasir. Fase 7B mengintegrasikan katalog dan stok harian. Fase 7C mengintegrasikan penjualan langsung pada POS Kasir. Fase 7D mengintegrasikan pengajuan pelanggan tanpa akun dan antrean baca-saja.
+Fase 7A mengaktifkan login dan hak akses. Fase 7B mengintegrasikan katalog dan stok. Fase 7C mengintegrasikan POS langsung. Fase 7D–7F mencakup pengajuan pesanan, pengelolaan antrean dan konfirmasi pembayaran.
 
 ## XAMPP
 
@@ -42,10 +42,10 @@ Buka `login/login.php`. URL lama `login/login.html` tetap dapat digunakan melalu
 | Autentikasi | `users`, `auth_login_attempts` | Dipakai pada Fase 7A |
 | Katalog dan stok | `product_categories`, `products`, `daily_product_stocks`, `stock_adjustment_logs` | Dipakai pada Fase 7B |
 | Pesanan | `orders`, `order_items`, `order_status_logs`, `order_change_logs` | Fase 7D memakai tiga tabel pertama untuk pengajuan, snapshot item, dan peristiwa awal |
-| Penjualan | `sales_transactions`, `sales_transaction_items` | Dipakai pada Fase 7C untuk transaksi langsung |
+| Penjualan | `sales_transactions`, `sales_transaction_items` | Transaksi langsung sejak Fase 7C dan pembayaran pesanan sejak Fase 7F |
 
 - Fase 7E menerapkan kewenangan D-01 untuk pengambilan di toko. D-04, D-05 dan D-08 masih menentukan penanganan di luar jam operasional, pengantaran, serta perubahan rincian pesanan.
-- Kasir mengonfirmasi pembayaran QRIS penjualan langsung secara manual. D-02 tetap menentukan pemeriksaan QRIS untuk pesanan pelanggan, dan D-03 masih menentukan hubungan pesanan dengan POS.
+- QRIS penjualan langsung dan pembayaran pesanan dikonfirmasi manual. D-02/D-03 menetapkan bahwa konfirmasi pembayaran mencatat penjualan pesanan satu kali.
 - D-06 disetujui pada Fase 7B. `is_daily_sale` dan `is_orderable` dapat diaktifkan bersamaan.
 - D-07, D-09, D-10 dan D-12 masih menentukan pelacakan publik, Sheets, bukti bayar, dan aset resmi. Pembuatan tabel untuk integrasi bersyarat mengikuti keputusan tersebut.
 
@@ -79,3 +79,10 @@ Acuan teknis mencakup pengaturan cookie dan sesi PHP, hashing kata sandi, serta 
 - Gunakan skema yang sama. Tambahkan izin runtime `UPDATE (status)` pada `orders` serta `SELECT` pada `order_status_logs`. Izin `INSERT` log dari Fase 7D tetap diperlukan.
 - Pesanan pengambilan di toko mengikuti `submitted → processing → ready → handed_over`. Pemilik mengelola pesanan terjadwal. Kasir mengelola intraday pada hari WITA berjalan. Server mengunci baris, memeriksa status awal, lalu menyimpan status dan log aktor/waktu dalam satu transaksi.
 - Serah terima membutuhkan konfirmasi eksplisit. Riwayat Pemilik memilih pesanan terjadwal dengan status akhir dan log serah terima. Antrean Kasir menampilkan intraday yang selesai pada hari berjalan.
+
+## Fase 7F
+
+- Jalankan sekali [migrasi 003](migrations/003_order_payments.sql) setelah skema dasar dan migrasi 002. Kedua kolom baru menerima `NULL`. Waktu bayar pesanan lama tetap belum tercatat, dan transaksi POS lama tetap berdiri sendiri. Tidak ada izin runtime tambahan.
+- Pelanggan memilih Tunai atau QRIS dan waktu yang diinginkan, yaitu pengajuan atau pengambilan. Petugas mencatat konfirmasi hanya setelah menerima pembayaran penuh. Untuk pesanan tunai, nominal yang disimpan sama dengan total dan kembalian nol. QRIS menyimpan kolom tunai sebagai `NULL`.
+- Status pembayaran berasal dari transaksi `completed` dengan `order_id` unik. `cashier_id` berisi akun petugas yang mengonfirmasi, termasuk Pemilik. `sold_at` berisi waktu konfirmasi UTC. Nilai penjualan dihitung dari harga dan jumlah snapshot di `order_items`. Transaksi dan rincian disimpan bersama. Perubahan rincian pada fase berikutnya harus mengambil lock pada pesanan yang sama.
+- POS menampilkan transaksi langsung dengan `order_id IS NULL`. Untuk integrasi laporan, gunakan keduanya sebagai penjualan tercatat dari tabel yang sama. Jika pembayaran pesanan lama pernah dicatat manual sebagai POS langsung, periksa riwayat itu sebelum mengonfirmasi pesanan melalui aplikasi.

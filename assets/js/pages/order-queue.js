@@ -10,6 +10,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const error = query('[data-queue-error]');
     const closeButtons = [...modal.querySelectorAll('[data-close-order-detail]')];
     const action = modal.querySelector('[data-order-action]');
+    const pay = modal.querySelector('[data-confirm-payment]');
     const actionError = modal.querySelector('[data-order-action-error]');
     let status = 'all';
     let openedBy = null;
@@ -84,6 +85,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 action.textContent = order.next?.[1] ?? '';
                 actionError.hidden = true;
             }
+            if (pay) {
+                pay.hidden = !order.can_confirm_payment;
+                pay.disabled = false;
+            }
             for (const field of modal.querySelectorAll('[data-order-field]')) {
                 field.textContent = data[field.dataset.orderField];
             }
@@ -124,23 +129,19 @@ document.addEventListener('DOMContentLoaded', () => {
         openedBy?.focus();
         openedBy = null;
     }
-    action?.addEventListener('click', async () => {
-        if (saving || !order?.next) return;
-        const [next, label] = order.next;
-        if (next === 'handed_over' && !window.confirm('Sudahkah pesanan ini diserahkan kepada pelanggan?')) {
-            return;
-        }
+    async function saveAction(button, fields) {
         const form = new URLSearchParams({
             csrf_token: modal.dataset.csrf,
             order_no: order.number,
-            from_status: order.state,
-            to_status: next,
-            handover_confirmed: next === 'handed_over' ? '1' : '0',
+            ...fields,
         });
+        const label = button.textContent;
+        const buttons = [action, pay].filter(item => item && !item.disabled);
         saving = true;
-        action.disabled = true;
-        action.textContent = 'Menyimpan…';
+        buttons.forEach(item => { item.disabled = true; });
+        button.textContent = 'Menyimpan…';
         actionError.hidden = true;
+        let conflict = false;
         try {
             const response = await fetch(location.pathname, {method: 'POST', body: form});
             const data = response.headers.get('content-type')?.includes('application/json') ? await response.json() : {};
@@ -148,15 +149,31 @@ document.addEventListener('DOMContentLoaded', () => {
                 location.reload();
                 return;
             }
-            if (response.status === 409) order.next = null;
-            actionError.textContent = data.error ?? 'Status belum dapat disimpan. Muat ulang daftar lalu coba lagi.';
+            conflict = response.status === 409;
+            actionError.textContent = data.error ?? 'Perubahan belum dapat disimpan. Muat ulang daftar lalu coba lagi.';
         } catch {
-            actionError.textContent = 'Hasil penyimpanan belum diketahui. Muat ulang daftar untuk memeriksa status.';
+            actionError.textContent = 'Hasil penyimpanan belum diketahui. Muat ulang daftar untuk memeriksa hasil.';
         }
         saving = false;
-        action.disabled = !order.next;
-        action.textContent = label;
+        buttons.forEach(item => { item.disabled = conflict && item === button; });
+        button.textContent = label;
         actionError.hidden = false;
+    }
+    action?.addEventListener('click', () => {
+        if (saving || !order?.next) return;
+        const [next] = order.next;
+        if (next === 'handed_over' && !window.confirm('Sudahkah pesanan ini diserahkan kepada pelanggan?')) return;
+        saveAction(action, {
+            action: 'change_status',
+            from_status: order.state,
+            to_status: next,
+            handover_confirmed: next === 'handed_over' ? '1' : '0',
+        });
+    });
+    pay?.addEventListener('click', () => {
+        if (saving || !order?.can_confirm_payment) return;
+        if (!window.confirm(`Konfirmasi pembayaran penuh ${order.total} lewat ${order.payment} sudah diterima?`)) return;
+        saveAction(pay, {action: 'confirm_payment', payment_confirmed: '1'});
     });
     document.querySelectorAll('[data-order-detail]').forEach(button => button.addEventListener('click', () => openDetail(button)));
     closeButtons.forEach(button => button.addEventListener('click', closeDetail));
@@ -167,8 +184,9 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!openedBy) return;
         if (event.key === 'Escape') closeDetail();
         if (event.key !== 'Tab') return;
-        const first = closeButtons[0];
-        const last = action && !action.hidden && !action.disabled ? action : closeButtons.at(-1);
+        const focusable = [...modal.querySelectorAll('button:not([hidden]):not(:disabled)')];
+        const first = focusable[0];
+        const last = focusable.at(-1);
         if (event.shiftKey && document.activeElement === first) {
             event.preventDefault();
             last.focus();
