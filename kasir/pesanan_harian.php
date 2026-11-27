@@ -1,8 +1,10 @@
 <?php
 require __DIR__ . '/../app/bootstrap.php';
-requireRole('cashier');
+$actor = requireRole('cashier');
 require __DIR__ . '/../app/order-queue.php';
-$orders = loadOrderQueue('intraday');
+$orders = loadOrderQueue('intraday', (int) $actor['id']);
+$counts = array_count_values(array_column($orders, 'status'));
+$inProgress = ($counts['submitted'] ?? 0) + ($counts['processing'] ?? 0);
 ?>
 <!DOCTYPE html>
 
@@ -53,13 +55,13 @@ $orders = loadOrderQueue('intraday');
 <!-- Menunggu Pemeriksaan -->
 <div class="bg-surface-container-lowest p-space-lg rounded-2xl shadow-sm flex flex-col justify-between gap-space-md">
 <div class="flex items-center justify-between">
-<span class="font-label-lg text-label-lg text-on-surface-variant">Menunggu Pemeriksaan</span>
+<span class="font-label-lg text-label-lg text-on-surface-variant">Menunggu / Diproses</span>
 <div class="w-10 h-10 rounded-xl bg-secondary-fixed/40 flex items-center justify-center text-secondary">
 <span class="material-symbols-outlined text-[22px]">hourglass_top</span>
 </div>
 </div>
 <div>
-<div class="font-metric-num text-metric-num text-secondary leading-none"><?= count($orders) ?> <span class="font-title-md text-title-md font-normal text-on-surface-variant">pesanan</span></div>
+<div class="font-metric-num text-metric-num text-secondary leading-none"><?= $inProgress ?> <span class="font-title-md text-title-md font-normal text-on-surface-variant">pesanan</span></div>
 <p class="font-body-sm text-body-sm text-on-surface-variant mt-space-xs">Perlu diperiksa kasir</p>
 </div>
 </div>
@@ -72,7 +74,7 @@ $orders = loadOrderQueue('intraday');
 </div>
 </div>
 <div>
-<div class="font-metric-num text-metric-num text-primary-container leading-none">0 <span class="font-title-md text-title-md font-normal text-on-surface-variant">pesanan</span></div>
+<div class="font-metric-num text-metric-num text-primary-container leading-none"><?= $counts['ready'] ?? 0 ?> <span class="font-title-md text-title-md font-normal text-on-surface-variant">pesanan</span></div>
 <p class="font-body-sm text-body-sm text-on-surface-variant mt-space-xs">Menunggu kedatangan pelanggan</p>
 </div>
 </div>
@@ -85,7 +87,7 @@ $orders = loadOrderQueue('intraday');
 </div>
 </div>
 <div>
-<div class="font-metric-num text-metric-num text-on-surface leading-none">0 <span class="font-title-md text-title-md font-normal text-on-surface-variant">pesanan</span></div>
+<div class="font-metric-num text-metric-num text-on-surface leading-none"><?= $counts['handed_over'] ?? 0 ?> <span class="font-title-md text-title-md font-normal text-on-surface-variant">pesanan</span></div>
 <p class="font-body-sm text-body-sm text-on-surface-variant mt-space-xs">Telah tuntas diserahkan</p>
 </div>
 </div>
@@ -101,9 +103,9 @@ $orders = loadOrderQueue('intraday');
 <div class="flex flex-wrap items-center gap-space-sm justify-between lg:justify-end">
 <div class="inline-flex p-1 bg-surface-container-low rounded-xl overflow-x-auto">
 <button data-queue-tab class="status-tab-btn px-space-md py-1.5 rounded-lg font-label-md text-label-md text-on-primary bg-primary-container shadow-xs transition-all" data-filter="all" aria-pressed="true">Semua (<?= count($orders) ?>)</button>
-<button data-queue-tab class="status-tab-btn px-space-md py-1.5 rounded-lg font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-all" data-filter="waiting" aria-pressed="false">Menunggu (<?= count($orders) ?>)</button>
-<button data-queue-tab class="status-tab-btn px-space-md py-1.5 rounded-lg font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-all" data-filter="ready" aria-pressed="false">Siap (0)</button>
-<button data-queue-tab class="status-tab-btn px-space-md py-1.5 rounded-lg font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-all" data-filter="done" aria-pressed="false">Selesai (0)</button>
+<button data-queue-tab class="status-tab-btn px-space-md py-1.5 rounded-lg font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-all" data-filter="waiting" aria-pressed="false">Menunggu / Diproses (<?= $inProgress ?>)</button>
+<button data-queue-tab class="status-tab-btn px-space-md py-1.5 rounded-lg font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-all" data-filter="ready" aria-pressed="false">Siap (<?= $counts['ready'] ?? 0 ?>)</button>
+<button data-queue-tab class="status-tab-btn px-space-md py-1.5 rounded-lg font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-all" data-filter="done" aria-pressed="false">Selesai (<?= $counts['handed_over'] ?? 0 ?>)</button>
 </div>
 <div class="flex items-center gap-space-xs bg-surface-container-low px-space-md py-2 rounded-xl text-on-surface font-label-md text-label-md shadow-2xs">
 <span class="material-symbols-outlined text-[18px] text-primary-container">calendar_today</span>
@@ -128,7 +130,7 @@ $orders = loadOrderQueue('intraday');
 </thead>
 <tbody class="font-body-md text-body-md text-on-surface" id="orders-table-body">
 <?php foreach ($orders as $order): ?>
-<tr class="order-row transition-colors hover:bg-surface-container-low/50" data-status="waiting"
+<tr class="order-row transition-colors hover:bg-surface-container-low/50" data-status="<?= match ($order['status']) { 'ready' => 'ready', 'handed_over' => 'done', default => 'waiting' } ?>"
     data-search="<?= escapeHtml($order['order_no'] . ' ' . $order['customer_name']) ?>">
 <td class="py-space-lg px-space-lg"><span class="font-title-md text-title-md text-primary-container font-semibold"><?= escapeHtml($order['order_no']) ?></span>
 <span class="block font-body-sm text-body-sm text-on-surface-variant mt-0.5"><?= orderLocalTime($order['order_placed_at'])->format('H.i') ?> WITA</span></td>
@@ -142,7 +144,7 @@ $orders = loadOrderQueue('intraday');
 <span aria-hidden="true" class="material-symbols-outlined text-[16px] text-primary-container">schedule</span>
 <?= orderLocalTime($order['scheduled_at'])->format('H.i') ?> WITA</div></td>
 <td class="py-space-lg px-space-md"><span class="inline-flex items-center gap-1.5 px-space-md py-1 rounded-full bg-secondary-fixed/50 text-on-secondary-container font-label-md text-label-md">
-<span class="w-2 h-2 rounded-full bg-secondary"></span>Menunggu Pemeriksaan</span></td>
+<span class="w-2 h-2 rounded-full bg-secondary"></span><?= escapeHtml(orderStatusLabel($order['status'], 'intraday')) ?></span></td>
 <td class="py-space-lg px-space-lg text-right"><button type="button" class="inline-flex items-center justify-center gap-space-xs px-space-md py-2 rounded-xl bg-surface-container-low text-primary-container hover:bg-primary-container hover:text-on-primary transition-all font-label-lg text-label-lg"
     data-order-detail="<?= escapeHtml($order['order_no']) ?>"><span aria-hidden="true" class="material-symbols-outlined text-[18px]">visibility</span>Lihat</button></td>
 </tr>
@@ -156,7 +158,7 @@ $orders = loadOrderQueue('intraday');
 </div>
 </div>
 <!-- 6. Interactive Modal Pop-Up (Detail Pesanan) -->
-<div class="fixed inset-0 z-50 hidden items-center justify-center p-space-md bg-inverse-surface/40 backdrop-blur-xs transition-opacity duration-200" id="order-modal" data-queue-modal role="dialog" aria-modal="true" aria-label="Detail pengajuan">
+<div class="fixed inset-0 z-50 hidden items-center justify-center p-space-md bg-inverse-surface/40 backdrop-blur-xs transition-opacity duration-200" id="order-modal" data-queue-modal data-csrf="<?= escapeHtml(csrfToken()) ?>" role="dialog" aria-modal="true" aria-label="Detail pengajuan">
 <div class="bg-surface-container-lowest w-full max-w-2xl rounded-2xl shadow-xl overflow-hidden flex flex-col max-h-[90vh] animate-in fade-in zoom-in-95 duration-150">
 <!-- Modal Header -->
 <div class="p-space-lg bg-surface-container-low flex items-center justify-between">
@@ -196,7 +198,7 @@ $orders = loadOrderQueue('intraday');
 <span class="font-label-sm text-label-sm text-on-surface-variant uppercase">Status Pemesanan</span>
 <span class="inline-flex items-center gap-1.5 mt-1 font-label-lg text-label-lg font-semibold text-secondary" id="modal-order-status">
 <span class="w-2 h-2 rounded-full bg-secondary"></span>
-                Menunggu Pemeriksaan
+                <span data-order-field="status"></span>
               </span>
 </div>
 <span class="material-symbols-outlined text-secondary text-[26px]">hourglass_top</span>
@@ -266,11 +268,13 @@ $orders = loadOrderQueue('intraday');
 </div>
 </div>
 <p data-order-field="schedule_note" class="px-space-lg text-sm text-secondary"></p>
+<p data-order-action-error role="alert" hidden class="px-space-lg text-sm text-red-700"></p>
 <!-- Modal Footer -->
 <div class="p-space-md bg-surface-container-low flex items-center justify-end gap-space-sm">
 <button class="px-space-xl h-11 rounded-xl bg-primary-container text-on-primary font-label-lg text-label-lg hover:opacity-95 transition-opacity" data-close-order-detail>
           Tutup
         </button>
+<button class="px-space-xl h-11 rounded-xl bg-primary-container text-on-primary font-label-lg text-label-lg hover:opacity-95" data-order-action type="button" hidden></button>
 </div>
 </div>
 </div>

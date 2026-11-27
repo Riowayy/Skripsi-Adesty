@@ -4,34 +4,70 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/catalog.php';
 
+const ORDER_TRANSITIONS = [
+    'submitted' => ['processing', 'Konfirmasi & Proses'],
+    'processing' => ['ready', 'Tandai Siap Diambil'],
+    'ready' => ['handed_over', 'Konfirmasi Penyerahan'],
+];
+
+function orderStatusLabel(string $status, string $kind): string
+{
+    return match ($status) {
+        'submitted' => 'Menunggu Pemeriksaan',
+        'processing' => 'Diproses',
+        'ready' => $kind === 'intraday' ? 'Siap Diambil' : 'Selesai',
+        'handed_over' => $kind === 'intraday' ? 'Selesai Diambil' : 'Diambil',
+    };
+}
+
 function orderLocalTime(string $utc): DateTimeImmutable
 {
     return (new DateTimeImmutable($utc, new DateTimeZone('UTC')))->setTimezone(new DateTimeZone('Asia/Makassar'));
 }
 
-function orderQueue(string $kind, ?string $number = null): array
+function orderQueueScope(string $kind): array
 {
-    $query = 'SELECT o.id, o.order_no, o.customer_name, o.order_placed_at, o.scheduled_at, i.product_name_snapshot,
+    $where = 'o.order_kind = ?';
+    $args = [$kind];
+    if ($kind === 'intraday') {
+        $start = new DateTimeImmutable('today', new DateTimeZone('Asia/Makassar'));
+        $utc = new DateTimeZone('UTC');
+        $where .= ' AND o.scheduled_at >= ? AND o.scheduled_at < ?';
+        $args[] = $start->setTimezone($utc)->format('Y-m-d H:i:s');
+        $args[] = $start->modify('+1 day')->setTimezone($utc)->format('Y-m-d H:i:s');
+    }
+    return [$where, $args];
+}
+
+function orderQueue(string $kind, ?string $number = null, bool $history = false): array
+{
+    $query = 'SELECT o.id, o.order_no, o.customer_name, o.order_placed_at, o.scheduled_at, o.status, i.product_name_snapshot,
             i.unit_snapshot, i.quantity, i.unit_price, i.subtotal';
     if ($number !== null) {
         $query .= ', o.customer_email, o.address, o.latitude, o.longitude, o.notes,
             o.payment_method, o.fulfillment_method, o.estimated_total';
     }
-    $query .= " FROM orders o JOIN order_items i ON i.order_id = o.id
-        WHERE o.order_kind = ? AND o.status = 'submitted'";
-    $args = [$kind];
-    if ($kind === 'intraday') {
-        $start = new DateTimeImmutable('today', new DateTimeZone('Asia/Makassar'));
-        $utc = new DateTimeZone('UTC');
-        $query .= ' AND o.scheduled_at >= ? AND o.scheduled_at < ?';
-        $args[] = $start->setTimezone($utc)->format('Y-m-d H:i:s');
-        $args[] = $start->modify('+1 day')->setTimezone($utc)->format('Y-m-d H:i:s');
+    $from = ' FROM orders o JOIN order_items i ON i.order_id = o.id';
+    [$where, $args] = orderQueueScope($kind);
+    if ($history) {
+        $query .= ', h.handed_at';
+        if ($number === null) {
+            $query .= ', o.estimated_total';
+        }
+        $from .= " JOIN (SELECT order_id, MAX(created_at) AS handed_at FROM order_status_logs
+            WHERE to_status = 'handed_over' GROUP BY order_id) h ON h.order_id = o.id";
+        $where .= " AND o.status = 'handed_over'";
+    } else {
+        $where .= $kind === 'intraday'
+            ? " AND o.status IN ('submitted', 'processing', 'ready', 'handed_over')"
+            : " AND o.status IN ('submitted', 'processing', 'ready')";
     }
     if ($number !== null) {
-        $query .= ' AND o.order_no = ?';
+        $where .= ' AND o.order_no = ?';
         $args[] = $number;
     }
-    $stmt = database()->prepare($query . ' ORDER BY o.scheduled_at, o.id, i.id');
+    $sort = $history ? 'h.handed_at DESC, o.id DESC, i.id' : 'o.scheduled_at, o.id, i.id';
+    $stmt = database()->prepare($query . $from . ' WHERE ' . $where . ' ORDER BY ' . $sort);
     $stmt->execute($args);
     $orders = [];
     foreach ($stmt as $row) {
@@ -51,19 +87,82 @@ function orderQueue(string $kind, ?string $number = null): array
     return array_values($orders);
 }
 
-function loadOrderQueue(string $kind): array
+function changeOrderStatus(string $kind, int $actor, array $input): void
 {
-    if (!in_array($_SERVER['REQUEST_METHOD'], ['GET', 'HEAD'], true)) {
-        header('Allow: GET, HEAD');
-        rejectAuthRequest(405, 'Daftar pengajuan hanya dapat dibaca.');
+    $number = $input['order_no'] ?? null;
+    $from = $input['from_status'] ?? null;
+    $to = $input['to_status'] ?? null;
+    if (!validOrderNumber($number) || !is_string($from) || !isset(ORDER_TRANSITIONS[$from])
+        || $to !== ORDER_TRANSITIONS[$from][0]) {
+        throw new DomainException('Peralihan status tidak sah.', 422);
+    }
+    if ($to === 'handed_over' && ($input['handover_confirmed'] ?? null) !== '1') {
+        throw new DomainException('Konfirmasi bahwa pesanan sudah diserahkan kepada pelanggan.', 422);
+    }
+    [$where, $args] = orderQueueScope($kind);
+    $pdo = database();
+    $pdo->beginTransaction();
+    try {
+        $select = $pdo->prepare("SELECT o.id, o.status, o.fulfillment_method FROM orders o
+            WHERE o.order_no = ? AND $where FOR UPDATE");
+        $select->execute([$number, ...$args]);
+        $order = $select->fetch();
+        if (!$order) {
+            throw new DomainException('Pesanan tidak ditemukan di antrean ini.', 404);
+        }
+        if ($order['fulfillment_method'] !== 'pickup') {
+            throw new DomainException('Aksi ini hanya berlaku untuk pengambilan di toko.', 422);
+        }
+        if ($order['status'] !== $from) {
+            throw new DomainException('Status sudah berubah. Tutup detail dan buka kembali daftar.', 409);
+        }
+        $update = $pdo->prepare('UPDATE orders SET status = ? WHERE id = ?');
+        $update->execute([$to, $order['id']]);
+        $log = $pdo->prepare('INSERT INTO order_status_logs
+            (order_id, actor_user_id, from_status, to_status, reason) VALUES (?, ?, ?, ?, ?)');
+        $log->execute([$order['id'], $actor, $from, $to,
+            $to === 'handed_over' ? 'Penyerahan di toko dikonfirmasi.' : null]);
+        $pdo->commit();
+    } catch (Throwable $error) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $error;
+    }
+}
+
+function validOrderNumber(mixed $number): bool
+{
+    return is_string($number) && preg_match('/\APSN-\d{8}-[A-F0-9]{16}\z/', $number) === 1;
+}
+
+function loadOrderQueue(string $kind, ?int $actor = null, bool $history = false): array
+{
+    $method = $_SERVER['REQUEST_METHOD'];
+    if ($method === 'POST' && $actor !== null) {
+        if (!hasValidCsrfToken($_POST['csrf_token'] ?? null)) {
+            rejectAuthRequest(403, 'Token keamanan tidak valid.');
+        }
+        session_write_close();
+        header('Content-Type: application/json; charset=utf-8');
+        try {
+            changeOrderStatus($kind, $actor, $_POST);
+            echo '{"ok":true}';
+        } catch (DomainException $error) {
+            http_response_code($error->getCode());
+            echo json_encode(['error' => $error->getMessage()], JSON_THROW_ON_ERROR);
+        }
+        exit;
+    }
+    if (!in_array($method, ['GET', 'HEAD'], true)) {
+        header('Allow: GET, HEAD' . ($actor !== null ? ', POST' : ''));
+        rejectAuthRequest(405, 'Metode tidak didukung.');
     }
     if (!isset($_GET['detail'])) {
-        return orderQueue($kind);
+        return orderQueue($kind, null, $history);
     }
     $number = $_GET['detail'];
-    $order = is_string($number) && preg_match('/\APSN-\d{8}-[A-F0-9]{16}\z/', $number)
-        ? (orderQueue($kind, $number)[0] ?? null)
-        : null;
+    $order = validOrderNumber($number) ? (orderQueue($kind, $number, $history)[0] ?? null) : null;
     if ($order === null) {
         rejectAuthRequest(404, 'Pengajuan tidak ditemukan.');
     }
@@ -72,9 +171,14 @@ function loadOrderQueue(string $kind): array
     header('Content-Type: application/json; charset=utf-8');
     echo json_encode([
         'number' => $order['order_no'],
+        'status' => orderStatusLabel($order['status'], $kind),
+        'state' => $order['status'],
+        'next' => $actor !== null && $order['fulfillment_method'] === 'pickup'
+            ? (ORDER_TRANSITIONS[$order['status']] ?? null) : null,
         'placed' => $placed->format('d/m/Y H.i') . ' WITA',
         'date' => $scheduled->format('d/m/Y'),
         'time' => $scheduled->format('H.i') . ' WITA',
+        'handed_at' => isset($order['handed_at']) ? orderLocalTime($order['handed_at'])->format('d/m/Y H.i') . ' WITA' : '',
         'name' => $order['customer_name'],
         'email' => $order['customer_email'],
         'address' => $order['address'],

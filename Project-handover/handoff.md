@@ -1,13 +1,13 @@
 # Handoff pengembangan Toko Berkat Ikhtiar
 
-Dokumen ini merangkum pekerjaan sampai Fase 7D. Proyek berjalan di `C:/xampp/htdocs/skripsi-adesty` dengan PHP Native, PDO, MariaDB/MySQL InnoDB, HTML, CSS dan JavaScript vanilla. Aturan tanggal bisnis memakai `Asia/Makassar` (WITA).
+Dokumen ini merangkum pekerjaan sampai Fase 7E. Proyek berjalan di `C:/xampp/htdocs/skripsi-adesty` dengan PHP Native, PDO, MariaDB/MySQL InnoDB, HTML, CSS dan JavaScript vanilla. Aturan tanggal bisnis memakai `Asia/Makassar` (WITA).
 
 ## Mulai sesi berikutnya
 
 1. Baca [AGENTS.md](AGENTS.md), [codex.md](codex.md), [skills.md](skills.md), [PRD](prd.md), dan [TRD](trd.md). Gunakan [DESIGN.md](DESIGN.md) dan halaman yang berjalan sebagai acuan visual.
-2. Jalankan `git status --short` dan `git log -3 --oneline`. Commit `e06ae55` adalah baseline frontend sebelum Fase 7A. Fondasi Fase 7A–7C dan integrasi 7D dicatat di commit terpisah.
+2. Jalankan `git status --short` dan `git log -4 --oneline`. Commit `e06ae55` adalah baseline frontend sebelum Fase 7A. Fondasi Fase 7A–7C, integrasi 7D, dan pengelolaan 7E dicatat di commit terpisah.
 3. Jalankan Apache dan MariaDB di XAMPP. Buka `http://127.0.0.1/skripsi-adesty/login/login.php`. Pemilik masuk ke Dashboard Pemilik dan Kasir masuk ke Penjualan Harian. Halaman [Beranda Pelanggan](../pelanggan/dashboard_pelanggan.php) tersedia tanpa akun.
-4. Database lokal `berkat_ikhtiar` memakai skema dasar dan migrasi 002. Untuk instalasi baru, ikuti [README database](../database/README.md) termasuk izin runtime hingga Fase 7D. Buat akun melalui [CLI](../bin/create-user.php) bila diperlukan. Konfigurasi PDO web/CLI dan unggahan foto produk berada di `C:/xampp/berkat-ikhtiar`, di luar document root.
+4. Database lokal `berkat_ikhtiar` memakai skema dasar dan migrasi 002. Untuk instalasi baru, ikuti [README database](../database/README.md) termasuk izin runtime hingga Fase 7E. Buat akun melalui [CLI](../bin/create-user.php) bila diperlukan. Konfigurasi PDO web/CLI dan unggahan foto produk berada di `C:/xampp/berkat-ikhtiar`, di luar document root.
 
 ## Riwayat perubahan
 
@@ -22,6 +22,7 @@ Dokumen ini merangkum pekerjaan sampai Fase 7D. Proyek berjalan di `C:/xampp/htd
 | 7B | Pemilik mengelola kategori, produk, foto, harga, dan status. D-06 disetujui dengan dua flag independen `is_daily_sale` dan `is_orderable`. Stok terpisah per produk dan tanggal WITA dengan audit koreksi. Katalog dan Kue Hari Ini membaca MySQL. Migrasi 002 menambah satu tabel audit dan mempertahankan data lama. Pengujian Playwright terisolasi mencatat 68 pemeriksaan lulus. |
 | 7C | POS menampilkan stok tersedia dari MySQL, menghitung harga dan kembalian di server, menyimpan header serta detail secara atomik dengan pengurangan stok, dan menampilkan Transaksi Hari Ini dari basis data menurut WITA. Kasir mengonfirmasi QRIS secara manual setelah melihat pembayaran masuk pada sarana resmi toko. |
 | 7D | Form publik menyimpan pengajuan dan harga snapshot beserta peristiwa awal `submitted`. Kasir melihat pengajuan intraday hari ini dan Pemilik melihat pengajuan terjadwal menurut WITA. Detail internal bersifat baca-saja sesuai role. |
+| 7E | Pemilik menangani pesanan terjadwal dan Kasir menangani intraday hari berjalan. Tahap pengambilan di toko bergerak melalui `submitted → processing → ready → handed_over`. Serah terima memerlukan konfirmasi eksplisit. Status dan log aktor/waktu disimpan bersama. Riwayat Pemilik menampilkan serah terima pesanan terjadwal. |
 
 ## Titik masuk dan aturan yang perlu dijaga
 
@@ -32,9 +33,12 @@ Dokumen ini merangkum pekerjaan sampai Fase 7D. Proyek berjalan di `C:/xampp/htd
 - `sold_at` tersimpan dalam UTC dan `stock_date` adalah tanggal bisnis WITA. Batas daftar harian berasal dari awal hari WITA yang dikonversi ke UTC. Status `completed` menandai penjualan tercatat. Tunai memiliki jumlah diterima dan kembalian. Pada QRIS kedua kolom tersebut `NULL`.
 - [Form Pesanan](../pelanggan/form_pesanan.php) memakai [layanan pengajuan](../app/orders.php) dengan CSRF, pembatasan pengajuan per IP, serta draft idempoten yang terikat sesi. Alamat dan geotag wajib sesuai desain. Geotag dapat dipilih melalui peta Leaflet/OpenStreetMap atau diisi sebagai koordinat. Produk harus aktif dan `is_orderable`. Form menampilkan konfirmasi setelah commit tanpa menyediakan pencarian detail publik.
 - [Antrean Kasir](../kasir/pesanan_harian.php) dan [Antrean Pemilik](../dashboard%20owner/kelola_pesanan.php) memakai [layanan antrean](../app/order-queue.php). Detail dimuat setelah pemeriksaan role dan jenis pesanan cocok. `submitted` berarti **Menunggu Pemeriksaan**, dengan jadwal di luar jam biasa ditandai pada detail. Pengajuan menyimpan pilihan Tunai atau QRIS. Stok harian dan POS diproses hanya oleh alur penjualan yang terpisah.
+- Instruksi Fase 7E menetapkan cakupan D-01 untuk pengambilan di toko. Kasir dapat memeriksa, memajukan status, dan mengonfirmasi penyerahan pada antrean intraday hari WITA berjalan. Tampilan Kasir mengelompokkan `submitted` dan `processing` di filter Menunggu / Diproses, dengan label berbeda pada setiap baris. Pesanan intraday yang melewati hari tetap tersimpan. Kebijakan penanganannya masih menunggu D-04.
+- [Riwayat Pemilik](../dashboard%20owner/riwayat.php) bersifat baca-saja, terbatas pada pesanan terjadwal dengan log serah terima. Estimasi yang tampil berasal dari pengajuan. Ekspor masih belum tersedia.
 
 ## Verifikasi integrasi
 
+- Fase 7E lulus 7 skenario Playwright/XAMPP untuk kedua antrean, riwayat, batas WITA, RBAC, CSRF, transisi tidak sah atau berulang, serta rollback saat log gagal. Pemeriksaan SQL memastikan stok, pembayaran dan POS tetap sama. Empat PHP dan satu JavaScript yang diubah lulus lint. Pengujian tidak menghasilkan artefak browser.
 - Fase 7D lulus 61 pemeriksaan Playwright di XAMPP terisolasi. Uji mencakup form publik, pemuatan peta, validasi geotag, klasifikasi WITA, konfirmasi sesudah simpan, penolakan akses lintas role, CSRF, pembatasan pengajuan, duplikasi, serta rollback header dan item. Database uji membuktikan pengajuan tidak mengubah stok atau membuat transaksi POS.
 - Enam pemeriksaan tambahan menguji ulang POS sesudah helper nominal dipakai bersama. Sintaks lulus untuk 34 PHP dan 10 JavaScript. Arsip `fase7d-evidence.zip` pada sesi Fase 7D memuat hasil dan tangkapan layar 1440 px serta 390 px.
 
@@ -47,6 +51,6 @@ Dokumen ini merangkum pekerjaan sampai Fase 7D. Proyek berjalan di `C:/xampp/htd
 ## Pekerjaan yang masih terbuka
 
 - Pemilik perlu memasukkan katalog, foto resmi, serta stok harian toko agar POS menampilkan produk yang tersedia. Untuk QRIS langsung, gunakan QRIS resmi yang tersedia di toko. Aset QRIS resmi yang bisa ditampilkan dalam POS belum diberikan.
-- Riwayat dan angka Dashboard serta Laporan Pemilik masih memakai data demo. Tahap pemeriksaan, pembatalan, perubahan status dan pemenuhan menunggu keputusan yang relevan, terutama D-01, D-04, D-05, D-07, dan D-08. D-02 tetap terbuka untuk pemeriksaan pembayaran pesanan pelanggan. D-03 tetap terbuka untuk hubungan pemenuhan pesanan dengan penjualan. Pilihan Diantar tetap terlihat pada form dan dinonaktifkan sampai D-05 diputuskan.
+- Angka Dashboard dan Laporan Pemilik masih memakai data demo. Pembatalan, penanganan jadwal yang tidak terpenuhi, pengantaran, cek status publik, dan perubahan rincian menunggu keputusan terkait D-04, D-05, D-07, dan D-08. D-02 tetap terbuka untuk pemeriksaan pembayaran pesanan pelanggan. D-03 tetap terbuka untuk hubungan pemenuhan pesanan dengan penjualan. Pilihan Diantar tetap terlihat pada form dan dinonaktifkan sampai D-05 diputuskan.
 - Saat mengintegrasikan laporan, gunakan transaksi yang sudah tersimpan dan snapshot detail. Integrasi Google Sheets menunggu keputusan D-09, sedangkan unggahan bukti bayar menunggu D-10.
 - Gambar hero lama Kue Hari Ini dan Form Pesanan mengembalikan HTML. Ganti setelah aset yang cocok dan resmi tersedia. Dependensi frontend CDN masih mengikuti baseline desain. Lihat batasan responsive dan aset di [audit Fase 6](../FRONTEND_AUDIT.md).

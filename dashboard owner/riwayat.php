@@ -1,6 +1,15 @@
 <?php
 require __DIR__ . '/../app/bootstrap.php';
 requireRole('owner');
+require __DIR__ . '/../app/order-queue.php';
+$orders = loadOrderQueue('scheduled', history: true);
+$dates = [];
+$total = 0;
+foreach ($orders as $order) {
+    $day = orderLocalTime($order['handed_at']);
+    $dates[$day->format('Y-m-d')] = $day->format('d/m/Y');
+    $total += moneyCents($order['estimated_total']);
+}
 ?>
 <!DOCTYPE html>
 
@@ -38,7 +47,7 @@ require __DIR__ . '/partials/sidebar.php';
 <span class="material-symbols-outlined text-[18px]">receipt_long</span>
 <span>Cetak Rekap</span>
 </button>
-<button class="h-11 px-space-md rounded-xl bg-primary-container text-on-primary font-label-lg text-label-lg shadow-sm hover:opacity-95 transition-all flex items-center gap-space-xs" data-export-history type="button">
+<button class="h-11 px-space-md rounded-xl bg-primary-container text-on-primary font-label-lg text-label-lg shadow-sm hover:opacity-95 transition-all flex items-center gap-space-xs" disabled title="Ekspor belum tersedia" type="button">
 <span class="material-symbols-outlined text-[18px]">file_download</span>
 <span>Ekspor Excel</span>
 </button>
@@ -51,12 +60,12 @@ require __DIR__ . '/partials/sidebar.php';
 <div class="flex flex-col">
 <span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">Total Pesanan Diambil</span>
 <div class="flex items-baseline gap-space-xs mt-space-xs">
-<span class="font-metric-num text-metric-num text-on-surface">142</span>
+<span class="font-metric-num text-metric-num text-on-surface"><?= count($orders) ?></span>
 <span class="font-title-md text-title-md text-on-surface-variant">Pesanan</span>
 </div>
 <div class="flex items-center gap-1.5 mt-space-sm font-label-sm text-label-sm text-primary-container font-semibold">
 <span class="material-symbols-outlined text-[16px]">trending_up</span>
-<span>+12 pesanan dari bulan lalu</span>
+<span>Penyerahan tercatat</span>
 </div>
 </div>
 <div class="w-12 h-12 rounded-xl bg-primary-fixed text-on-primary-fixed flex items-center justify-center shrink-0">
@@ -66,13 +75,13 @@ require __DIR__ . '/partials/sidebar.php';
 <!-- Card 2 -->
 <div class="p-space-lg rounded-xl bg-surface-container-lowest shadow-sm flex items-start justify-between">
 <div class="flex flex-col">
-<span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">Nilai Pesanan Selesai</span>
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">Estimasi Pesanan Diambil</span>
 <div class="flex items-baseline gap-space-xs mt-space-xs">
-<span class="font-metric-num text-metric-num text-on-surface">Rp 6.850.000</span>
+<span class="font-metric-num text-metric-num text-on-surface"><?= rupiah(decimalMoney($total)) ?></span>
 </div>
 <div class="flex items-center gap-1.5 mt-space-sm font-label-sm text-label-sm text-on-surface-variant">
 <span class="material-symbols-outlined text-[16px] text-secondary">verified</span>
-<span>100% lunas terselesaikan</span>
+<span>Estimasi saat pengajuan</span>
 </div>
 </div>
 <div class="w-12 h-12 rounded-xl bg-secondary-fixed text-on-secondary-fixed flex items-center justify-center shrink-0">
@@ -82,13 +91,13 @@ require __DIR__ . '/partials/sidebar.php';
 <!-- Card 3 -->
 <div class="p-space-lg rounded-xl bg-surface-container-lowest shadow-sm flex items-start justify-between">
 <div class="flex flex-col">
-<span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">Rata-rata Ketepatan Waktu</span>
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">Penyerahan Terakhir</span>
 <div class="flex items-baseline gap-space-xs mt-space-xs">
-<span class="font-metric-num text-metric-num text-primary-container">100%</span>
+<span class="font-metric-num text-metric-num text-primary-container"><?= $orders ? orderLocalTime($orders[0]['handed_at'])->format('d/m/Y') : '&mdash;' ?></span>
 </div>
 <div class="flex items-center gap-1.5 mt-space-sm font-label-sm text-label-sm text-on-surface-variant">
 <span class="material-symbols-outlined text-[16px] text-primary-container">schedule</span>
-<span>Semua diambil tepat jadwal</span>
+<span>Tanggal WITA</span>
 </div>
 </div>
 <div class="w-12 h-12 rounded-xl bg-primary-fixed text-on-primary-fixed flex items-center justify-center shrink-0">
@@ -102,22 +111,22 @@ require __DIR__ . '/partials/sidebar.php';
 <!-- Search Field -->
 <div class="relative flex-1">
 <span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px]">search</span>
-<input class="w-full h-11 pl-11 pr-4 bg-surface-container-low text-on-surface placeholder:text-on-surface-variant rounded-xl font-body-md text-body-md focus:outline-none focus:bg-surface-container-lowest focus:shadow-[0_0_0_2px_#184C3A] transition-all" id="tableSearchInput" placeholder="Cari nomor pesanan atau nama pemesan..." type="text"/>
+<input class="w-full h-11 pl-11 pr-4 bg-surface-container-low text-on-surface placeholder:text-on-surface-variant rounded-xl font-body-md text-body-md focus:outline-none focus:bg-surface-container-lowest focus:shadow-[0_0_0_2px_#184C3A] transition-all" id="tableSearchInput" data-queue-search aria-label="Cari riwayat" placeholder="Cari nomor pesanan atau nama pemesan..." type="text"/>
 </div>
 <!-- Date Dropdown Filter & Reset -->
 <div class="flex items-center gap-space-sm shrink-0">
 <div class="relative">
 <div class="h-11 px-3.5 rounded-xl bg-surface-container-low text-on-surface flex items-center gap-2 cursor-pointer">
 <span class="material-symbols-outlined text-[18px] text-on-surface-variant">calendar_month</span>
-<select class="bg-transparent font-label-lg text-label-lg text-on-surface focus:outline-none cursor-pointer pr-4" id="dateRangeFilter">
-<option value="all">Semua Tanggal (Bulan Ini: Nov 2026)</option>
-<option value="26">26 November 2026</option>
-<option value="25">25 November 2026</option>
-<option value="24">24 November 2026</option>
+<select class="bg-transparent font-label-lg text-label-lg text-on-surface focus:outline-none cursor-pointer pr-4" id="dateRangeFilter" data-queue-date aria-label="Tanggal penyerahan">
+<option value="all">Semua Tanggal</option>
+<?php foreach ($dates as $date => $label): ?>
+<option value="<?= escapeHtml($date) ?>"><?= escapeHtml($label) ?></option>
+<?php endforeach; ?>
 </select>
 </div>
 </div>
-<button class="h-11 px-space-md rounded-xl bg-surface-container text-on-surface-variant hover:text-on-surface font-label-lg text-label-lg transition-colors flex items-center gap-1.5" data-reset-history-filters type="button">
+<button class="h-11 px-space-md rounded-xl bg-surface-container text-on-surface-variant hover:text-on-surface font-label-lg text-label-lg transition-colors flex items-center gap-1.5" data-queue-reset type="button">
 <span class="material-symbols-outlined text-[18px]">restart_alt</span>
 <span>Reset</span>
 </button>
@@ -133,263 +142,43 @@ require __DIR__ . '/partials/sidebar.php';
 <th class="py-3.5 px-space-md">Nomor Pesanan</th>
 <th class="py-3.5 px-space-md">Nama Pemesan</th>
 <th class="py-3.5 px-space-md">Rincian Produk</th>
-<th class="py-3.5 px-space-md">Jadwal Pengambilan</th>
+<th class="py-3.5 px-space-md">Waktu Penyerahan</th>
 <th class="py-3.5 px-space-md text-center">Status</th>
 <th class="py-3.5 px-space-md text-right">Aksi</th>
 </tr>
 </thead>
 <tbody class="divide-y-0" id="orderTableBody">
-<!-- Row 1 -->
-<tr class="hover:bg-surface-container-low transition-colors group cursor-pointer" data-detail-id="PSN-0008">
-<td class="py-4 px-space-md align-middle">
-<span class="font-metric-num text-[14px] text-primary-container font-bold tracking-tight">PSN-0008</span>
+<?php foreach ($orders as $order): ?>
+<?php $handedAt = orderLocalTime($order['handed_at']); ?>
+<tr class="order-row hover:bg-surface-container-low transition-colors group"
+    data-search="<?= escapeHtml($order['order_no'] . ' ' . $order['customer_name']) ?>" data-date="<?= $handedAt->format('Y-m-d') ?>">
+<td class="py-4 px-space-md font-metric-num text-primary-container font-bold"><?= escapeHtml($order['order_no']) ?></td>
+<td class="py-4 px-space-md font-semibold"><?= escapeHtml($order['customer_name']) ?></td>
+<td class="py-4 px-space-md">
+<?php foreach ($order['items'] as $item): ?>
+<div class="font-body-md text-body-md"><?= escapeHtml($item['name']) ?> &middot; <strong class="text-primary-container"><?= escapeHtml($item['quantity']) ?></strong></div>
+<?php endforeach; ?>
 </td>
-<td class="py-4 px-space-md align-middle">
-<div class="flex flex-col min-w-0">
-<span class="font-title-md text-title-md text-on-surface font-semibold truncate">Ibu Dewi Anggraini</span>
-<span class="font-body-sm text-body-sm text-on-surface-variant tracking-normal">0812-9988-1122</span>
-</div>
+<td class="py-4 px-space-md"><?= $handedAt->format('d/m/Y H.i') ?> WITA</td>
+<td class="py-4 px-space-md text-center">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary-fixed text-on-primary-fixed font-label-sm text-label-sm font-bold">
+<span class="w-1.5 h-1.5 rounded-full bg-primary-container"></span>Diambil</span>
 </td>
-<td class="py-4 px-space-md align-middle">
-<div class="flex items-center gap-2">
-<span class="inline-block w-2 h-2 rounded-full bg-primary shrink-0"></span>
-<span class="font-body-md text-body-md text-on-surface">Kue Putu Ayu — <strong class="font-semibold text-primary-container">60 pcs</strong></span>
-</div>
-</td>
-<td class="py-4 px-space-md align-middle">
-<div class="flex flex-col">
-<span class="font-body-md text-body-md text-on-surface font-medium">26 Nov 2026</span>
-<span class="font-label-sm text-label-sm text-on-surface-variant">10.00 WITA</span>
-</div>
-</td>
-<td class="py-4 px-space-md align-middle text-center">
-<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary-fixed text-on-primary-fixed font-label-sm text-label-sm uppercase tracking-wider font-bold">
-<span class="w-1.5 h-1.5 rounded-full bg-primary-container"></span>
-                Diambil
-              </span>
-</td>
-<td class="py-4 px-space-md align-middle text-right">
-<button class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-container text-primary-container hover:bg-primary-container hover:text-on-primary font-label-sm text-label-sm font-semibold transition-all shadow-xs" type="button">
-<span>Detail</span>
-<span class="material-symbols-outlined text-[16px]">visibility</span>
-</button>
-</td>
+<td class="py-4 px-space-md text-right"><button class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-container text-primary-container hover:bg-primary-container hover:text-on-primary font-label-sm text-label-sm font-semibold"
+    type="button" data-order-detail="<?= escapeHtml($order['order_no']) ?>">Detail <span aria-hidden="true" class="material-symbols-outlined text-[16px]">visibility</span></button></td>
 </tr>
-<!-- Row 2 -->
-<tr class="hover:bg-surface-container-low transition-colors group cursor-pointer bg-surface-container-lowest" data-detail-id="PSN-0007">
-<td class="py-4 px-space-md align-middle">
-<span class="font-metric-num text-[14px] text-primary-container font-bold tracking-tight">PSN-0007</span>
-</td>
-<td class="py-4 px-space-md align-middle">
-<div class="flex flex-col min-w-0">
-<span class="font-title-md text-title-md text-on-surface font-semibold truncate">Bapak Rudi Hartono</span>
-<span class="font-body-sm text-body-sm text-on-surface-variant tracking-normal">0852-3344-5566</span>
-</div>
-</td>
-<td class="py-4 px-space-md align-middle">
-<div class="flex items-center gap-2">
-<span class="inline-block w-2 h-2 rounded-full bg-primary shrink-0"></span>
-<span class="font-body-md text-body-md text-on-surface">Risoles Ragout (40), Pastel Sayur (20)</span>
-</div>
-</td>
-<td class="py-4 px-space-md align-middle">
-<div class="flex flex-col">
-<span class="font-body-md text-body-md text-on-surface font-medium">26 Nov 2026</span>
-<span class="font-label-sm text-label-sm text-on-surface-variant">09.30 WITA</span>
-</div>
-</td>
-<td class="py-4 px-space-md align-middle text-center">
-<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary-fixed text-on-primary-fixed font-label-sm text-label-sm uppercase tracking-wider font-bold">
-<span class="w-1.5 h-1.5 rounded-full bg-primary-container"></span>
-                Diambil
-              </span>
-</td>
-<td class="py-4 px-space-md align-middle text-right">
-<button class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-container text-primary-container hover:bg-primary-container hover:text-on-primary font-label-sm text-label-sm font-semibold transition-all shadow-xs" type="button">
-<span>Detail</span>
-<span class="material-symbols-outlined text-[16px]">visibility</span>
-</button>
-</td>
-</tr>
-<!-- Row 3 -->
-<tr class="hover:bg-surface-container-low transition-colors group cursor-pointer" data-detail-id="PSN-0005">
-<td class="py-4 px-space-md align-middle">
-<span class="font-metric-num text-[14px] text-primary-container font-bold tracking-tight">PSN-0005</span>
-</td>
-<td class="py-4 px-space-md align-middle">
-<div class="flex flex-col min-w-0">
-<span class="font-title-md text-title-md text-on-surface font-semibold truncate">Ibu Hj. Siti Rahmah</span>
-<span class="font-body-sm text-body-sm text-on-surface-variant tracking-normal">0813-7711-2299</span>
-</div>
-</td>
-<td class="py-4 px-space-md align-middle">
-<div class="flex items-center gap-2">
-<span class="inline-block w-2 h-2 rounded-full bg-primary shrink-0"></span>
-<span class="font-body-md text-body-md text-on-surface">Bolu Gulung Pandan Keju — <strong class="font-semibold text-primary-container">3 loyang</strong></span>
-</div>
-</td>
-<td class="py-4 px-space-md align-middle">
-<div class="flex flex-col">
-<span class="font-body-md text-body-md text-on-surface font-medium">25 Nov 2026</span>
-<span class="font-label-sm text-label-sm text-on-surface-variant">14.00 WITA</span>
-</div>
-</td>
-<td class="py-4 px-space-md align-middle text-center">
-<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary-fixed text-on-primary-fixed font-label-sm text-label-sm uppercase tracking-wider font-bold">
-<span class="w-1.5 h-1.5 rounded-full bg-primary-container"></span>
-                Diambil
-              </span>
-</td>
-<td class="py-4 px-space-md align-middle text-right">
-<button class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-container text-primary-container hover:bg-primary-container hover:text-on-primary font-label-sm text-label-sm font-semibold transition-all shadow-xs" type="button">
-<span>Detail</span>
-<span class="material-symbols-outlined text-[16px]">visibility</span>
-</button>
-</td>
-</tr>
-<!-- Row 4 -->
-<tr class="hover:bg-surface-container-low transition-colors group cursor-pointer bg-surface-container-lowest" data-detail-id="PSN-0004">
-<td class="py-4 px-space-md align-middle">
-<span class="font-metric-num text-[14px] text-primary-container font-bold tracking-tight">PSN-0004</span>
-</td>
-<td class="py-4 px-space-md align-middle">
-<div class="flex flex-col min-w-0">
-<span class="font-title-md text-title-md text-on-surface font-semibold truncate">Bapak Gunawan Pratama</span>
-<span class="font-body-sm text-body-sm text-on-surface-variant tracking-normal">0821-4455-6677</span>
-</div>
-</td>
-<td class="py-4 px-space-md align-middle">
-<div class="flex items-center gap-2">
-<span class="inline-block w-2 h-2 rounded-full bg-primary shrink-0"></span>
-<span class="font-body-md text-body-md text-on-surface">Nona Manis (50), Kue Sus Vla (30)</span>
-</div>
-</td>
-<td class="py-4 px-space-md align-middle">
-<div class="flex flex-col">
-<span class="font-body-md text-body-md text-on-surface font-medium">25 Nov 2026</span>
-<span class="font-label-sm text-label-sm text-on-surface-variant">11.00 WITA</span>
-</div>
-</td>
-<td class="py-4 px-space-md align-middle text-center">
-<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary-fixed text-on-primary-fixed font-label-sm text-label-sm uppercase tracking-wider font-bold">
-<span class="w-1.5 h-1.5 rounded-full bg-primary-container"></span>
-                Diambil
-              </span>
-</td>
-<td class="py-4 px-space-md align-middle text-right">
-<button class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-container text-primary-container hover:bg-primary-container hover:text-on-primary font-label-sm text-label-sm font-semibold transition-all shadow-xs" type="button">
-<span>Detail</span>
-<span class="material-symbols-outlined text-[16px]">visibility</span>
-</button>
-</td>
-</tr>
-<!-- Row 5 -->
-<tr class="hover:bg-surface-container-low transition-colors group cursor-pointer" data-detail-id="PSN-0002">
-<td class="py-4 px-space-md align-middle">
-<span class="font-metric-num text-[14px] text-primary-container font-bold tracking-tight">PSN-0002</span>
-</td>
-<td class="py-4 px-space-md align-middle">
-<div class="flex flex-col min-w-0">
-<span class="font-title-md text-title-md text-on-surface font-semibold truncate">Ibu Ratna Kusuma</span>
-<span class="font-body-sm text-body-sm text-on-surface-variant tracking-normal">0819-2233-8899</span>
-</div>
-</td>
-<td class="py-4 px-space-md align-middle">
-<div class="flex items-center gap-2">
-<span class="inline-block w-2 h-2 rounded-full bg-primary shrink-0"></span>
-<span class="font-body-md text-body-md text-on-surface">Pastel Sayur Telur — <strong class="font-semibold text-primary-container">50 pcs</strong></span>
-</div>
-</td>
-<td class="py-4 px-space-md align-middle">
-<div class="flex flex-col">
-<span class="font-body-md text-body-md text-on-surface font-medium">24 Nov 2026</span>
-<span class="font-label-sm text-label-sm text-on-surface-variant">08.30 WITA</span>
-</div>
-</td>
-<td class="py-4 px-space-md align-middle text-center">
-<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary-fixed text-on-primary-fixed font-label-sm text-label-sm uppercase tracking-wider font-bold">
-<span class="w-1.5 h-1.5 rounded-full bg-primary-container"></span>
-                Diambil
-              </span>
-</td>
-<td class="py-4 px-space-md align-middle text-right">
-<button class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-container text-primary-container hover:bg-primary-container hover:text-on-primary font-label-sm text-label-sm font-semibold transition-all shadow-xs" type="button">
-<span>Detail</span>
-<span class="material-symbols-outlined text-[16px]">visibility</span>
-</button>
-</td>
-</tr>
-<!-- Row 6 -->
-<tr class="hover:bg-surface-container-low transition-colors group cursor-pointer bg-surface-container-lowest" data-detail-id="PSN-0001">
-<td class="py-4 px-space-md align-middle">
-<span class="font-metric-num text-[14px] text-primary-container font-bold tracking-tight">PSN-0001</span>
-</td>
-<td class="py-4 px-space-md align-middle">
-<div class="flex flex-col min-w-0">
-<span class="font-title-md text-title-md text-on-surface font-semibold truncate">Bapak Ir. Bambang</span>
-<span class="font-body-sm text-body-sm text-on-surface-variant tracking-normal">0811-9090-3344</span>
-</div>
-</td>
-<td class="py-4 px-space-md align-middle">
-<div class="flex items-center gap-2">
-<span class="inline-block w-2 h-2 rounded-full bg-primary shrink-0"></span>
-<span class="font-body-md text-body-md text-on-surface">Lemper Ayam (40), Risoles (40)</span>
-</div>
-</td>
-<td class="py-4 px-space-md align-middle">
-<div class="flex flex-col">
-<span class="font-body-md text-body-md text-on-surface font-medium">24 Nov 2026</span>
-<span class="font-label-sm text-label-sm text-on-surface-variant">10.00 WITA</span>
-</div>
-</td>
-<td class="py-4 px-space-md align-middle text-center">
-<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary-fixed text-on-primary-fixed font-label-sm text-label-sm uppercase tracking-wider font-bold">
-<span class="w-1.5 h-1.5 rounded-full bg-primary-container"></span>
-                Diambil
-              </span>
-</td>
-<td class="py-4 px-space-md align-middle text-right">
-<button class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-container text-primary-container hover:bg-primary-container hover:text-on-primary font-label-sm text-label-sm font-semibold transition-all shadow-xs" type="button">
-<span>Detail</span>
-<span class="material-symbols-outlined text-[16px]">visibility</span>
-</button>
-</td>
-</tr>
+<?php endforeach; ?>
+<tr data-queue-empty <?= $orders ? 'hidden' : '' ?>><td colspan="6" class="p-6 text-center text-sm">Belum ada penyerahan yang cocok.</td></tr>
 </tbody>
 </table>
 </div>
-<!-- TABLE FOOTER & PAGINATION -->
-<div class="p-space-md bg-surface-container-low flex flex-col sm:flex-row items-center justify-between gap-space-sm">
-<div class="flex items-center gap-2 font-body-sm text-body-sm text-on-surface-variant">
-<span class="w-2 h-2 rounded-full bg-primary-container"></span>
-<span>Menampilkan <strong>6</strong> dari <strong>142</strong> pesanan dalam riwayat • Data tersinkronisasi otomatis</span>
-</div>
-<div class="flex items-center gap-space-xs">
-<span class="font-label-sm text-label-sm text-on-surface-variant mr-2">Halaman 1 dari 24</span>
-<button class="w-9 h-9 rounded-lg bg-surface-container-lowest text-on-surface-variant/40 flex items-center justify-center cursor-not-allowed" disabled="" type="button">
-<span class="material-symbols-outlined text-[18px]">chevron_left</span>
-</button>
-<button class="w-9 h-9 rounded-lg bg-primary-container text-on-primary flex items-center justify-center font-label-sm text-label-sm font-bold shadow-xs" type="button">
-          1
-        </button>
-<button class="w-9 h-9 rounded-lg bg-surface-container-lowest text-on-surface hover:bg-surface-container flex items-center justify-center font-label-sm text-label-sm transition-colors" type="button">
-          2
-        </button>
-<button class="w-9 h-9 rounded-lg bg-surface-container-lowest text-on-surface hover:bg-surface-container flex items-center justify-center font-label-sm text-label-sm transition-colors" type="button">
-          3
-        </button>
-<span class="px-1 text-on-surface-variant">...</span>
-<button class="w-9 h-9 rounded-lg bg-surface-container-lowest text-on-surface hover:bg-surface-container flex items-center justify-center font-label-sm text-label-sm transition-colors" type="button">
-          24
-        </button>
-<button class="w-9 h-9 rounded-lg bg-surface-container-lowest text-on-surface hover:bg-surface-container flex items-center justify-center transition-colors" type="button">
-<span class="material-symbols-outlined text-[18px]">chevron_right</span>
-</button>
-</div>
+<div class="p-space-md bg-surface-container-low font-body-sm text-body-sm text-on-surface-variant">
+<span data-queue-count><?= count($orders) ?></span> pesanan terjadwal telah diserahkan
+<p role="alert" data-queue-error hidden class="text-red-700"></p>
 </div>
 </div>
 <!-- INTERACTIVE MODAL DETAIL RIWAYAT PESANAN -->
-<div class="fixed inset-0 z-50 bg-inverse-surface/40 backdrop-blur-sm hidden flex items-center justify-center p-space-md transition-opacity" id="historyModalOverlay">
+<div class="fixed inset-0 z-50 bg-inverse-surface/40 backdrop-blur-sm hidden flex items-center justify-center p-space-md transition-opacity" id="historyModalOverlay" data-queue-modal role="dialog" aria-modal="true" aria-label="Detail riwayat pesanan">
 <div class="bg-surface-container-lowest rounded-2xl shadow-xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden animate-[scale_0.2s_ease-out]">
 <!-- Header Modal -->
 <div class="p-space-lg bg-surface-container-low flex items-center justify-between shrink-0">
@@ -399,9 +188,9 @@ require __DIR__ . '/partials/sidebar.php';
 </div>
 <div class="flex flex-col min-w-0">
 <div class="flex items-center gap-2">
-<h2 class="font-headline-sm text-headline-sm text-on-surface font-bold truncate" id="modalOrderCode">Detail Riwayat Pesanan - #PSN-0008</h2>
+<h2 class="font-headline-sm text-headline-sm text-on-surface font-bold truncate" id="modalOrderCode" data-order-field="number"></h2>
 </div>
-<span class="font-label-sm text-label-sm text-on-surface-variant">Transaksi selesai &amp; serah terima sukses</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Serah terima tercatat</span>
 </div>
 </div>
 <div class="flex items-center gap-space-sm shrink-0">
@@ -409,8 +198,8 @@ require __DIR__ . '/partials/sidebar.php';
 <span class="w-1.5 h-1.5 rounded-full bg-primary-fixed"></span>
             Diambil (Selesai)
           </span>
-<button class="w-8 h-8 rounded-full bg-surface-container text-on-surface-variant hover:text-on-surface flex items-center justify-center transition-colors" data-close-history-detail type="button">
-<span class="material-symbols-outlined text-[18px]">close</span>
+<button class="w-8 h-8 rounded-full bg-surface-container text-on-surface-variant hover:text-on-surface flex items-center justify-center transition-colors" data-close-order-detail type="button" aria-label="Tutup detail">
+<span aria-hidden="true" class="material-symbols-outlined text-[18px]">close</span>
 </button>
 </div>
 </div>
@@ -427,19 +216,19 @@ require __DIR__ . '/partials/sidebar.php';
 <div class="mt-1 space-y-2">
 <div>
 <span class="font-body-sm text-body-sm text-on-surface-variant block">Nama Pemesan</span>
-<span class="font-title-md text-title-md text-on-surface font-semibold" id="modalCustomerName">Ibu Dewi Anggraini</span>
+<span class="font-title-md text-title-md text-on-surface font-semibold" id="modalCustomerName" data-order-field="name"></span>
 </div>
 <div>
-<span class="font-body-sm text-body-sm text-on-surface-variant block">Nomor WhatsApp</span>
-<span class="font-body-md text-body-md text-on-surface font-medium" id="modalCustomerPhone">0812-9988-1122</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant block">Geotag</span>
+<span class="font-body-md text-body-md text-on-surface font-medium" id="modalCustomerCoordinates" data-order-field="coordinates"></span>
 </div>
 <div>
 <span class="font-body-sm text-body-sm text-on-surface-variant block">Email</span>
-<span class="font-body-md text-body-md text-on-surface" id="modalCustomerEmail">dewi.anggraini@gmail.com</span>
+<span class="font-body-md text-body-md text-on-surface" id="modalCustomerEmail" data-order-field="email"></span>
 </div>
 <div>
 <span class="font-body-sm text-body-sm text-on-surface-variant block">Alamat Pelanggan</span>
-<span class="font-body-sm text-body-sm text-on-surface" id="modalCustomerAddress">Jl. A. Yani KM 2.5, Paringin Selatan, Balangan</span>
+<span class="font-body-sm text-body-sm text-on-surface" id="modalCustomerAddress" data-order-field="address"></span>
 </div>
 </div>
 </div>
@@ -452,20 +241,18 @@ require __DIR__ . '/partials/sidebar.php';
 <div class="mt-1 space-y-2">
 <div>
 <span class="font-body-sm text-body-sm text-on-surface-variant block">Waktu Penyerahan</span>
-<span class="font-title-md text-title-md text-on-surface font-semibold" id="modalPickupTime">Kamis, 26 Nov 2026 — 10.00 WITA</span>
+<span class="font-title-md text-title-md text-on-surface font-semibold" id="modalPickupTime" data-order-field="handed_at"></span>
 </div>
 <div>
 <span class="font-body-sm text-body-sm text-on-surface-variant block">Metode Pengambilan</span>
 <span class="font-body-md text-body-md text-on-surface font-medium flex items-center gap-1">
 <span class="material-symbols-outlined text-[16px] text-primary-container">store</span>
-                  Diambil Langsung di Toko
+                  <span data-order-field="fulfillment"></span>
                 </span>
 </div>
 <div>
 <span class="font-body-sm text-body-sm text-on-surface-variant block">Catatan Pelanggan</span>
-<p class="font-body-sm text-body-sm text-on-surface bg-surface-container-lowest p-2.5 rounded-lg italic" id="modalCustomerNotes">
-                  "Mohon dikemas dalam 2 kotak bertutup transparan untuk acara arisan keluarga."
-                </p>
+<p class="font-body-sm text-body-sm text-on-surface bg-surface-container-lowest p-2.5 rounded-lg italic" id="modalCustomerNotes" data-order-field="notes"></p>
 </div>
 </div>
 </div>
@@ -483,32 +270,28 @@ require __DIR__ . '/partials/sidebar.php';
 <th class="py-2.5 px-3 text-right">Subtotal</th>
 </tr>
 </thead>
-<tbody class="divide-y-0 text-on-surface font-body-sm text-body-sm" id="modalItemTable">
-<tr class="bg-surface-container-lowest">
-<td class="py-3 px-3">
-<div class="flex flex-col">
-<span class="font-semibold text-on-surface">Kue Putu Ayu</span>
-<span class="text-on-surface-variant font-body-sm text-[11px]">Varian pandan kelapa kukus khas</span>
-</div>
-</td>
-<td class="py-3 px-3 text-center font-medium">60 pcs</td>
-<td class="py-3 px-3 text-right">Rp 3.000</td>
-<td class="py-3 px-3 text-right font-semibold text-on-surface">Rp 180.000</td>
-</tr>
-</tbody>
+<tbody class="divide-y-0 text-on-surface font-body-sm text-body-sm" data-order-items></tbody>
 </table>
+<template data-order-item-template>
+<tr class="bg-surface-container-lowest">
+<td class="py-3 px-3 font-semibold" data-item-name></td>
+<td class="py-3 px-3 text-center font-medium" data-item-quantity></td>
+<td class="py-3 px-3 text-right" data-item-price></td>
+<td class="py-3 px-3 text-right font-semibold" data-item-subtotal></td>
+</tr>
+</template>
 <!-- Summary Billing -->
 <div class="p-space-md bg-surface-container flex flex-col gap-1">
 <div class="flex items-center justify-between font-body-sm text-body-sm text-on-surface-variant">
 <span>Metode Pembayaran</span>
 <span class="font-medium text-on-surface flex items-center gap-1">
 <span class="material-symbols-outlined text-[16px] text-primary-container">paid</span>
-                  Tunai (Lunas saat penyerahan)
+                  <span data-order-field="payment"></span>
                 </span>
 </div>
 <div class="flex items-center justify-between pt-2">
-<span class="font-title-md text-title-md text-on-surface font-bold">Total Pembayaran</span>
-<span class="font-metric-num text-[20px] text-primary-container font-bold" id="modalTotalAmount">Rp 180.000</span>
+<span class="font-title-md text-title-md text-on-surface font-bold">Total Estimasi</span>
+<span class="font-metric-num text-[20px] text-primary-container font-bold" id="modalTotalAmount" data-order-field="total"></span>
 </div>
 </div>
 </div>
@@ -519,19 +302,19 @@ require __DIR__ . '/partials/sidebar.php';
 <div class="flex flex-col">
 <span class="font-label-sm text-label-sm font-bold text-on-primary-fixed">Status Final: Riwayat Diarsipkan</span>
 <p class="font-body-sm text-body-sm text-on-primary-fixed-variant leading-relaxed">
-              Pesanan ini telah diserahkan kepada pemesan dan tercatat sebagai riwayat transaksi pesanan selesai. Data ini dikunci dan tidak dapat diubah kembali.
+              Penyerahan pesanan kepada pemesan sudah tercatat. Detail ini tersedia untuk dilihat kembali.
             </p>
 </div>
 </div>
 </div>
 <!-- Footer Modal: STRICTLY ONLY ONE BUTTON ("Tutup") -->
 <div class="p-space-md bg-surface-container-low flex items-center justify-end shrink-0">
-<button class="h-11 px-space-xl rounded-xl bg-surface-container text-on-surface font-label-lg text-label-lg hover:bg-surface-container-high transition-colors flex items-center justify-center gap-1.5" data-close-history-detail type="button">
+<button class="h-11 px-space-xl rounded-xl bg-surface-container text-on-surface font-label-lg text-label-lg hover:bg-surface-container-high transition-colors flex items-center justify-center gap-1.5" data-close-order-detail type="button">
 <span>Tutup</span>
 </button>
 </div>
 </div>
 </div>
 <!-- Interactive JavaScript logic -->
-<script src="../assets/js/pages/owner-riwayat.js"></script>
+<script src="../assets/js/pages/order-queue.js"></script>
 </div></main></div></body></html>

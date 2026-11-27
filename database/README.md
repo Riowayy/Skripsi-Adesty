@@ -44,7 +44,7 @@ Buka `login/login.php`. URL lama `login/login.html` tetap dapat digunakan melalu
 | Pesanan | `orders`, `order_items`, `order_status_logs`, `order_change_logs` | Fase 7D memakai tiga tabel pertama untuk pengajuan, snapshot item, dan peristiwa awal |
 | Penjualan | `sales_transactions`, `sales_transaction_items` | Dipakai pada Fase 7C untuk transaksi langsung |
 
-- D-01, D-04, D-05 dan D-08 masih menentukan wewenang dan transisi status, pemenuhan di luar jam operasional, pengantaran, serta proses perubahan pesanan. Kolom status dan pemenuhan belum menentukan alur atau default bisnis.
+- Fase 7E menerapkan kewenangan D-01 untuk pengambilan di toko. D-04, D-05 dan D-08 masih menentukan penanganan di luar jam operasional, pengantaran, serta perubahan rincian pesanan.
 - Kasir mengonfirmasi pembayaran QRIS penjualan langsung secara manual. D-02 tetap menentukan pemeriksaan QRIS untuk pesanan pelanggan, dan D-03 masih menentukan hubungan pesanan dengan POS.
 - D-06 disetujui pada Fase 7B. `is_daily_sale` dan `is_orderable` dapat diaktifkan bersamaan.
 - D-07, D-09, D-10 dan D-12 masih menentukan pelacakan publik, Sheets, bukti bayar, dan aset resmi. Pembuatan tabel untuk integrasi bersyarat mengikuti keputusan tersebut.
@@ -73,3 +73,9 @@ Acuan teknis mencakup pengaturan cookie dan sesi PHP, hashing kata sandi, serta 
 - `submitted` berarti menunggu pemeriksaan toko. Header, snapshot item dan peristiwa awal disimpan dalam satu transaksi. Tunai dan QRIS disimpan sebagai pilihan metode untuk diperiksa. Pengajuan tidak memotong stok atau membuat penjualan POS.
 - Form membuka opsi Diambil di Toko. Diantar menunggu D-05. Alamat dan geotag wajib sesuai penanda pada desain form. Jadwal di luar jam biasa diterima sebagai permintaan untuk diperiksa, menunggu prosedur D-04.
 - Draft pengajuan menggunakan kunci idempotensi yang terikat sesi. Konfirmasi sesudah simpan memakai sesi yang sama. Nomor pesanan berfungsi sebagai referensi. Detail hanya tersedia melalui antrean internal sesuai role dan jenis pesanan. Cek status pelanggan menunggu D-07.
+
+## Fase 7E
+
+- Gunakan skema yang sama. Tambahkan izin runtime `UPDATE (status)` pada `orders` serta `SELECT` pada `order_status_logs`. Izin `INSERT` log dari Fase 7D tetap diperlukan.
+- Pesanan pengambilan di toko mengikuti `submitted → processing → ready → handed_over`. Pemilik mengelola pesanan terjadwal. Kasir mengelola intraday pada hari WITA berjalan. Server mengunci baris, memeriksa status awal, lalu menyimpan status dan log aktor/waktu dalam satu transaksi.
+- Serah terima membutuhkan konfirmasi eksplisit. Riwayat Pemilik memilih pesanan terjadwal dengan status akhir dan log serah terima. Antrean Kasir menampilkan intraday yang selesai pada hari berjalan.

@@ -1,8 +1,9 @@
 <?php
 require __DIR__ . '/../app/bootstrap.php';
-requireRole('owner');
+$actor = requireRole('owner');
 require __DIR__ . '/../app/order-queue.php';
-$orders = loadOrderQueue('scheduled');
+$orders = loadOrderQueue('scheduled', (int) $actor['id']);
+$counts = array_count_values(array_column($orders, 'status'));
 ?>
 <!DOCTYPE html><html lang="id"><head>
 <meta charset="utf-8">
@@ -99,29 +100,26 @@ require __DIR__ . '/partials/sidebar.php';
 <span class="px-2 py-0.5 rounded-full text-xs bg-white/20 text-white font-bold"><?= count($orders) ?></span>
 </button>
 <!-- Menunggu Pemeriksaan -->
-<button class="status-pill rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 flex items-center gap-2 bg-white text-[#C47A35] border border-[#E4E5DF] hover:border-[#C47A35]/40 hover:bg-[#FEF7EE] px-5 py-2.5" data-queue-tab data-order-status="Menunggu Pemeriksaan" type="button">
+<button class="status-pill rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 flex items-center gap-2 bg-white text-[#C47A35] border border-[#E4E5DF] hover:border-[#C47A35]/40 hover:bg-[#FEF7EE] px-5 py-2.5" data-queue-tab data-order-status="submitted" type="button">
 <span class="w-2 h-2 rounded-full bg-[#C47A35]"></span>
 <span>Menunggu Pemeriksaan</span>
-<span class="px-2 py-0.5 rounded-full text-xs bg-[#FEF7EE] text-[#C47A35] font-bold border border-[#F5E2C8]"><?= count($orders) ?></span>
+<span class="px-2 py-0.5 rounded-full text-xs bg-[#FEF7EE] text-[#C47A35] font-bold border border-[#F5E2C8]"><?= $counts['submitted'] ?? 0 ?></span>
 </button>
 <!-- Diproses -->
-<button class="status-pill rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 flex items-center gap-2 bg-white text-[#184C3A] border border-[#E4E5DF] hover:border-[#184C3A]/40 hover:bg-[#EBF5F0] px-5 py-2.5" data-queue-tab data-order-status="Diproses" type="button">
+<button class="status-pill rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 flex items-center gap-2 bg-white text-[#184C3A] border border-[#E4E5DF] hover:border-[#184C3A]/40 hover:bg-[#EBF5F0] px-5 py-2.5" data-queue-tab data-order-status="processing" type="button">
 <span class="w-2 h-2 rounded-full bg-[#184C3A]"></span>
 <span>Diproses</span>
-<span class="px-2 py-0.5 rounded-full text-xs bg-[#EBF5F0] text-[#184C3A] font-bold border border-[#CDE5D9]">0</span>
+<span class="px-2 py-0.5 rounded-full text-xs bg-[#EBF5F0] text-[#184C3A] font-bold border border-[#CDE5D9]"><?= $counts['processing'] ?? 0 ?></span>
 </button>
 <!-- Selesai -->
-<button class="status-pill rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 flex items-center gap-2 bg-white text-[#2B6E4F] border border-[#E4E5DF] hover:border-[#2B6E4F]/40 hover:bg-[#E8F5EE] px-5 py-2.5" data-queue-tab data-order-status="Selesai" type="button">
+<button class="status-pill rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 flex items-center gap-2 bg-white text-[#2B6E4F] border border-[#E4E5DF] hover:border-[#2B6E4F]/40 hover:bg-[#E8F5EE] px-5 py-2.5" data-queue-tab data-order-status="ready" type="button">
 <span class="w-2 h-2 rounded-full bg-[#2B6E4F]"></span>
 <span>Selesai</span>
-<span class="px-2 py-0.5 rounded-full text-xs bg-[#E8F5EE] text-[#2B6E4F] font-bold border border-[#C6E6D5]">0</span>
+<span class="px-2 py-0.5 rounded-full text-xs bg-[#E8F5EE] text-[#2B6E4F] font-bold border border-[#C6E6D5]"><?= $counts['ready'] ?? 0 ?></span>
 </button>
-<!-- Diambil -->
-<button class="status-pill rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 flex items-center gap-2 bg-white text-[#4B5563] border border-[#E4E5DF] hover:border-gray-400 hover:bg-gray-50 px-5 py-2.5" data-queue-tab data-order-status="Diambil" type="button">
-<span class="w-2 h-2 rounded-full bg-gray-400"></span>
-<span>Diambil</span>
-<span class="px-2 py-0.5 rounded-full text-xs bg-gray-100 text-[#4B5563] font-bold border border-gray-200">0</span>
-</button>
+<a href="riwayat.php" class="rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2 bg-white text-[#4B5563] border border-[#E4E5DF] hover:bg-gray-50 px-5 py-2.5">
+<span class="w-2 h-2 rounded-full bg-gray-400"></span>Diambil
+</a>
 </section>
 <!-- TOOLBAR PENCARIAN & FILTER (Clean, Modern, Single Chevron) -->
 <section class="bg-white p-3.5 sm:p-4 rounded-2xl border border-[#E4E5DF] shadow-[0_2px_8px_rgba(0,0,0,0.02)] flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
@@ -138,10 +136,9 @@ require __DIR__ . '/partials/sidebar.php';
 <div class="relative min-w-[170px] w-full sm:w-auto">
 <select class="w-full appearance-none bg-[#FCFBF7] border border-[#E4E5DF] text-[#25302B] text-sm font-medium py-2.5 pl-3.5 pr-9 rounded-xl focus:outline-none focus:border-[#184C3A] focus:ring-1 focus:ring-[#184C3A] cursor-pointer" id="statusFilter" data-queue-status aria-label="Filter status">
 <option value="all">Semua Status</option>
-<option value="Menunggu Pemeriksaan">Menunggu Pemeriksaan</option>
-<option value="Diproses">Diproses</option>
-<option value="Selesai">Selesai</option>
-<option value="Diambil">Diambil</option>
+<option value="submitted">Menunggu Pemeriksaan</option>
+<option value="processing">Diproses</option>
+<option value="ready">Selesai</option>
 </select>
 <span class="material-symbols-outlined pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[18px] text-gray-500">
               expand_more
@@ -176,7 +173,7 @@ require __DIR__ . '/partials/sidebar.php';
 <tbody class="divide-y divide-[#E4E5DF] text-sm text-[#25302B]" id="tableBody">
 <?php foreach ($orders as $order): ?>
 <tr class="order-row transition-colors hover:bg-[#F9F8F5]" data-search="<?= escapeHtml($order['order_no'] . ' ' . $order['customer_name']) ?>"
-    data-status="Menunggu Pemeriksaan" data-schedule="<?= escapeHtml($order['scheduled_at']) ?>">
+    data-status="<?= escapeHtml($order['status']) ?>" data-schedule="<?= escapeHtml($order['scheduled_at']) ?>">
 <td class="py-4 px-6 font-bold text-[#184C3A] tracking-tight"><?= escapeHtml($order['order_no']) ?></td>
 <td class="py-4 px-4 font-semibold"><?= escapeHtml($order['customer_name']) ?></td>
 <td class="py-4 px-4">
@@ -187,7 +184,7 @@ require __DIR__ . '/partials/sidebar.php';
 </td>
 <td class="py-4 px-4 font-semibold"><?= orderLocalTime($order['scheduled_at'])->format('d/m/Y H.i') ?> WITA</td>
 <td class="py-4 px-4"><span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#FEF7EE] text-[#8e531e] border border-[#F5E2C8]">
-<span class="w-1.5 h-1.5 rounded-full bg-[#C47A35]"></span>Menunggu Pemeriksaan</span></td>
+<span class="w-1.5 h-1.5 rounded-full bg-[#C47A35]"></span><?= escapeHtml(orderStatusLabel($order['status'], 'scheduled')) ?></span></td>
 <td class="py-4 px-6 text-right"><button class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E4E5DF] bg-white text-[#184C3A] hover:bg-[#184C3A] hover:text-white text-xs font-semibold"
     data-order-detail="<?= escapeHtml($order['order_no']) ?>" type="button">Detail <span aria-hidden="true" class="material-symbols-outlined text-[15px]">visibility</span></button></td>
 </tr>
@@ -210,7 +207,7 @@ require __DIR__ . '/partials/sidebar.php';
 <!-- ======================================================== -->
 <!-- MODAL DETAIL PESANAN (Baca saja)  -->
 <!-- ======================================================== -->
-<div class="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-[#0F3327]/60 backdrop-blur-sm transition-opacity duration-200 hidden opacity-0 pointer-events-none" id="orderModal" data-queue-modal role="dialog" aria-modal="true" aria-label="Detail pengajuan">
+<div class="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-[#0F3327]/60 backdrop-blur-sm transition-opacity duration-200 hidden opacity-0 pointer-events-none" id="orderModal" data-queue-modal data-csrf="<?= escapeHtml(csrfToken()) ?>" role="dialog" aria-modal="true" aria-label="Detail pengajuan">
 <div class="bg-white w-full max-w-[680px] rounded-2xl shadow-2xl border border-[#E4E5DF] overflow-hidden flex flex-col max-h-[92vh] transform transition-all duration-200" id="modalContainer">
 <!-- MODAL HEADER -->
 <div class="px-6 py-4 bg-[#FAF9F5] border-b border-[#E4E5DF] flex items-center justify-between">
@@ -221,7 +218,7 @@ require __DIR__ . '/partials/sidebar.php';
 <div>
 <div class="flex items-center gap-2">
 <span class="font-bold text-sm bg-white px-2 py-0.5 rounded border border-[#E4E5DF] text-[#184C3A]" id="modalOrderId" data-order-field="number"></span>
-<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#EBF5F0] text-[#184C3A] border border-[#CDE5D9]" id="modalStatusBadge"><span class="w-1.5 h-1.5 rounded-full bg-[#C47A35]"></span> Menunggu Pemeriksaan</span>
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#EBF5F0] text-[#184C3A] border border-[#CDE5D9]" id="modalStatusBadge"><span class="w-1.5 h-1.5 rounded-full bg-[#C47A35]"></span> <span data-order-field="status"></span></span>
 </div>
 <h2 class="text-base font-bold text-[#184C3A] mt-0.5">Detail Pesanan</h2>
 <p class="text-xs text-[#6B7280]" id="modalSubtitle" data-order-field="placed"></p>
@@ -319,12 +316,14 @@ require __DIR__ . '/partials/sidebar.php';
 </div>
 </div>
 </div>
+<p data-order-action-error role="alert" hidden class="px-6 py-2 text-sm text-red-700"></p>
 <!-- MODAL FOOTER (Status & Actions) -->
 <div class="px-6 py-4 bg-[#FAF9F5] border-t border-[#E4E5DF] flex items-center justify-between gap-3">
 <!-- Tombol Tutup Sekunder -->
 <button class="px-4 py-2 rounded-xl border border-[#E4E5DF] bg-white hover:bg-gray-100 text-[#4B5563] text-xs font-semibold transition-colors" data-close-order-detail type="button">
           Tutup
         </button>
+<button class="px-5 py-2.5 rounded-xl bg-[#184C3A] hover:bg-[#0F3327] text-white text-xs sm:text-sm font-bold shadow-md" data-order-action type="button" hidden></button>
 </div>
 </div>
 </div>
