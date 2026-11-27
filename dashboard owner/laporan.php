@@ -1,3 +1,7 @@
+<?php
+require __DIR__ . '/../app/bootstrap.php';
+requireRole('owner');
+?>
 <!DOCTYPE html><html lang="id"><head>
 <meta charset="utf-8">
 <meta content="width=device-width, initial-scale=1.0" name="viewport">

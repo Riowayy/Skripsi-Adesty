@@ -524,7 +524,7 @@ Router PHP boleh memakai pola `routes/web.php` + `public/index.php` dengan Apach
 | D-03 | **Tinggi** | Saat pesanan terjadwal/intraday selesai, apakah selalu dibuat transaksi POS terkait? | Mencegah total laporan dan stok dihitung ganda. |
 | D-04 | **Tinggi** | Bagaimana menangani pesanan yang diajukan di luar jam operasional atau stok tidak tersedia? | Alur penolakan/negosiasi jadwal tanpa janji otomatis. |
 | D-05 | **Tinggi** | Opsi `Diantar`: apakah benar layanan aktif? Siapa yang mengantar, bagaimana jadwal, dan apa status penyerahannya? | Ruang lingkup dan status akhir pesanan. |
-| D-06 | Sedang | Apakah satu jenis kue bisa muncul sebagai produk `Penjualan` **dan** `Pesanan` sekaligus? | Bentuk field `offer_type` atau dua flags. |
+| D-06 | **[DISETUJUI]** | Produk dapat ditawarkan untuk **Penjualan** dan **Pesanan** sekaligus. | Dua atribut independen, `is_daily_sale` dan `is_orderable`. |
 | D-07 | Sedang | Apakah validasi cek status hanya kode atau kombinasi kode + bukti kepemilikan (misalnya email)? | Perlindungan informasi pelanggan. |
 | D-08 | Sedang | Bagaimana mekanisme pesanan custom dan perubahan pesanan? | Perlu data/field dan alur persetujuan bila benar digunakan. |
 | D-09 | Sedang | Integrasi Google Sheets: spreadsheet milik siapa, aksesnya siapa, sinkron satu/dua arah, dan interval update? | Scope API, service account, job, dan keamanan. |

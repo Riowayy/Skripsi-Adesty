@@ -1,0 +1,67 @@
+# Fondasi database dan akun internal
+
+Fase 7A mengaktifkan login dan hak akses Pemilik serta Kasir. Fase 7B mengintegrasikan katalog dan stok harian. Fase 7C mengintegrasikan penjualan langsung pada POS Kasir. Halaman publik tetap dapat dibuka tanpa akun.
+
+## XAMPP
+
+- Gunakan PHP 8.2+ dengan `pdo_mysql`, InnoDB, dan Apache dengan `mod_rewrite` serta `AllowOverride All` untuk direktori proyek. Kombinasi yang diuji adalah PHP 8.5 dan MariaDB 10.11 bawaan XAMPP. DDL ditulis menggunakan sintaks yang juga tersedia di MySQL 8.0.16+, tetapi server MySQL Oracle belum diuji.
+- Impor [schema.sql](schema.sql) ke database kosong yang sudah dipilih, misalnya `berkat_ikhtiar`. DDL membuat struktur tanpa akun atau seed demo. Gunakan database uji terpisah saat mengulang pengujian atau meninjau perubahan skema.
+- Salin bentuk konfigurasi dari [config.example.php](config.example.php) ke folder privat di luar document root. Lokasi bawaan XAMPP adalah `C:/xampp/berkat-ikhtiar/config.php` untuk web dan `C:/xampp/berkat-ikhtiar/provision.php` untuk CLI. `BERKAT_CONFIG_FILE` dapat menunjuk ke file alternatif pada lingkungan proses terkait. Batasi ACL folder sesuai pengguna sistem yang membutuhkannya.
+- Gunakan akun database terpisah. Web membutuhkan `SELECT` pada `users` serta `SELECT, INSERT, UPDATE` pada `auth_login_attempts`. CLI pembuatan akun membutuhkan `INSERT` pada `users`. Gunakan kredensial lokal unik untuk masing-masing. Konfigurasi contoh tidak menyertakan kredensial.
+- Bootstrap mengatur zona waktu PHP ke `Asia/Makassar` dan koneksi basis data ke UTC. Kolom `DATETIME` menggunakan UTC, sementara `stock_date` menggunakan tanggal bisnis WITA.
+- Di XAMPP, `.htaccess` membatasi akses HTTP ke konfigurasi internal, skema, CLI, partial, dokumen handover dan metadata Git. Jika deployment dipindah, verifikasi kembali perlindungan direktori dan gunakan HTTPS agar cookie sesi memakai atribut `Secure`.
+
+## Akun awal
+
+Jalankan dari root proyek. Pilih username dan nama sendiri untuk tiap akun. Ganti `owner` menjadi `cashier` saat membuat akun kasir. Password dipilih saat prompt dan diteruskan ke proses PHP melalui stdin.
+
+~~~powershell
+& {
+    $OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+    $role = 'owner'
+    $username = Read-Host 'Username'
+    $name = Read-Host 'Nama'
+    $secret = Read-Host 'Kata sandi (6–32 byte)' -AsSecureString
+    $buffer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secret)
+    try {
+        [Runtime.InteropServices.Marshal]::PtrToStringBSTR($buffer) |
+            & 'C:/xampp/php/php.exe' 'bin/create-user.php' $role $username $name
+    } finally {
+        [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($buffer)
+        $secret.Dispose()
+    }
+}
+~~~
+
+Buka `login/login.php`. URL lama `login/login.html` tetap dapat digunakan melalui rewrite Apache ke formulir yang sama. Pemilik masuk ke Dashboard Pemilik, kasir ke Penjualan Harian. Keluar tersedia di profil sidebar Pemilik ketika terbuka dan di header Kasir. Login dan logout memerlukan POST dengan token CSRF. Sesi dibatasi 30 menit tanpa aktivitas atau delapan jam sejak login. Login membatasi 12 pengiriman kredensial per alamat IP yang dilihat server dalam jendela 15 menit. Untuk reverse proxy, atur alamat klien tepercaya pada server sehingga pembatasan tidak memakai satu IP bersama.
+
+## Tabel dan keputusan terbuka
+
+| Kelompok | Tabel | Cakupan |
+| --- | --- | --- |
+| Autentikasi | `users`, `auth_login_attempts` | Dipakai pada Fase 7A |
+| Katalog dan stok | `product_categories`, `products`, `daily_product_stocks`, `stock_adjustment_logs` | Dipakai pada Fase 7B |
+| Pesanan | `orders`, `order_items`, `order_status_logs`, `order_change_logs` | Struktur dasar |
+| Penjualan | `sales_transactions`, `sales_transaction_items` | Dipakai pada Fase 7C untuk transaksi langsung |
+
+- D-01, D-04, D-05 dan D-08 masih menentukan wewenang dan transisi status, pemenuhan di luar jam operasional, pengantaran, serta proses perubahan pesanan. Kolom status dan pemenuhan belum menentukan alur atau default bisnis.
+- Kasir mengonfirmasi pembayaran QRIS penjualan langsung secara manual. D-02 tetap menentukan pemeriksaan QRIS untuk pesanan pelanggan, dan D-03 masih menentukan hubungan pesanan dengan POS.
+- D-06 disetujui pada Fase 7B. `is_daily_sale` dan `is_orderable` dapat diaktifkan bersamaan.
+- D-07, D-09, D-10 dan D-12 masih menentukan pelacakan publik, Sheets, bukti bayar, dan aset resmi. Pembuatan tabel untuk integrasi bersyarat mengikuti keputusan tersebut.
+
+Acuan teknis mencakup pengaturan cookie dan sesi PHP, hashing kata sandi, serta constraint MariaDB. [Sesi PHP](https://www.php.net/manual/en/session.security.ini.php) · [Password hashing PHP](https://www.php.net/manual/en/function.password-hash.php) · [Constraint MariaDB](https://mariadb.com/docs/server/reference/sql-statements/data-definition/constraint)
+
+## Fase 7B
+
+- Pada database Fase 7A yang sudah ada, jalankan sekali [migrasi 002](migrations/002_product_offers_and_stock_audit.sql). Untuk instalasi baru, impor `schema.sql` dahulu dan lanjutkan ke migrasi. Migrasi mempertahankan baris lama. Kedua flag penawaran mulai dari 0 sehingga produk yang sudah ada menunggu klasifikasi eksplisit sebelum terbit.
+- Tambahkan izin runtime `SELECT, INSERT, UPDATE, DELETE` pada `product_categories`, `SELECT, INSERT, UPDATE` pada `products` dan `daily_product_stocks`, serta `INSERT` pada `stock_adjustment_logs`. Izin akun dan sesi Fase 7A tetap berlaku.
+- Pemilik bisa menonaktifkan produk dan mengaktifkannya kembali lewat Edit. Penghapusan kategori ditolak selama masih ada produk yang merujuknya.
+- Stok memakai tanggal WITA dan dicatat terpisah dari katalog. Pencatatan pertama mengisi jumlah awal dan sisa. Koreksi berikutnya mengubah sisa dan menyimpan alasan serta akun Pemilik dalam log. Koreksi dengan jumlah awal baca yang sudah berubah ditolak.
+- Foto opsional JPG, PNG atau WebP maksimal 2 MB dan 4096 × 4096 piksel disimpan di `C:/xampp/berkat-ikhtiar/product-images`, di luar document root. File disajikan melalui PHP dengan MIME gambar. Simpan cadangan direktori foto bersama data database.
+
+## Fase 7C
+
+- POS memakai skema Fase 7A dan flag produk dari migrasi 002. Tambahkan izin runtime `SELECT, INSERT` pada `sales_transactions` dan `sales_transaction_items`. Izin baca produk dan baca/tulis stok dari Fase 7B tetap dipakai.
+- Kasir menjual produk aktif dengan sisa stok pada tanggal WITA berjalan. Header transaksi, snapshot item, dan pengurangan stok menjadi satu commit. Kunci idempotensi unik memastikan retry mengembalikan nomor transaksi yang sama. Payload berbeda untuk kunci yang sudah digunakan ditolak.
+- Untuk tunai, backend menyimpan nominal diterima dan kembalian. Untuk QRIS, kasir memeriksa pembayaran melalui sarana resmi toko dan mengonfirmasinya sebelum menyimpan. POS memakai QRIS resmi yang tersedia di toko. Kolom uang diterima dan kembalian tunai bernilai `NULL` untuk QRIS. Status `completed` berarti penjualan langsung telah tercatat.
+- `sold_at` disimpan dalam UTC. POS mengonversi awal dan akhir hari WITA ke UTC saat memilih transaksi dan mengubah jam kembali ke WITA untuk tampilan.

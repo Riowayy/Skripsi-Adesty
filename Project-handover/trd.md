@@ -338,10 +338,10 @@ Tidak menyimpan password asli. Data seed user demo **tidak** boleh digunakan pad
 | `price` | DECIMAL(14,2) | >= 0 |
 | `image_path` | VARCHAR(255) NULL | Asset relatif yang telah diverifikasi |
 | `is_active` | BOOLEAN | Default aktif |
-| `offer_type` atau `is_daily_sale` + `is_orderable` | Lihat D-06 | **[VALIDASI]** produk boleh masuk kedua jalur? |
+| `is_daily_sale`, `is_orderable` | TINYINT, masing-masing 0/1 | **[DISETUJUI D-06]** kedua atribut independen dan dapat sama-sama aktif. |
 | `created_at`, `updated_at` | DATETIME | Audit dasar |
 
-**Rekomendasi D-06:** gunakan dua boolean (`is_daily_sale`, `is_orderable`) **hanya jika** pemilik mengonfirmasi satu produk dapat dijual harian sekaligus dipesan. Jika eksklusif, `offer_type` dapat dipakai; antarmuka tetap menampilkan label **Penjualan/Pesanan** sesuai desain.
+**Keputusan D-06 (Fase 7B)** menetapkan produk dapat dijual harian sekaligus dipesan. Katalog memakai `is_orderable`. Kue Hari Ini memakai `is_daily_sale` dan catatan stok pada tanggal WITA berjalan. Kedua halaman hanya menampilkan produk aktif.
 
 #### `daily_product_stocks`
 
@@ -954,7 +954,7 @@ Fitur dinyatakan selesai jika:
 | **D-03** | Tinggi | Apakah pemenuhan pesanan juga membuat penjualan POS? | Kunci `order_id`, aturan stok sekali, total laporan |
 | **D-04** | Tinggi | Pesanan di luar jam operasional / permintaan tak tersedia | Kebijakan persetujuan/penjadwalan atau penolakan |
 | **D-05** | Tinggi | Layanan Diantar aktif? Siapa menyerahkan dan bagaimana status akhir? | Validasi form, label status, akses geotag |
-| D-06 | Sedang | Produk dapat sekaligus Penjualan dan Pesanan? | `offer_type` vs dua flags |
+| D-06 | **[DISETUJUI]** | Produk dapat sekaligus Penjualan dan Pesanan. | `is_daily_sale` dan `is_orderable` independen. |
 | D-07 | Sedang | Verifikasi cek status tanpa akun | Token akses, lifetime, minimisasi data |
 | D-08 | Sedang | Perubahan pesanan dan custom kue | Audit perubahan, bentuk pengajuan |
 | D-09 | Sedang | Spreadsheet: pemilik, izin, arah dan frekuensi sinkron | Outbox/cron/API/credential |

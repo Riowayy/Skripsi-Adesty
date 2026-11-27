@@ -1,3 +1,23 @@
+<?php
+require __DIR__ . '/../app/bootstrap.php';
+$owner = requireRole('owner');
+require __DIR__ . '/../app/owner-catalog.php';
+
+if (!in_array($_SERVER['REQUEST_METHOD'], ['GET', 'HEAD', 'POST'], true)) {
+    header('Allow: GET, HEAD, POST');
+    rejectAuthRequest(405, 'Metode tidak diizinkan.');
+}
+if (isset($_GET['foto']) && $_SERVER['REQUEST_METHOD'] !== 'POST') {
+    streamProductImage($_GET['foto'], true);
+}
+$stockDate = isStockDate($_GET['tanggal'] ?? null) ? $_GET['tanggal'] : stockDateToday();
+processCatalogRequest((int) $owner['id'], $stockDate);
+$categories = catalogCategories();
+$products = ownerCatalog($stockDate);
+$catalogToken = csrfToken();
+$flash = $_SESSION['catalog_flash'] ?? null;
+unset($_SESSION['catalog_flash']);
+?>
 <!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta content="width=device-width, initial-scale=1.0" name="viewport"><meta content="web_dashboard" name="shell-type"><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300..800;1,300..800&amp;display=swap" rel="stylesheet"><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../assets/css/pages/owner-tables.css">
@@ -25,7 +45,7 @@ require __DIR__ . '/partials/sidebar.php';
 <div class="flex flex-col min-w-0">
 <span class="font-label-md text-label-md text-on-surface-variant uppercase">Total Produk</span>
 <div class="flex items-baseline gap-2 mt-1">
-<span class="font-metric-num text-metric-num text-primary font-bold leading-none">8</span>
+<span class="font-metric-num text-metric-num text-primary font-bold leading-none"><?= count($products) ?></span>
 <span class="font-label-md text-label-md text-on-surface-variant font-medium">Produk</span>
 </div>
 <span class="font-body-sm text-body-sm text-on-surface-variant mt-1.5 truncate">Seluruh item terdaftar</span>
@@ -42,7 +62,7 @@ require __DIR__ . '/partials/sidebar.php';
 <span class="w-2 h-2 rounded-full bg-primary"></span>
 </div>
 <div class="flex items-baseline gap-2 mt-1">
-<span class="font-metric-num text-metric-num text-primary font-bold leading-none">6</span>
+<span class="font-metric-num text-metric-num text-primary font-bold leading-none"><?= count(array_filter($products, static fn ($p) => $p['is_active'] && $p['is_daily_sale'])) ?></span>
 <span class="font-label-md text-label-md text-on-surface-variant font-medium">Produk</span>
 </div>
 <span class="font-body-sm text-body-sm text-on-surface-variant mt-1.5 truncate">Penjualan langsung</span>
@@ -59,16 +79,26 @@ require __DIR__ . '/partials/sidebar.php';
 <span class="w-2 h-2 rounded-full bg-secondary"></span>
 </div>
 <div class="flex items-baseline gap-2 mt-1">
-<span class="font-metric-num text-metric-num text-secondary font-bold leading-none">2</span>
+<span class="font-metric-num text-metric-num text-secondary font-bold leading-none"><?= count(array_filter($products, static fn ($p) => $p['is_active'] && $p['is_orderable'])) ?></span>
 <span class="font-label-md text-label-md text-on-surface-variant font-medium">Produk</span>
 </div>
-<span class="font-body-sm text-body-sm text-on-surface-variant mt-1.5 truncate">Khusus pesanan</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant mt-1.5 truncate">Dapat dipesan</span>
 </div>
 <div class="w-12 h-12 rounded-xl bg-secondary-fixed flex items-center justify-center shrink-0">
 <span class="material-symbols-outlined text-secondary text-[26px]">cake</span>
 </div>
 </div>
 </div>
+<?php if ($flash): ?>
+<div class="my-space-sm rounded-lg px-4 py-3 <?= $flash[0] === 'error' ? 'bg-error-container text-on-error-container' : 'bg-surface-container text-primary' ?>" role="<?= $flash[0] === 'error' ? 'alert' : 'status' ?>"><?= escapeHtml($flash[1]) ?></div>
+<?php endif; ?>
+<?php require __DIR__ . '/partials/catalog-categories.php'; ?>
+<form method="get" class="flex flex-wrap items-end gap-2 my-space-sm">
+  <label class="grid gap-1 text-sm">Tanggal stok (WITA)
+    <input class="rounded-lg bg-surface-container border-0" type="date" name="tanggal" value="<?= escapeHtml($stockDate) ?>" required>
+  </label>
+  <button class="rounded-lg bg-surface-container text-primary px-3 py-2 text-sm" type="submit">Tampilkan Stok</button>
+</form>
 <!-- Toolbar Filter -->
 <div class="bg-surface-container-lowest p-space-md rounded-xl shadow-sm flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-space-sm my-space-sm">
 <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-space-sm flex-1 min-w-0">
@@ -81,10 +111,9 @@ require __DIR__ . '/partials/sidebar.php';
 <div class="relative shrink-0 min-w-[180px]">
 <select class="w-full h-11 appearance-none px-3.5 pr-9 rounded-lg bg-surface-container border-0 text-on-surface font-label-md text-label-md focus:outline-none focus:ring-2 focus:ring-primary transition-all cursor-pointer" id="category-filter">
 <option value="all">Semua Kategori</option>
-<option value="kue-basah">Kue Basah</option>
-<option value="gorengan">Gorengan</option>
-<option value="bolu">Bolu &amp; Chiffon</option>
-<option value="pastry">Pastry &amp; Sus</option>
+<?php foreach ($categories as $category): ?>
+<option value="<?= (int) $category['id'] ?>"><?= escapeHtml($category['name']) ?></option>
+<?php endforeach; ?>
 </select>
 <span class="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-outline text-[18px] pointer-events-none">expand_more</span>
 </div>
@@ -119,318 +148,9 @@ require __DIR__ . '/partials/sidebar.php';
 </tr>
 </thead>
 <tbody class="divide-y divide-surface-container text-on-surface font-body-md text-body-md">
-<!-- Item 1: Putu Ayu -->
-<tr class="product-row hover:bg-surface-container-low transition-colors" data-category="kue-basah" data-id="PRD-01" data-name="Putu Ayu" data-price="3000" data-stock="12" data-type="penjualan">
-<td class="py-3.5 px-space-md">
-<div class="flex items-center gap-3">
-<img class="w-11 h-11 rounded-lg object-cover bg-surface-container shrink-0" data-alt="Traditional Indonesian steamed Putu Ayu pandan cake with grated white coconut topping on an artisanal ceramic saucer, natural warm bakery studio lighting." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDvtJzZ01A9LmRJBOjnZHUCTVj_9PyPIFtapXDNtOjNB2uzvS-vCQB3CBiXTS3eIoaRzuHgcHm5q9o3bxwFo1_fwuxEnOCjsy2YzaCuqDkT3GDmAguVeLdeLHvNF4vaMN8Of7XkM-7TZWpVvdQepGt1NUGC_Ph15o5AA_Xc8P2pOsAb9BXHDD4HBZClbkxJGyLnh7Q3FzAksYJMARVtEuPVfpSUK7Tkn-Cw-ArhU2aw">
-<div class="flex flex-col min-w-0">
-<span class="font-title-md text-title-md text-on-surface font-bold truncate">Putu Ayu</span>
-<span class="font-label-sm text-label-sm text-on-surface-variant font-mono">SKU: BI-PA-001</span>
-</div>
-</div>
-</td>
-<td class="py-3.5 px-space-md">
-<span class="inline-flex items-center px-2.5 py-1 rounded-md bg-surface-container text-on-surface-variant font-label-sm text-label-sm font-semibold">
-                Kue Basah
-              </span>
-</td>
-<td class="py-3.5 px-space-md text-right font-metric-num text-[16px] leading-tight font-bold text-primary tabular-nums">
-              Rp3.000
-            </td>
-<td class="py-3.5 px-space-md">
-<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container text-primary font-label-sm text-label-sm font-bold">
-<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
-                Penjualan
-              </span>
-</td>
-<td class="py-3.5 px-space-md">
-<span class="font-title-md text-title-md font-bold text-on-surface tabular-nums">12 pcs</span>
-</td>
-<td class="py-3.5 px-space-md text-center">
-<div class="inline-flex items-center gap-1.5">
-<button class="btn-edit-product px-3 py-1.5 rounded-lg bg-surface-container hover:bg-surface-container-high text-primary font-label-md text-label-md font-bold transition-all cursor-pointer" type="button">
-                  Edit
-                </button>
-<button class="btn-delete-product px-3 py-1.5 rounded-lg bg-surface-container hover:bg-error-container text-on-surface-variant hover:text-error font-label-md text-label-md font-semibold transition-all cursor-pointer" type="button">
-                  Hapus
-                </button>
-</div>
-</td>
-</tr>
-<!-- Item 2: Risoles -->
-<tr class="product-row hover:bg-surface-container-low transition-colors" data-category="gorengan" data-id="PRD-02" data-name="Risoles Ragout Sayur" data-price="4000" data-stock="16" data-type="penjualan">
-<td class="py-3.5 px-space-md">
-<div class="flex items-center gap-3">
-<img class="w-11 h-11 rounded-lg object-cover bg-surface-container shrink-0" data-alt="Golden crisp Indonesian Risoles with breadcrumb coating, freshly fried, stacked neatly on baking parchment paper, soft bakery kitchen ambient light." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDJDNx6P7wAwAGjgcbo-MDS7YvqljUPLo0TjjmJUleuKodZ9TpV0YnR5mcyKyc_WEJNSEJo5eX5wxu_hCLsy4vmvyZS4kQm-9j9Hms4_T-OHl5mQjxqltUsrXx8bWTAr7yDDz1wNYLuUWqwDSlS1yksNWH3dyT_g-q-vIVC7F76bOXs8kwazsDCqYzHv83TtGggbMQJkAAN9yTQ5ilmsZDTBPsxARnhGKAtqCU8yZ93">
-<div class="flex flex-col min-w-0">
-<span class="font-title-md text-title-md text-on-surface font-bold truncate">Risoles Ragout Sayur</span>
-<span class="font-label-sm text-label-sm text-on-surface-variant font-mono">SKU: BI-RS-002</span>
-</div>
-</div>
-</td>
-<td class="py-3.5 px-space-md">
-<span class="inline-flex items-center px-2.5 py-1 rounded-md bg-surface-container text-on-surface-variant font-label-sm text-label-sm font-semibold">
-                Gorengan
-              </span>
-</td>
-<td class="py-3.5 px-space-md text-right font-metric-num text-[16px] leading-tight font-bold text-primary tabular-nums">
-              Rp4.000
-            </td>
-<td class="py-3.5 px-space-md">
-<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container text-primary font-label-sm text-label-sm font-bold">
-<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
-                Penjualan
-              </span>
-</td>
-<td class="py-3.5 px-space-md">
-<span class="font-title-md text-title-md font-bold text-on-surface tabular-nums">16 pcs</span>
-</td>
-<td class="py-3.5 px-space-md text-center">
-<div class="inline-flex items-center gap-1.5">
-<button class="btn-edit-product px-3 py-1.5 rounded-lg bg-surface-container hover:bg-surface-container-high text-primary font-label-md text-label-md font-bold transition-all cursor-pointer" type="button">
-                  Edit
-                </button>
-<button class="btn-delete-product px-3 py-1.5 rounded-lg bg-surface-container hover:bg-error-container text-on-surface-variant hover:text-error font-label-md text-label-md font-semibold transition-all cursor-pointer" type="button">
-                  Hapus
-                </button>
-</div>
-</td>
-</tr>
-<!-- Item 3: Pastel -->
-<tr class="product-row hover:bg-surface-container-low transition-colors" data-category="gorengan" data-id="PRD-03" data-name="Pastel Goreng Renyah" data-price="3500" data-stock="9" data-type="penjualan">
-<td class="py-3.5 px-space-md">
-<div class="flex items-center gap-3">
-<img class="w-11 h-11 rounded-lg object-cover bg-surface-container shrink-0" data-alt="Flaky Indonesian fried pastel puff with crimped edge, rich golden brown pastry texture on light unbleached craft paper, rustic bakery counter." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAEbcF5Jx74xJb-6hA_lN_8_NHv1_tLzI5dba_PIiPqnRPRPX_HeWsZ9nElzDpyXRXphe0m_dNvEZM5xcupcX1FjVZXRPOYu2S8TQxIPLQR5Y1meCC6aavq92aNTFlAgG1I423VSTpB70CKyprmkZK12i3JNaSyIAnVYPlk4KgfkMGA4sj5S-1W4PPu_yPeXpIlBXZz3SzfMGOfE82Bg4PzOs9CBdKW1NKv2TlNyBW2">
-<div class="flex flex-col min-w-0">
-<span class="font-title-md text-title-md text-on-surface font-bold truncate">Pastel Goreng Renyah</span>
-<span class="font-label-sm text-label-sm text-on-surface-variant font-mono">SKU: BI-PS-003</span>
-</div>
-</div>
-</td>
-<td class="py-3.5 px-space-md">
-<span class="inline-flex items-center px-2.5 py-1 rounded-md bg-surface-container text-on-surface-variant font-label-sm text-label-sm font-semibold">
-                Gorengan
-              </span>
-</td>
-<td class="py-3.5 px-space-md text-right font-metric-num text-[16px] leading-tight font-bold text-primary tabular-nums">
-              Rp3.500
-            </td>
-<td class="py-3.5 px-space-md">
-<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container text-primary font-label-sm text-label-sm font-bold">
-<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
-                Penjualan
-              </span>
-</td>
-<td class="py-3.5 px-space-md">
-<span class="font-title-md text-title-md font-bold text-on-surface tabular-nums">9 pcs</span>
-</td>
-<td class="py-3.5 px-space-md text-center">
-<div class="inline-flex items-center gap-1.5">
-<button class="btn-edit-product px-3 py-1.5 rounded-lg bg-surface-container hover:bg-surface-container-high text-primary font-label-md text-label-md font-bold transition-all cursor-pointer" type="button">
-                  Edit
-                </button>
-<button class="btn-delete-product px-3 py-1.5 rounded-lg bg-surface-container hover:bg-error-container text-on-surface-variant hover:text-error font-label-md text-label-md font-semibold transition-all cursor-pointer" type="button">
-                  Hapus
-                </button>
-</div>
-</td>
-</tr>
-<!-- Item 4: Roti Goreng -->
-<tr class="product-row hover:bg-surface-container-low transition-colors" data-category="gorengan" data-id="PRD-04" data-name="Roti Goreng Cokelat" data-price="4000" data-stock="14" data-type="penjualan">
-<td class="py-3.5 px-space-md">
-<div class="flex items-center gap-3">
-<img class="w-11 h-11 rounded-lg object-cover bg-surface-container shrink-0" data-alt="Round Indonesian fried sweet bread coated in fine sesame seeds, stuffed with chocolate lava, artisan studio food photography warm tones." src="https://lh3.googleusercontent.com/aida-public/AB6AXuATNdR3NzXWC5kNNZAgcnDq9edxANqvS_0vVcUZ3--iiEWfad-OCFJJjsrmXHfwh_EPcoeOF_-wTwNaIO8issR7Mfltsl65Wv0VctTaFKVILlSWkwoiaDlYfjZL79-kfyKmgZqPgRiIwYMEj1WW3qj_hkdB6JL1xVgQZpoFQb4WmVDVuUAro_6uBSjgpc6gWf-yyfH-RORMcD5diI4BDvs41L0Y8bS47sIDLC3kMvnz">
-<div class="flex flex-col min-w-0">
-<span class="font-title-md text-title-md text-on-surface font-bold truncate">Roti Goreng Cokelat</span>
-<span class="font-label-sm text-label-sm text-on-surface-variant font-mono">SKU: BI-RG-004</span>
-</div>
-</div>
-</td>
-<td class="py-3.5 px-space-md">
-<span class="inline-flex items-center px-2.5 py-1 rounded-md bg-surface-container text-on-surface-variant font-label-sm text-label-sm font-semibold">
-                Roti &amp; Pastry
-              </span>
-</td>
-<td class="py-3.5 px-space-md text-right font-metric-num text-[16px] leading-tight font-bold text-primary tabular-nums">
-              Rp4.000
-            </td>
-<td class="py-3.5 px-space-md">
-<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container text-primary font-label-sm text-label-sm font-bold">
-<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
-                Penjualan
-              </span>
-</td>
-<td class="py-3.5 px-space-md">
-<span class="font-title-md text-title-md font-bold text-on-surface tabular-nums">14 pcs</span>
-</td>
-<td class="py-3.5 px-space-md text-center">
-<div class="inline-flex items-center gap-1.5">
-<button class="btn-edit-product px-3 py-1.5 rounded-lg bg-surface-container hover:bg-surface-container-high text-primary font-label-md text-label-md font-bold transition-all cursor-pointer" type="button">
-                  Edit
-                </button>
-<button class="btn-delete-product px-3 py-1.5 rounded-lg bg-surface-container hover:bg-error-container text-on-surface-variant hover:text-error font-label-md text-label-md font-semibold transition-all cursor-pointer" type="button">
-                  Hapus
-                </button>
-</div>
-</td>
-</tr>
-<!-- Item 5: Gabin Fla -->
-<tr class="product-row hover:bg-surface-container-low transition-colors" data-category="kue-basah" data-id="PRD-05" data-name="Gabin Fla Susu" data-price="4000" data-stock="8" data-type="penjualan">
-<td class="py-3.5 px-space-md">
-<div class="flex items-center gap-3">
-<img class="w-11 h-11 rounded-lg object-cover bg-surface-container shrink-0" data-alt="Crispy square Gabin biscuit sandwich filled with thick creamy golden vanilla custard, stacked cleanly on wooden cutting board." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDWunXbZrHOwZ-AzynhJcPVlRLUHukI9EI8irEIOk14pSo8rBo5vewQEkpufHXQpqBZzRM590XChlHD4gPQ3COjrLdwmSti2sSW8NOAMBJrNPzCmYBXM0jNMBAHfqA5dCYhNsZjrCK5ALW2d4nCKdENULTLxHmKyaDPcEfDBS7GfGFCncrLTM8RXRScJ8wxjjcTpMn2D5g9xqBceVImczw5hKCL46bJ8q7Qoi9np4sU">
-<div class="flex flex-col min-w-0">
-<span class="font-title-md text-title-md text-on-surface font-bold truncate">Gabin Fla Susu</span>
-<span class="font-label-sm text-label-sm text-on-surface-variant font-mono">SKU: BI-GF-005</span>
-</div>
-</div>
-</td>
-<td class="py-3.5 px-space-md">
-<span class="inline-flex items-center px-2.5 py-1 rounded-md bg-surface-container text-on-surface-variant font-label-sm text-label-sm font-semibold">
-                Kue Basah
-              </span>
-</td>
-<td class="py-3.5 px-space-md text-right font-metric-num text-[16px] leading-tight font-bold text-primary tabular-nums">
-              Rp4.000
-            </td>
-<td class="py-3.5 px-space-md">
-<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container text-primary font-label-sm text-label-sm font-bold">
-<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
-                Penjualan
-              </span>
-</td>
-<td class="py-3.5 px-space-md">
-<span class="font-title-md text-title-md font-bold text-on-surface tabular-nums">8 pcs</span>
-</td>
-<td class="py-3.5 px-space-md text-center">
-<div class="inline-flex items-center gap-1.5">
-<button class="btn-edit-product px-3 py-1.5 rounded-lg bg-surface-container hover:bg-surface-container-high text-primary font-label-md text-label-md font-bold transition-all cursor-pointer" type="button">
-                  Edit
-                </button>
-<button class="btn-delete-product px-3 py-1.5 rounded-lg bg-surface-container hover:bg-error-container text-on-surface-variant hover:text-error font-label-md text-label-md font-semibold transition-all cursor-pointer" type="button">
-                  Hapus
-                </button>
-</div>
-</td>
-</tr>
-<!-- Item 6: Nona Manis -->
-<tr class="product-row hover:bg-surface-container-low transition-colors" data-category="kue-basah" data-id="PRD-06" data-name="Nona Manis Pandan" data-price="3000" data-stock="10" data-type="penjualan">
-<td class="py-3.5 px-space-md">
-<div class="flex items-center gap-3">
-<img class="w-11 h-11 rounded-lg object-cover bg-surface-container shrink-0" data-alt="Traditional Indonesian Kue Nona Manis, soft green pandan steamed cake with glossy white coconut milk center, elegant presentation." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAZqBkN6e4bvl4rHh6DJkvuFToT5UyCrEz4wEQpCWISlCeiJf0oDuzAcu693zCpxCz75RpxjYr3t0yNgMvGPCxQtLGOwMJDReMo2Mb5TFJHRbXtG-T5qEwGSk1SKDjRun5ebbOT3r87A3FbynKvZY-TO0FR4jmA3gkqm1tre-KESHXO0F_YDW3bnrTvYlh7K5t8M4H-YT77VzK53bgyBIcmodc7SRZdBVjuxgCQ-iWU">
-<div class="flex flex-col min-w-0">
-<span class="font-title-md text-title-md text-on-surface font-bold truncate">Nona Manis Pandan</span>
-<span class="font-label-sm text-label-sm text-on-surface-variant font-mono">SKU: BI-NM-006</span>
-</div>
-</div>
-</td>
-<td class="py-3.5 px-space-md">
-<span class="inline-flex items-center px-2.5 py-1 rounded-md bg-surface-container text-on-surface-variant font-label-sm text-label-sm font-semibold">
-                Kue Basah
-              </span>
-</td>
-<td class="py-3.5 px-space-md text-right font-metric-num text-[16px] leading-tight font-bold text-primary tabular-nums">
-              Rp3.000
-            </td>
-<td class="py-3.5 px-space-md">
-<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container text-primary font-label-sm text-label-sm font-bold">
-<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
-                Penjualan
-              </span>
-</td>
-<td class="py-3.5 px-space-md">
-<span class="font-title-md text-title-md font-bold text-on-surface tabular-nums">10 pcs</span>
-</td>
-<td class="py-3.5 px-space-md text-center">
-<div class="inline-flex items-center gap-1.5">
-<button class="btn-edit-product px-3 py-1.5 rounded-lg bg-surface-container hover:bg-surface-container-high text-primary font-label-md text-label-md font-bold transition-all cursor-pointer" type="button">
-                  Edit
-                </button>
-<button class="btn-delete-product px-3 py-1.5 rounded-lg bg-surface-container hover:bg-error-container text-on-surface-variant hover:text-error font-label-md text-label-md font-semibold transition-all cursor-pointer" type="button">
-                  Hapus
-                </button>
-</div>
-</td>
-</tr>
-<!-- Item 7: Bolu Gulung (Pesanan) -->
-<tr class="product-row hover:bg-surface-container-low transition-colors" data-category="bolu" data-id="PRD-07" data-name="Bolu Gulung Mocca Keju" data-price="65000" data-stock="0" data-type="pesanan">
-<td class="py-3.5 px-space-md">
-<div class="flex items-center gap-3">
-<img class="w-11 h-11 rounded-lg object-cover bg-surface-container shrink-0" data-alt="Artisanal rolled swiss roll cake filled with mocha buttercream and generously covered in grated cheddar cheese, boutique bakery bakery presentation." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBEMqX2X1L-nVAD0ZDbf3wGdwzbWDWQbcJ6f-34xJKXqYglfepqc500PfvwcyCU4nAeKrZU8vKuGnNhnOGeyh0MU3ubHAflwuizSz_gtRykW5lrcf_Q3Q2wh5BbI6L-j4fLgogzlFlCtFwsFhrG9Q1uKsJFuir7AH6bTu5S4AkZxx60YHvk-CRdyDXzjqRA-FS8veH7A6pvM4e4Uq5xQ7b_CwfB8hrhK378vpGS6-7H">
-<div class="flex flex-col min-w-0">
-<span class="font-title-md text-title-md text-on-surface font-bold truncate">Bolu Gulung Mocca Keju</span>
-<span class="font-label-sm text-label-sm text-on-surface-variant font-mono">SKU: BI-BG-007</span>
-</div>
-</div>
-</td>
-<td class="py-3.5 px-space-md">
-<span class="inline-flex items-center px-2.5 py-1 rounded-md bg-surface-container text-on-surface-variant font-label-sm text-label-sm font-semibold">
-                Bolu &amp; Chiffon
-              </span>
-</td>
-<td class="py-3.5 px-space-md text-right font-metric-num text-[16px] leading-tight font-bold text-secondary tabular-nums">
-              Rp65.000
-            </td>
-<td class="py-3.5 px-space-md">
-<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-secondary-fixed text-on-secondary-fixed-variant font-label-sm text-label-sm font-bold">
-<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
-                Pesanan
-              </span>
-</td>
-<td class="py-3.5 px-space-md">
-<span class="font-body-md text-body-md text-outline font-semibold">—</span>
-</td>
-<td class="py-3.5 px-space-md text-center">
-<div class="inline-flex items-center gap-1.5">
-<button class="btn-edit-product px-3 py-1.5 rounded-lg bg-surface-container hover:bg-surface-container-high text-primary font-label-md text-label-md font-bold transition-all cursor-pointer" type="button">
-                  Edit
-                </button>
-<button class="btn-delete-product px-3 py-1.5 rounded-lg bg-surface-container hover:bg-error-container text-on-surface-variant hover:text-error font-label-md text-label-md font-semibold transition-all cursor-pointer" type="button">
-                  Hapus
-                </button>
-</div>
-</td>
-</tr>
-<!-- Item 8: Kue Sus Vla (Pesanan) -->
-<tr class="product-row hover:bg-surface-container-low transition-colors" data-category="pastry" data-id="PRD-08" data-name="Kue Sus Vla Vanilla" data-price="8500" data-stock="0" data-type="pesanan">
-<td class="py-3.5 px-space-md">
-<div class="flex items-center gap-3">
-<img class="w-11 h-11 rounded-lg object-cover bg-surface-container shrink-0" data-alt="Golden crisp choux pastry cream puff overflowing with rich, silky speckled Madagascar vanilla bean custard, delicate bakery craftsmanship." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCl6NS1XjK31YOX1_kewXgtJ3sPnaNYa_C6E59UlfAeWNLdq4hjv5ADVfFQRP-tzf5HYm19RZKeHQCHeUpzz_or93uerideSVIKOc5KEANuciAqKvRUJIx9spbFREfIg-vk7diCQ1tBZAB77ot5RzSfGIYm1L4jjHX8sbBzC3e0VcApZOo4QC1UPw90Zk75B23lSclh-eIfUAf9c-Ijg7Nj5x_hPJvI88AjRxwmhc7p">
-<div class="flex flex-col min-w-0">
-<span class="font-title-md text-title-md text-on-surface font-bold truncate">Kue Sus Vla Vanilla</span>
-<span class="font-label-sm text-label-sm text-on-surface-variant font-mono">SKU: BI-KS-008</span>
-</div>
-</div>
-</td>
-<td class="py-3.5 px-space-md">
-<span class="inline-flex items-center px-2.5 py-1 rounded-md bg-surface-container text-on-surface-variant font-label-sm text-label-sm font-semibold">
-                Pastry &amp; Sus
-              </span>
-</td>
-<td class="py-3.5 px-space-md text-right font-metric-num text-[16px] leading-tight font-bold text-secondary tabular-nums">
-              Rp8.500
-            </td>
-<td class="py-3.5 px-space-md">
-<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-secondary-fixed text-on-secondary-fixed-variant font-label-sm text-label-sm font-bold">
-<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
-                Pesanan
-              </span>
-</td>
-<td class="py-3.5 px-space-md">
-<span class="font-body-md text-body-md text-outline font-semibold">—</span>
-</td>
-<td class="py-3.5 px-space-md text-center">
-<div class="inline-flex items-center gap-1.5">
-<button class="btn-edit-product px-3 py-1.5 rounded-lg bg-surface-container hover:bg-surface-container-high text-primary font-label-md text-label-md font-bold transition-all cursor-pointer" type="button">
-                  Edit
-                </button>
-<button class="btn-delete-product px-3 py-1.5 rounded-lg bg-surface-container hover:bg-error-container text-on-surface-variant hover:text-error font-label-md text-label-md font-semibold transition-all cursor-pointer" type="button">
-                  Hapus
-                </button>
-</div>
-</td>
-</tr>
+<?php foreach ($products as $product): ?>
+<?php require __DIR__ . '/partials/catalog-row.php'; ?>
+<?php endforeach; ?>
 </tbody>
 </table>
 </div>
@@ -445,7 +165,7 @@ require __DIR__ . '/partials/sidebar.php';
 <!-- Table Footer Note -->
 <div class="px-space-md py-3 bg-surface-container flex items-center justify-between text-on-surface-variant">
 <span class="font-body-sm text-body-sm">Daftar produk toko yang tersedia untuk penjualan dan pesanan.</span>
-<span class="font-label-sm text-label-sm text-outline uppercase tracking-wider" id="table-count-label">Menampilkan 8 dari 8 produk</span>
+<span class="font-label-sm text-label-sm text-outline uppercase tracking-wider" id="table-count-label">Menampilkan <?= count($products) ?> dari <?= count($products) ?> produk</span>
 </div>
 </div>
 <!-- MODAL TAMBAH / EDIT PRODUK (RATA TENGAH & MODERN) -->
@@ -470,13 +190,16 @@ require __DIR__ . '/partials/sidebar.php';
 </button>
 </div>
 <!-- Modal Body (Form Content) -->
-<form class="flex-1 overflow-y-auto p-6 flex flex-col gap-5" id="product-form">
+<form class="flex-1 overflow-y-auto p-6 flex flex-col gap-5" id="product-form" method="post" enctype="multipart/form-data">
+<input type="hidden" name="csrf_token" value="<?= escapeHtml($catalogToken) ?>">
+<input type="hidden" name="action" value="product_save">
+<input type="hidden" name="id">
 <!-- 1. Nama Produk -->
 <div class="flex flex-col gap-1.5">
 <label class="font-label-md text-label-md text-on-surface font-bold" for="form-name">
               Nama Produk <span class="text-error">*</span>
 </label>
-<input class="h-11 px-3.5 rounded-lg bg-surface-container border-0 text-on-surface font-body-md text-body-md focus:outline-none focus:ring-2 focus:ring-primary transition-all" id="form-name" name="name" placeholder="Contoh: Putu Ayu" required="" type="text">
+<input class="h-11 px-3.5 rounded-lg bg-surface-container border-0 text-on-surface font-body-md text-body-md focus:outline-none focus:ring-2 focus:ring-primary transition-all" id="form-name" name="name" maxlength="160" placeholder="Contoh: Putu Ayu" required="" type="text">
 </div>
 <!-- 2. Kategori & Harga (2 kolom sejajar untuk efisiensi ruang) -->
 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -486,10 +209,9 @@ require __DIR__ . '/partials/sidebar.php';
 </label>
 <div class="relative">
 <select class="w-full h-11 appearance-none px-3.5 pr-9 rounded-lg bg-surface-container border-0 text-on-surface font-body-md text-body-md focus:outline-none focus:ring-2 focus:ring-primary transition-all cursor-pointer" id="form-category" name="category">
-<option value="kue-basah">Kue Basah</option>
-<option value="gorengan">Gorengan</option>
-<option value="bolu">Bolu &amp; Chiffon</option>
-<option value="pastry">Pastry &amp; Sus</option>
+<?php foreach ($categories as $category): ?>
+<option value="<?= (int) $category['id'] ?>"><?= escapeHtml($category['name']) ?></option>
+<?php endforeach; ?>
 </select>
 <span class="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-outline text-[18px] pointer-events-none">expand_more</span>
 </div>
@@ -500,18 +222,18 @@ require __DIR__ . '/partials/sidebar.php';
 </label>
 <div class="relative">
 <span class="absolute left-3.5 top-1/2 -translate-y-1/2 font-title-md text-title-md text-outline font-bold">Rp</span>
-<input class="w-full h-11 pl-11 pr-3.5 rounded-lg bg-surface-container border-0 text-on-surface font-title-md text-title-md font-bold focus:outline-none focus:ring-2 focus:ring-primary transition-all" id="form-price" min="500" name="price" placeholder="3000" required="" step="500" type="number">
+<input class="w-full h-11 pl-11 pr-3.5 rounded-lg bg-surface-container border-0 text-on-surface font-title-md text-title-md font-bold focus:outline-none focus:ring-2 focus:ring-primary transition-all" id="form-price" min="0" max="999999999999.99" name="price" placeholder="3000" required="" step="0.01" type="number">
 </div>
 </div>
 </div>
 <!-- 3. Tipe Produk (Penjualan / Pesanan) -->
 <div class="flex flex-col gap-2">
 <label class="font-label-md text-label-md text-on-surface font-bold">
-              Tipe Produk <span class="text-error">*</span>
+              Tipe Produk
 </label>
 <div class="grid grid-cols-2 gap-3">
 <label class="relative flex items-center gap-3 p-3.5 rounded-xl bg-surface-container cursor-pointer select-none has-[:checked]:bg-primary-fixed-dim/60 has-[:checked]:ring-2 has-[:checked]:ring-primary transition-all">
-<input checked="" class="sr-only" id="radio-penjualan" name="offer_type" type="radio" value="penjualan">
+<input class="sr-only" id="offer-sale" name="is_daily_sale" type="checkbox" value="1">
 <span class="w-8 h-8 rounded-lg bg-surface-container-lowest flex items-center justify-center text-primary shrink-0">
 <span class="material-symbols-outlined text-[18px]">point_of_sale</span>
 </span>
@@ -521,7 +243,7 @@ require __DIR__ . '/partials/sidebar.php';
 </div>
 </label>
 <label class="relative flex items-center gap-3 p-3.5 rounded-xl bg-surface-container cursor-pointer select-none has-[:checked]:bg-secondary-fixed has-[:checked]:ring-2 has-[:checked]:ring-secondary transition-all">
-<input class="sr-only" id="radio-pesanan" name="offer_type" type="radio" value="pesanan">
+<input class="sr-only" id="offer-order" name="is_orderable" type="checkbox" value="1">
 <span class="w-8 h-8 rounded-lg bg-surface-container-lowest flex items-center justify-center text-secondary shrink-0">
 <span class="material-symbols-outlined text-[18px]">cake</span>
 </span>
@@ -532,16 +254,16 @@ require __DIR__ . '/partials/sidebar.php';
 </label>
 </div>
 </div>
-<!-- 4. Jumlah Stok (Hanya tampil jika Tipe = Penjualan) -->
-<div class="flex flex-col gap-1.5 transition-all" id="stock-container">
-<label class="font-label-md text-label-md text-on-surface font-bold" for="form-stock">
-              Jumlah Stok (Pcs) <span class="text-error">*</span>
-</label>
-<div class="flex items-center gap-2">
-<button class="w-11 h-11 rounded-lg bg-surface-container text-on-surface flex items-center justify-center font-bold text-lg hover:bg-surface-container-high transition-colors active:scale-95 cursor-pointer" id="btn-qty-minus" type="button">-</button>
-<input class="flex-1 h-11 text-center rounded-lg bg-surface-container border-0 text-on-surface font-title-md text-title-md font-bold focus:outline-none focus:ring-2 focus:ring-primary transition-all" id="form-stock" min="0" name="stock" type="number" value="10" required="">
-<button class="w-11 h-11 rounded-lg bg-surface-container text-on-surface flex items-center justify-center font-bold text-lg hover:bg-surface-container-high transition-colors active:scale-95 cursor-pointer" id="btn-qty-plus" type="button">+</button>
-</div>
+<div class="grid gap-3">
+  <label class="grid gap-1 text-sm font-semibold">Satuan
+    <input class="rounded-lg bg-surface-container border-0" name="unit" maxlength="20" value="pcs" required>
+  </label>
+  <label class="grid gap-1 text-sm font-semibold">Deskripsi
+    <textarea class="rounded-lg bg-surface-container border-0" name="description" maxlength="2000" rows="2"></textarea>
+  </label>
+  <label class="inline-flex items-center gap-2 text-sm font-semibold">
+    <input class="rounded text-primary" type="checkbox" name="is_active" value="1" checked> Produk aktif
+  </label>
 </div>
 <!-- 5. Foto Produk -->
 <div class="flex flex-col gap-1.5">
@@ -550,15 +272,16 @@ require __DIR__ . '/partials/sidebar.php';
             </label>
 <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-surface-container/70 border border-dashed border-outline-variant">
 <div class="flex items-center gap-3 min-w-0">
-<img class="w-12 h-12 rounded-lg object-cover bg-surface-container-low shrink-0" data-alt="Square presentation photo thumbnail of artisanal Indonesian traditional snack for product management card." id="form-preview-img" src="https://lh3.googleusercontent.com/aida-public/AB6AXuA1rOC73Hgu2a8-xyw1Dhc3H2p4v3UCTgvCeZdCcIdJTs6HStKmfm9DLCSzmvmwADzirLpSMKkcRLOjojUQpwPHOJVS31KcV71tUKw2RnuyCtCGvYGGHv6r2Sif8-6DvCnkKqEvN3VmQbp1k93s5Y2Dr79DkKq9FOlfkqnD989P3Fn3fbnwQPB80AJ1KHmn4RBlkDGQ0nTXIIgRej66DeRj0aqUSDpFmEI3UslvGMVp">
+<img class="hidden w-12 h-12 rounded-lg object-cover bg-surface-container-low shrink-0" id="form-preview-img" alt="">
 <div class="flex flex-col min-w-0">
-<span class="font-label-md text-label-md text-on-surface font-semibold truncate">Foto Produk.jpg</span>
-<span class="font-body-sm text-[11px] text-on-surface-variant">Format JPG/PNG, rasio 1:1</span>
+<span class="font-label-md text-label-md text-on-surface font-semibold truncate" id="form-photo-label">Belum ada foto</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">JPG, PNG atau WebP, maksimal 2 MB</span>
 </div>
 </div>
-<button class="px-3 py-1.5 rounded-lg bg-surface-container-lowest text-primary font-label-sm text-label-sm font-bold shadow-sm hover:bg-surface-container transition-all shrink-0 cursor-pointer" type="button">
-                Ganti Foto
-              </button>
+<label class="px-3 py-1.5 rounded-lg bg-surface-container-lowest text-primary text-xs font-bold shadow-sm cursor-pointer">
+  Ganti Foto
+  <input class="sr-only" id="form-photo" type="file" name="photo" accept="image/jpeg,image/png,image/webp">
+</label>
 </div>
 </div>
 <!-- Modal Footer -->
@@ -574,14 +297,7 @@ require __DIR__ . '/partials/sidebar.php';
 </form>
 </div>
 </div>
-<!-- Toast Notification -->
-<div class="fixed bottom-6 right-6 z-50 transform translate-y-12 opacity-0 pointer-events-none transition-all duration-300 flex items-center gap-3 px-space-md py-3 rounded-xl bg-primary text-on-primary shadow-xl" id="toast">
-<span class="material-symbols-outlined text-primary-fixed text-[20px]">check_circle</span>
-<div class="flex flex-col">
-<span class="font-label-md text-label-md font-bold" id="toast-title">Berhasil Disimpan</span>
-<span class="font-body-sm text-[12px] text-surface-variant" id="toast-msg">Perubahan data produk telah disimpan.</span>
-</div>
-</div>
+<?php require __DIR__ . '/partials/catalog-stock.php'; ?>
 </div>
 <script src="../assets/js/pages/owner-produk.js"></script></main></div>
 

@@ -1,208 +1,115 @@
-(function initProductManagement() {
-  const searchInput = document.getElementById('product-search');
-  const categorySelect = document.getElementById('category-filter');
-  const typeSelect = document.getElementById('type-filter');
-  const productRows = document.querySelectorAll('.product-row');
-  const emptyState = document.getElementById('empty-state');
-  const tableCountLabel = document.getElementById('table-count-label');
+const rows = Array.from(document.querySelectorAll('.product-row'), row => ({
+  row, product: JSON.parse(row.dataset.product),
+}));
+const search = document.getElementById('product-search');
+const category = document.getElementById('category-filter');
+const offer = document.getElementById('type-filter');
+const empty = document.getElementById('empty-state');
+const count = document.getElementById('table-count-label');
 
-  // Modal elements
-  const modal = document.getElementById('product-modal');
-  const backdrop = document.getElementById('modal-backdrop');
-  const panel = document.getElementById('modal-panel');
-  const btnOpenAdd = document.getElementById('btn-open-add');
-  const btnCloseModal = document.getElementById('btn-close-modal');
-  const btnCancelModal = document.getElementById('btn-cancel-modal');
-  const productForm = document.getElementById('product-form');
-  const modalTitle = document.getElementById('modal-title');
-  const modalSkuSubtitle = document.getElementById('modal-sku-subtitle');
-  const modalIcon = document.getElementById('modal-icon');
-  const btnSubmitText = document.getElementById('btn-submit-text');
-
-  // Form inputs
-  const formName = document.getElementById('form-name');
-  const formCategory = document.getElementById('form-category');
-  const formPrice = document.getElementById('form-price');
-  const formStock = document.getElementById('form-stock');
-  const radioPenjualan = document.getElementById('radio-penjualan');
-  const radioPesanan = document.getElementById('radio-pesanan');
-  const stockContainer = document.getElementById('stock-container');
-  const btnQtyMinus = document.getElementById('btn-qty-minus');
-  const btnQtyPlus = document.getElementById('btn-qty-plus');
-
-  // Toast
-  const toast = document.getElementById('toast');
-  const toastTitle = document.getElementById('toast-title');
-  const toastMsg = document.getElementById('toast-msg');
-
-  function showToast(title, msg) {
-    toastTitle.textContent = title;
-    toastMsg.textContent = msg;
-    toast.classList.remove('translate-y-12', 'opacity-0', 'pointer-events-none');
-    setTimeout(() => {
-      toast.classList.add('translate-y-12', 'opacity-0', 'pointer-events-none');
-    }, 3200);
+function filterProducts() {
+  const term = search.value.trim().toLocaleLowerCase('id-ID');
+  let visible = 0;
+  for (const { row, product } of rows) {
+    const matches = product.name.toLocaleLowerCase('id-ID').includes(term)
+      && (category.value === 'all' || category.value === String(product.category))
+      && (offer.value === 'all' || (offer.value === 'penjualan' ? product.daily : product.orderable));
+    row.hidden = !matches;
+    if (matches) visible++;
   }
+  empty.classList.toggle('hidden', visible !== 0);
+  empty.classList.toggle('flex', visible === 0);
+  count.textContent = `Menampilkan ${visible} dari ${rows.length} produk`;
+}
 
-  // Filtering logic
-  function filterProducts() {
-    const searchTerm = searchInput.value.toLowerCase().trim();
-    const selectedCategory = categorySelect.value;
-    const selectedType = typeSelect.value;
-    let visibleCount = 0;
+search.addEventListener('input', filterProducts);
+category.addEventListener('change', filterProducts);
+offer.addEventListener('change', filterProducts);
+filterProducts();
 
-    productRows.forEach(row => {
-      const name = row.getAttribute('data-name').toLowerCase();
-      const type = row.getAttribute('data-type');
-      const cat = row.getAttribute('data-category');
+const modal = document.getElementById('product-modal');
+const panel = document.getElementById('modal-panel');
+const backdrop = document.getElementById('modal-backdrop');
+const form = document.getElementById('product-form');
+const preview = document.getElementById('form-preview-img');
+const photoLabel = document.getElementById('form-photo-label');
+const photoInput = document.getElementById('form-photo');
+let previewObjectUrl = '';
+let existingPhoto = '';
 
-      const matchSearch = name.includes(searchTerm);
-      const matchCategory = (selectedCategory === 'all') || (cat === selectedCategory);
-      const matchType = (selectedType === 'all') || (type === selectedType);
+function showPhoto(url, label) {
+  preview.classList.toggle('hidden', !url);
+  if (url) preview.src = url;
+  else preview.removeAttribute('src');
+  photoLabel.textContent = label;
+}
 
-      if (matchSearch && matchCategory && matchType) {
-        row.classList.remove('hidden');
-        visibleCount++;
-      } else {
-        row.classList.add('hidden');
-      }
-    });
+function clearPreview() {
+  if (previewObjectUrl) URL.revokeObjectURL(previewObjectUrl);
+  previewObjectUrl = '';
+}
 
-    if (tableCountLabel) {
-      tableCountLabel.textContent = `Menampilkan ${visibleCount} dari ${productRows.length} produk`;
-    }
+function openProduct(product) {
+  form.reset();
+  clearPreview();
+  const editing = Boolean(product);
+  form.elements.id.value = product?.id ?? '';
+  form.elements.name.value = product?.name ?? '';
+  form.elements.category.value = product ? product.category : form.elements.category.options[0]?.value ?? '';
+  form.elements.price.value = product?.price ?? '';
+  form.elements.unit.value = product?.unit ?? 'pcs';
+  form.elements.description.value = product?.description ?? '';
+  form.elements.is_daily_sale.checked = product?.daily ?? false;
+  form.elements.is_orderable.checked = product?.orderable ?? false;
+  form.elements.is_active.checked = product?.active ?? true;
+  existingPhoto = product?.photo ?? '';
+  showPhoto(existingPhoto, existingPhoto ? 'Foto produk saat ini' : 'Belum ada foto');
+  document.getElementById('modal-title').textContent = editing ? 'Edit Produk' : 'Tambah Produk Baru';
+  document.getElementById('modal-icon').textContent = editing ? 'edit' : 'add_circle';
+  document.getElementById('btn-submit-text').textContent = editing ? 'Simpan Perubahan' : 'Simpan Produk';
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+  backdrop.classList.remove('opacity-0');
+  panel.classList.remove('opacity-0', 'scale-95');
+  form.elements.name.focus();
+}
 
-    if (visibleCount === 0) {
-      emptyState.classList.remove('hidden');
-      emptyState.classList.add('flex');
-    } else {
-      emptyState.classList.add('hidden');
-      emptyState.classList.remove('flex');
-    }
-  }
+function closeProduct() {
+  modal.classList.add('hidden');
+  modal.classList.remove('flex');
+  backdrop.classList.add('opacity-0');
+  panel.classList.add('opacity-0', 'scale-95');
+  clearPreview();
+}
 
-  if (searchInput) searchInput.addEventListener('input', filterProducts);
-  if (categorySelect) categorySelect.addEventListener('change', filterProducts);
-  if (typeSelect) typeSelect.addEventListener('change', filterProducts);
+document.getElementById('btn-open-add').addEventListener('click', () => openProduct(null));
+for (const id of ['btn-close-modal', 'btn-cancel-modal', 'modal-backdrop']) {
+  document.getElementById(id).addEventListener('click', closeProduct);
+}
+modal.addEventListener('keydown', event => {
+  if (event.key === 'Escape') closeProduct();
+});
+photoInput.addEventListener('change', () => {
+  clearPreview();
+  const file = photoInput.files[0];
+  if (file) previewObjectUrl = URL.createObjectURL(file);
+  showPhoto(previewObjectUrl || existingPhoto, file?.name ?? (existingPhoto ? 'Foto produk saat ini' : 'Belum ada foto'));
+});
 
-  // Centered Modal Open / Close
-  function openModal(mode = 'add', rowData = null) {
-    modal.classList.remove('hidden');
-    modal.classList.add('flex');
-    setTimeout(() => {
-      backdrop.classList.remove('opacity-0');
-      panel.classList.remove('opacity-0', 'scale-95');
-      panel.classList.add('opacity-100', 'scale-100');
-    }, 10);
-
-    if (mode === 'add') {
-      modalTitle.textContent = 'Tambah Produk Baru';
-      modalSkuSubtitle.textContent = 'Lengkapi informasi produk di bawah ini';
-      modalIcon.textContent = 'add_circle';
-      btnSubmitText.textContent = 'Simpan Produk';
-      productForm.reset();
-      formStock.value = '10';
-      radioPenjualan.checked = true;
-      updateStockFieldVisibility();
-    } else if (mode === 'edit' && rowData) {
-      modalTitle.textContent = 'Edit Produk';
-      modalSkuSubtitle.textContent = `Perbarui data untuk ${rowData.name}`;
-      modalIcon.textContent = 'edit';
-      btnSubmitText.textContent = 'Simpan Perubahan';
-
-      formName.value = rowData.name;
-      formCategory.value = rowData.category;
-      formPrice.value = rowData.price;
-      formStock.value = rowData.stock;
-
-      if (rowData.type === 'pesanan') {
-        radioPesanan.checked = true;
-      } else {
-        radioPenjualan.checked = true;
-      }
-      updateStockFieldVisibility();
-    }
-  }
-
-  function closeModal() {
-    panel.classList.remove('opacity-100', 'scale-100');
-    panel.classList.add('opacity-0', 'scale-95');
-    backdrop.classList.add('opacity-0');
-    setTimeout(() => {
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }, 200);
-  }
-
-  if (btnOpenAdd) btnOpenAdd.addEventListener('click', () => openModal('add'));
-  if (btnCloseModal) btnCloseModal.addEventListener('click', closeModal);
-  if (btnCancelModal) btnCancelModal.addEventListener('click', closeModal);
-  if (backdrop) backdrop.addEventListener('click', closeModal);
-
-  // Edit Buttons inside table rows
-  document.querySelectorAll('.btn-edit-product').forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      const row = e.target.closest('.product-row');
-      if (!row) return;
-      const rowData = {
-        id: row.getAttribute('data-id'),
-        name: row.getAttribute('data-name'),
-        category: row.getAttribute('data-category'),
-        price: row.getAttribute('data-price'),
-        stock: row.getAttribute('data-stock'),
-        type: row.getAttribute('data-type')
-      };
-      openModal('edit', rowData);
-    });
+const stockModal = document.getElementById('stock-modal');
+const stockForm = document.getElementById('stock-form');
+for (const { row, product } of rows) {
+  row.querySelector('.btn-edit-product').addEventListener('click', () => openProduct(product));
+  row.querySelector('.btn-stock-product')?.addEventListener('click', () => {
+    stockForm.reset();
+    stockForm.elements.id.value = product.id;
+    stockForm.elements.expected_quantity.value = product.quantity ?? '';
+    stockForm.elements.quantity.value = product.quantity ?? 0;
+    document.getElementById('stock-product').textContent = product.name;
+    stockModal.showModal();
   });
-
-  // Delete Buttons inside table rows
-  document.querySelectorAll('.btn-delete-product').forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      const row = e.target.closest('.product-row');
-      if (!row) return;
-      const name = row.getAttribute('data-name');
-      showToast('Produk Dihapus', `${name} telah dihapus dari daftar demo.`);
-    });
+  row.querySelector('.confirm-deactivate')?.addEventListener('submit', event => {
+    if (!window.confirm(`Nonaktifkan ${product.name}?`)) event.preventDefault();
   });
-
-  // Show/hide stock field based on Tipe Produk
-  function updateStockFieldVisibility() {
-    if (radioPesanan.checked) {
-      stockContainer.classList.add('hidden');
-      formStock.required = false;
-    } else {
-      stockContainer.classList.remove('hidden');
-      formStock.required = true;
-      if (formStock.value === '0' || formStock.value === '') formStock.value = '10';
-    }
-  }
-
-  radioPenjualan.addEventListener('change', updateStockFieldVisibility);
-  radioPesanan.addEventListener('change', updateStockFieldVisibility);
-
-  // Stepper buttons
-  if (btnQtyMinus) {
-    btnQtyMinus.addEventListener('click', () => {
-      let val = parseInt(formStock.value, 10) || 0;
-      if (val > 0) formStock.value = val - 1;
-    });
-  }
-
-  if (btnQtyPlus) {
-    btnQtyPlus.addEventListener('click', () => {
-      let val = parseInt(formStock.value, 10) || 0;
-      formStock.value = val + 1;
-    });
-  }
-
-  // Submit handler
-  if (productForm) {
-    productForm.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const productName = formName.value;
-      closeModal();
-      showToast('Berhasil Disimpan', `Data produk ${productName} telah diperbarui.`);
-    });
-  }
-})();
+}
+document.getElementById('stock-cancel').addEventListener('click', () => stockModal.close());

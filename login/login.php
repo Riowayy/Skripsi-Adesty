@@ -1,3 +1,47 @@
+<?php
+
+require __DIR__ . '/../app/bootstrap.php';
+
+$method = $_SERVER['REQUEST_METHOD'];
+if (!in_array($method, ['GET', 'HEAD', 'POST'], true)) {
+    header('Allow: GET, HEAD, POST');
+    rejectAuthRequest(405, 'Metode tidak diizinkan.');
+}
+
+$username = '';
+$error = '';
+if ($method === 'POST' && !hasValidCsrfToken($_POST['csrf_token'] ?? null)) {
+    http_response_code(403);
+    $error = 'Permintaan tidak valid. Silakan coba lagi.';
+} else {
+    $user = authenticatedUser();
+    if ($user !== null) {
+        redirectToRoleHome($user['role']);
+    }
+
+    if ($method === 'POST') {
+        $username = is_string($_POST['username'] ?? null) ? strtolower(trim($_POST['username'])) : '';
+        $password = is_string($_POST['password'] ?? null) ? $_POST['password'] : '';
+        if (!consumeLoginAttempt()) {
+            http_response_code(429);
+            header('Retry-After: ' . (LOGIN_WINDOW_MINUTES * 60));
+            $error = 'Terlalu banyak percobaan login. Silakan coba lagi nanti.';
+        } else {
+            $account = validUsername($username) && supportedPassword($password)
+                ? verifyCredentials($username, $password)
+                : null;
+            if ($account !== null) {
+                signIn($account);
+                redirectToRoleHome($account['role']);
+            }
+            http_response_code(401);
+            $error = 'Username atau password tidak valid.';
+        }
+    }
+}
+
+$csrf = csrfToken();
+?>
 <!doctype html>
 <html lang="id">
 <head>
@@ -46,12 +90,13 @@
         </div>
         <h2 class="login-title">Login Sistem Toko</h2>
         <p class="login-description">Masuk untuk mengelola operasional Toko Berkat Ikhtiar.</p>
-        <form id="loginForm" autocomplete="on">
+        <form id="loginForm" method="post" action="login.php" autocomplete="on">
+          <input type="hidden" name="csrf_token" value="<?= escapeHtml($csrf) ?>">
           <div class="field">
             <label class="field-label" for="username">Username</label>
             <div class="input-wrap">
               <svg class="field-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a7 7 0 0 1 7-7h2a7 7 0 0 1 7 7v2"/></svg>
-              <input class="form-input" id="username" type="text" name="username" placeholder="Masukkan username" autocomplete="username" required>
+              <input class="form-input" id="username" type="text" name="username" placeholder="Masukkan username" autocomplete="username" maxlength="80" value="<?= escapeHtml(substr($username, 0, 80)) ?>" required>
             </div>
           </div>
           <div class="field">
@@ -66,7 +111,7 @@
             </div>
           </div>
           <button type="submit" class="login-button"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3h7v18h-7M3 12h13M11 7l5 5-5 5"/></svg> Login</button>
-          <p class="helper-status" id="statusText" role="status" aria-live="polite"></p>
+          <p class="helper-status" id="statusText" role="status" aria-live="polite"><?= escapeHtml($error) ?></p>
         </form>
       </div>
     </section>

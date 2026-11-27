@@ -1,229 +1,239 @@
-    // State Awal Keranjang Sesuai Prompt (Putu Ayu 3 pcs, Risoles 1 pcs -> Total Rp13.000)
-    let cart = {
-      p1: { name: 'Putu Ayu', price: 3000, qty: 3, maxStock: 12 },
-      p2: { name: 'Risoles', price: 4000, qty: 1, maxStock: 16 }
-    };
-    let currentPaymentMethod = 'cash';
+(() => {
+    const find = (id) => document.getElementById(id);
+    const form = find('posForm');
+    const save = find('saveTransaction');
+    const cashInput = find('buyerCashInput');
+    const confirmed = find('qrisConfirmed');
+    const cartList = find('cartItemList');
+    const emptyCart = find('emptyCart');
+    const cards = [...document.querySelectorAll('.product-card')];
+    const cart = new Map();
+    const storageKey = 'berkat-pos:' + location.pathname;
+    const money = new Intl.NumberFormat('id-ID');
+    const cashButton = find('btnPayCash');
+    const qrisButton = find('btnPayQris');
+    const activeClasses = ['bg-[#184C3A]', 'border-[#184C3A]', 'text-white', 'shadow-xs'];
+    const inactiveClasses = ['bg-[#FCFBF7]', 'border-[#E4E5DF]', 'text-[#5D6660]', 'hover:text-[#1C201D]'];
+    const maxCents = 99999999999999n;
+    const stored = readState();
+    let pending = stored?.pending ?? null;
+    let method = 'cash';
+    let total = 0n;
+    let saving = false;
 
-    function formatRupiah(num) {
-      return 'Rp' + Number(num).toLocaleString('id-ID');
+    function readState() {
+        try {
+            const state = JSON.parse(sessionStorage.getItem(storageKey));
+            return state?.session === form.dataset.csrf ? state : null;
+        } catch {
+            return null;
+        }
+    }
+
+    function storeState(state) {
+        try {
+            if (state) {
+                sessionStorage.setItem(storageKey, JSON.stringify({session: form.dataset.csrf, ...state}));
+            } else {
+                sessionStorage.removeItem(storageKey);
+            }
+            return true;
+        } catch {
+            return false;
+        }
+    }
+
+    function decimal(cents) {
+        return (cents / 100n) + '.' + String(cents % 100n).padStart(2, '0');
+    }
+
+    function rupiah(cents) {
+        const [whole, fraction] = decimal(cents).split('.');
+        return 'Rp' + money.format(BigInt(whole)) + (fraction === '00' ? '' : ',' + fraction);
+    }
+
+    function readCash() {
+        const parts = /^(\d{1,12})(?:\.(\d{1,2}))?$/.exec(cashInput.value);
+        return parts ? BigInt(parts[1]) * 100n + BigInt((parts[2] || '').padEnd(2, '0')) : null;
+    }
+
+    function notice(message, reload = false) {
+        const status = find('posNotice');
+        status.textContent = message;
+        status.classList.toggle('hidden', message === '');
+        find('posReload').classList.toggle('hidden', !reload);
+    }
+
+    function updatePayment() {
+        const isCash = method === 'cash';
+        const received = isCash ? readCash() : null;
+        const sufficient = received !== null && received >= total;
+        const note = find('changeNote');
+        find('displayChange').textContent = isCash ? rupiah(sufficient ? received - total : 0n) : '—';
+        if (!isCash) {
+            cashInput.value = cart.size > 0 ? decimal(total) : '';
+        }
+        note.textContent = !isCash || !cart.size || cashInput.value === '' ? ''
+            : sufficient ? 'Uang pembayaran mencukupi.' : 'Uang pembayaran belum mencukupi.';
+        note.classList.toggle('text-red-600', isCash && !sufficient);
+        find('posControls').disabled = !!pending || saving;
+        save.disabled = saving || (!pending &&
+            (!cart.size || total > maxCents || (isCash ? !sufficient : !confirmed.checked)));
+        find('saveLabel').textContent = saving ? 'Menyimpan transaksi…' : pending ? 'Periksa transaksi yang sama' : 'Simpan Transaksi';
+        for (const card of cards) {
+            card.querySelector('[data-add]').disabled = !!pending || (cart.get(card.dataset.id)?.quantity || 0) >= Number(card.dataset.stock);
+        }
     }
 
     function renderCart() {
-      const container = document.getElementById('cartItemList');
-      container.innerHTML = '';
-      
-      const keys = Object.keys(cart);
-      let totalQty = 0;
-      let totalPrice = 0;
-
-      if (keys.length === 0) {
-        container.innerHTML = `
-          <div class="py-6 text-center text-[#87918A]">
-            <span class="material-symbols-outlined text-[28px] mb-1">remove_shopping_cart</span>
-            <p class="text-xs">Keranjang masih kosong.</p>
-          </div>
-        `;
-      } else {
-        keys.forEach(id => {
-          const item = cart[id];
-          const subtotal = item.price * item.qty;
-          totalQty += item.qty;
-          totalPrice += subtotal;
-
-          // Struktur Item Keranjang Konsisten & Rapi
-          const itemEl = document.createElement('div');
-          itemEl.className = "p-2.5 bg-[#FCFBF7] rounded-lg border border-[#E4E5DF] flex flex-col gap-1.5";
-          itemEl.innerHTML = `
-            <!-- Baris 1: Nama Produk & Ikon Hapus -->
-            <div class="flex items-center justify-between">
-              <span class="text-[13px] font-semibold text-[#1C201D] truncate pr-2">${item.name}</span>
-              <button type="button" onclick="removeItem('${id}')" class="text-[#87918A] hover:text-red-600 transition-colors p-0.5">
-                <span class="material-symbols-outlined text-[16px]">delete</span>
-              </button>
-            </div>
-            <!-- Baris 2: Harga Satuan -->
-            <div class="text-[11px] text-[#5D6660]">
-              ${formatRupiah(item.price)} / pcs
-            </div>
-            <!-- Baris 3: Stepper [-] qty [+] & Subtotal -->
-            <div class="flex items-center justify-between pt-1">
-              <div class="flex items-center border border-[#E4E5DF] rounded bg-white overflow-hidden">
-                <button type="button" onclick="updateQty('${id}', -1)" class="w-6 h-6 flex items-center justify-center hover:bg-[#F1EFE9] text-[#1C201D] transition-colors text-xs font-bold leading-none">−</button>
-                <span class="w-7 text-center text-xs font-semibold text-[#1C201D]">${item.qty}</span>
-                <button type="button" onclick="updateQty('${id}', 1)" class="w-6 h-6 flex items-center justify-center hover:bg-[#F1EFE9] text-[#1C201D] transition-colors text-xs font-bold leading-none">+</button>
-              </div>
-              <span class="text-xs font-bold text-[#184C3A]">${formatRupiah(subtotal)}</span>
-            </div>
-          `;
-          container.appendChild(itemEl);
-        });
-      }
-
-      document.getElementById('summaryTotalQty').textContent = `${totalQty} pcs`;
-      document.getElementById('summaryTotalPrice').textContent = formatRupiah(totalPrice);
-
-      calculateChange();
-    }
-
-    function addToCart(id, name, price, maxStock) {
-      if (cart[id]) {
-        if (cart[id].qty < maxStock) {
-          cart[id].qty += 1;
-        } else {
-          alert('Batas stok tersedia telah tercapai.');
-          return;
+        cartList.replaceChildren();
+        emptyCart.hidden = cart.size > 0;
+        cartList.append(emptyCart);
+        let quantity = 0;
+        total = 0n;
+        for (const item of cart.values()) {
+            const subtotal = item.price * BigInt(item.quantity);
+            quantity += item.quantity;
+            total += subtotal;
+            const row = find('cartItemTemplate').content.firstElementChild.cloneNode(true);
+            row.dataset.id = item.id;
+            row.querySelector('[data-name]').textContent = item.name;
+            row.querySelector('[data-unit-price]').textContent = rupiah(item.price) + ' / ' + item.unit;
+            row.querySelector('[data-quantity]').textContent = item.quantity;
+            row.querySelector('[data-subtotal]').textContent = rupiah(subtotal);
+            row.querySelector('[data-remove]').setAttribute('aria-label', 'Hapus ' + item.name);
+            row.querySelector('[data-decrease]').setAttribute('aria-label', 'Kurangi ' + item.name);
+            const increase = row.querySelector('[data-increase]');
+            increase.setAttribute('aria-label', 'Tambah jumlah ' + item.name);
+            increase.disabled = item.quantity >= item.stock;
+            cartList.append(row);
         }
-      } else {
-        cart[id] = { name, price, qty: 1, maxStock };
-      }
-      renderCart();
+        find('summaryTotalQty').textContent = money.format(quantity);
+        find('summaryTotalPrice').textContent = rupiah(total);
+        confirmed.checked = false;
+        updatePayment();
     }
 
-    function updateQty(id, delta) {
-      if (!cart[id]) return;
-      const nextQty = cart[id].qty + delta;
-      if (nextQty <= 0) {
-        delete cart[id];
-      } else if (nextQty <= cart[id].maxStock) {
-        cart[id].qty = nextQty;
-      } else {
-        alert('Jumlah melebihi stok yang tersedia.');
-      }
-      renderCart();
-    }
-
-    function removeItem(id) {
-      delete cart[id];
-      renderCart();
-    }
-
-    function clearCart() {
-      cart = {};
-      renderCart();
-    }
-
-    function getCartTotal() {
-      let sum = 0;
-      for (const k in cart) {
-        sum += cart[k].price * cart[k].qty;
-      }
-      return sum;
-    }
-
-    function calculateChange() {
-      const total = getCartTotal();
-      const inputVal = Number(document.getElementById('buyerCashInput').value) || 0;
-      const changeEl = document.getElementById('displayChange');
-      const noteEl = document.getElementById('changeNote');
-
-      const diff = inputVal - total;
-
-      if (total === 0) {
-        changeEl.textContent = formatRupiah(0);
-        changeEl.className = "font-bold text-sm text-[#5D6660]";
-        noteEl.textContent = "Belum ada produk dipilih.";
-        noteEl.className = "text-[11px] text-[#5D6660]";
-        return;
-      }
-
-      if (diff >= 0) {
-        changeEl.textContent = formatRupiah(diff);
-        changeEl.className = "font-bold text-sm text-[#C47A35]";
-        noteEl.textContent = "Uang pembayaran mencukupi.";
-        noteEl.className = "text-[11px] text-[#184C3A] font-medium";
-      } else {
-        changeEl.textContent = 'Kurang ' + formatRupiah(Math.abs(diff));
-        changeEl.className = "font-bold text-sm text-red-600";
-        noteEl.textContent = "Uang belum cukup untuk menyelesaikan transaksi.";
-        noteEl.className = "text-[11px] text-red-600 font-medium";
-      }
-    }
-
-    function setQuickCash(val) {
-      if (val === 'exact') {
-        document.getElementById('buyerCashInput').value = getCartTotal();
-      } else {
-        document.getElementById('buyerCashInput').value = val;
-      }
-      calculateChange();
-    }
-
-    function setPaymentMethod(method) {
-      currentPaymentMethod = method;
-      const btnCash = document.getElementById('btnPayCash');
-      const btnQris = document.getElementById('btnPayQris');
-      const qrisSection = document.getElementById('qrisSection');
-
-      if (method === 'cash') {
-        btnCash.className = "py-2 px-3 rounded-lg border text-xs font-semibold flex items-center justify-center gap-1.5 transition-all bg-[#184C3A] border-[#184C3A] text-white shadow-xs";
-        btnQris.className = "py-2 px-3 rounded-lg border text-xs font-semibold flex items-center justify-center gap-1.5 transition-all bg-[#FCFBF7] border-[#E4E5DF] text-[#5D6660] hover:text-[#1C201D]";
-        qrisSection.classList.add('hidden');
-      } else {
-        btnQris.className = "py-2 px-3 rounded-lg border text-xs font-semibold flex items-center justify-center gap-1.5 transition-all bg-[#184C3A] border-[#184C3A] text-white shadow-xs";
-        btnCash.className = "py-2 px-3 rounded-lg border text-xs font-semibold flex items-center justify-center gap-1.5 transition-all bg-[#FCFBF7] border-[#E4E5DF] text-[#5D6660] hover:text-[#1C201D]";
-        qrisSection.classList.remove('hidden');
-      }
-      calculateChange();
-    }
-
-    function filterProducts() {
-      const keyword = document.getElementById('searchProduct').value.toLowerCase().trim();
-      const cards = document.querySelectorAll('.product-card');
-      cards.forEach(card => {
-        const name = card.getAttribute('data-name');
-        if (name.includes(keyword)) {
-          card.style.display = 'flex';
-        } else {
-          card.style.display = 'none';
+    function setMethod(next) {
+        if (next === method) return;
+        method = next;
+        confirmed.checked = false;
+        cashInput.value = '';
+        cashInput.readOnly = method === 'qris';
+        find('cashInputLabel').textContent = method === 'cash' ? 'Uang Pembeli (Rp)' : 'Nominal QRIS (Rp)';
+        find('qrisSection').classList.toggle('hidden', method !== 'qris');
+        find('quickCash').classList.toggle('hidden', method !== 'cash');
+        for (const [button, name] of [[cashButton, 'cash'], [qrisButton, 'qris']]) {
+            const active = name === method;
+            button.classList.remove(...(active ? inactiveClasses : activeClasses));
+            button.classList.add(...(active ? activeClasses : inactiveClasses));
+            button.setAttribute('aria-pressed', String(active));
         }
-      });
+        updatePayment();
     }
 
-    let trxCounter = 3;
-    function saveTransaction() {
-      const total = getCartTotal();
-      if (total <= 0) {
-        alert('Pilih minimal satu produk sebelum menyimpan transaksi.');
-        return;
-      }
-
-      const inputVal = Number(document.getElementById('buyerCashInput').value) || 0;
-      if (inputVal < total) {
-        alert('Uang pembeli belum mencukupi total belanja.');
-        return;
-      }
-
-      let totalPcs = 0;
-      for (const k in cart) totalPcs += cart[k].qty;
-
-      // Catat ke tabel riwayat bawah secara rapi
-      const timeStr = new Intl.DateTimeFormat('id-ID', {
-        timeZone: 'Asia/Makassar',
-        hour: '2-digit',
-        minute: '2-digit',
-        hourCycle: 'h23'
-      }).format(new Date()) + ' WITA';
-      const codeStr = '#TRX-00' + trxCounter++;
-
-      const tbody = document.getElementById('todayTrxBody');
-      const tr = document.createElement('tr');
-      tr.className = "hover:bg-[#FCFBF7] transition-colors";
-      tr.innerHTML = `
-        <td class="py-2.5 px-3 font-semibold text-[#184C3A]">${codeStr}</td>
-        <td class="py-2.5 px-3 text-[#5D6660]">${timeStr}</td>
-        <td class="py-2.5 px-3">${totalPcs} pcs</td>
-        <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded bg-[#F1EFE9] text-[#1C201D] font-medium">${currentPaymentMethod === 'cash' ? 'Tunai' : 'QRIS'}</span></td>
-        <td class="py-2.5 px-3 text-right font-bold text-[#1C201D]">${formatRupiah(total)}</td>
-        <td class="py-2.5 px-3 text-center"><span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-semibold border border-emerald-200">Selesai</span></td>
-      `;
-      tbody.prepend(tr);
-
-      alert(`Transaksi ${codeStr} berhasil disimpan.`);
-      clearCart();
-    }
-
-    // Inisialisasi Tampilan Awal
-    window.addEventListener('DOMContentLoaded', () => {
-      renderCart();
+    find('searchProduct').addEventListener('input', (event) => {
+        const query = event.target.value.trim().toLowerCase();
+        let visible = 0;
+        for (const card of cards) {
+            const matches = card.dataset.name.toLowerCase().includes(query);
+            card.classList.toggle('hidden', !matches);
+            visible += Number(matches);
+        }
+        find('noProducts').hidden = visible !== 0;
     });
+    find('productGrid').addEventListener('click', (event) => {
+        const button = event.target.closest('[data-add]');
+        if (!button || pending) return;
+        const {id, name, unit, price, stock} = button.closest('.product-card').dataset;
+        const item = cart.get(id) ?? {id, name, unit, price: BigInt(price), stock: Number(stock), quantity: 0};
+        if (item.quantity >= item.stock || (!cart.has(id) && cart.size >= 100)) return;
+        item.quantity++;
+        cart.set(id, item);
+        renderCart();
+    });
+    cartList.addEventListener('click', (event) => {
+        const button = event.target.closest('button');
+        if (!button || pending) return;
+        const item = cart.get(button.closest('[data-id]').dataset.id);
+        if (button.hasAttribute('data-increase') && item.quantity < item.stock) item.quantity++;
+        if (button.hasAttribute('data-decrease')) item.quantity--;
+        if (button.hasAttribute('data-remove') || item.quantity === 0) cart.delete(item.id);
+        renderCart();
+    });
+    find('clearCart').addEventListener('click', () => {
+        cart.clear();
+        cashInput.value = '';
+        renderCart();
+    });
+    find('quickCash').addEventListener('click', (event) => {
+        const button = event.target.closest('[data-cash]');
+        if (!button) return;
+        cashInput.value = button.dataset.cash === 'exact' ? decimal(total) : button.dataset.cash;
+        updatePayment();
+    });
+    cashButton.addEventListener('click', () => setMethod('cash'));
+    qrisButton.addEventListener('click', () => setMethod('qris'));
+    cashInput.addEventListener('input', updatePayment);
+    confirmed.addEventListener('change', updatePayment);
+
+    form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (save.disabled) return;
+        pending ??= {
+            key: form.dataset.key,
+            date: form.dataset.date,
+            method,
+            items: [...cart.values()].map(({id, quantity}) => ({id, quantity})),
+            quoted_total: decimal(total),
+            received: method === 'cash' ? decimal(readCash()) : null,
+            qris_confirmed: confirmed.checked,
+        };
+        storeState({pending});
+        saving = true;
+        notice('');
+        updatePayment();
+
+        try {
+            const response = await fetch(location.pathname, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json', 'X-CSRF-Token': form.dataset.csrf},
+                body: JSON.stringify(pending),
+            });
+            if (response.status === 401 || response.status === 403) {
+                notice('Sesi tidak dapat digunakan. Buka kembali halaman penjualan untuk memeriksa daftar transaksi.', true);
+                return;
+            }
+            const result = await response.json();
+            if (response.ok && result.number) {
+                const change = result.change === null ? '' : ' Kembalian ' + rupiah(BigInt(result.change.replace('.', ''))) + '.';
+                const message = 'Transaksi ' + result.number + ' tersimpan.' + change;
+                if (storeState({message})) {
+                    location.reload();
+                } else {
+                    notice(message, true);
+                    return;
+                }
+            } else if ([409, 422].includes(response.status)) {
+                pending = null;
+                storeState(null);
+                if (method === 'qris') confirmed.checked = false;
+                notice(result.error, response.status === 409);
+            } else {
+                notice(result.error || 'Status belum pasti. Periksa transaksi yang sama.');
+            }
+        } catch {
+            notice('Status penyimpanan belum diketahui. Periksa transaksi yang sama.');
+        } finally {
+            saving = false;
+            updatePayment();
+        }
+    });
+    renderCart();
+    if (stored?.message) {
+        notice(stored.message);
+        storeState(null);
+    } else if (pending) {
+        notice('Ada penyimpanan yang perlu diperiksa. Gunakan tombol di bawah untuk transaksi yang sama.');
+    }
+})();

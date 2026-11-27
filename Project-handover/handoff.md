@@ -1,0 +1,44 @@
+# Handoff pengembangan Toko Berkat Ikhtiar
+
+Dokumen ini merangkum pekerjaan sampai Fase 7C. Proyek berjalan di `C:/xampp/htdocs/skripsi-adesty` dengan PHP Native, PDO, MariaDB/MySQL InnoDB, HTML, CSS dan JavaScript vanilla. Aturan tanggal bisnis memakai `Asia/Makassar` (WITA).
+
+## Mulai sesi berikutnya
+
+1. Baca [AGENTS.md](AGENTS.md), [codex.md](codex.md), [skills.md](skills.md), [PRD](prd.md), dan [TRD](trd.md). Gunakan [DESIGN.md](DESIGN.md) dan halaman yang berjalan sebagai acuan visual.
+2. Jalankan `git status --short`. Commit `e06ae55` adalah baseline frontend sebelum Fase 7A. Perubahan backend Fase 7A–7C tersedia di working tree. Salin atau sertakan berkas yang belum terlacak saat memindahkan proyek.
+3. Jalankan Apache dan MariaDB di XAMPP. Buka `http://127.0.0.1/skripsi-adesty/login/login.php`. Pemilik masuk ke Dashboard Pemilik dan Kasir masuk ke Penjualan Harian. Halaman [Beranda Pelanggan](../pelanggan/dashboard_pelanggan.php) tersedia tanpa akun.
+4. Database lokal `berkat_ikhtiar` memakai skema dasar dan migrasi 002. Untuk instalasi baru, ikuti [README database](../database/README.md) termasuk izin runtime Fase 7C. Buat akun melalui [CLI](../bin/create-user.php) bila diperlukan. Konfigurasi PDO web/CLI dan unggahan foto produk berada di `C:/xampp/berkat-ikhtiar`, di luar document root.
+
+## Riwayat perubahan
+
+| Fase | Hasil |
+| --- | --- |
+| 1–2 | Baseline refactor frontend memisahkan stylesheet dan script halaman dari markup, termasuk Login dan POS Penjualan Harian. Desain acuan tetap menjadi dasar untuk refactor per area. |
+| 3 | Kedua halaman Kasir memakai PHP dan [navbar bawah bersama](../kasir/partials/navbar.php). CSS dan JS Pesanan Hari Ini dipindah ke aset halaman. Tautan Penjualan/Pesanan memakai rute PHP dengan active state. |
+| 4 | Dashboard Pemilik menjadi acuan [sidebar bersama](../dashboard%20owner/partials/sidebar.php) pada lima halaman. Pertahankan profil, collapse/expand, warna, ikon, dan active state. CSS/JS halaman dipisah dan CSS tabel yang berulang dipakai bersama. |
+| 5 | Empat halaman Pelanggan beralih ke PHP, dengan [navbar Beranda sebagai partial bersama](../pelanggan/partials/navbar.php). Aset dan tautan PHP dibenahi, serta tampilan, form, dan interaksi demo dipertahankan. |
+| 6 | Audit dari Login sampai Pelanggan pada desktop 1440 px dan smoke test 390 px. Foto Login diperbaiki ke [foto-kue-tradisional.jpg](../assets/img/foto-kue-tradisional.jpg) dan teruji HTTP 200. CTA Dashboard Pemilik, judul beberapa halaman, label WITA, dan wrapping navbar publik diperbaiki. [Laporan audit](../FRONTEND_AUDIT.md) adalah catatan historis sebelum integrasi backend. |
+| 7A | Menambahkan skema awal 11 tabel, konfigurasi PDO di luar folder web, login tunggal Pemilik/Kasir, hash kata sandi, sesi, regenerasi ID, CSRF, pembatasan percobaan login, RBAC, logout dan CLI akun awal. Rute lama Login `.html` dialihkan melalui rewrite Apache ke PHP. |
+| 7B | Pemilik mengelola kategori, produk, foto, harga, dan status. D-06 disetujui dengan dua flag independen `is_daily_sale` dan `is_orderable`. Stok terpisah per produk dan tanggal WITA dengan audit koreksi. Katalog dan Kue Hari Ini membaca MySQL. Migrasi 002 menambah satu tabel audit dan mempertahankan data lama. Pengujian Playwright terisolasi mencatat 68 pemeriksaan lulus. |
+| 7C | POS menampilkan stok tersedia dari MySQL, menghitung harga dan kembalian di server, menyimpan header serta detail secara atomik dengan pengurangan stok, dan menampilkan Transaksi Hari Ini dari basis data menurut WITA. Kasir mengonfirmasi QRIS secara manual setelah melihat pembayaran masuk pada sarana resmi toko. |
+
+## Titik masuk dan aturan yang perlu dijaga
+
+- [Bootstrap sesi](../app/bootstrap.php), [autentikasi](../app/auth.php), dan [koneksi PDO](../app/database.php) dipakai ulang. `.htaccess` melindungi direktori internal serta berkas konfigurasi dan dokumen.
+- [Kelola Produk](../dashboard%20owner/kelola_produk.php) memakai [layanan katalog Pemilik](../app/owner-catalog.php). Produk dinonaktifkan agar riwayat terjaga. Kategori yang masih dirujuk produk tidak dapat dihapus. Koreksi stok memerlukan alasan dan jejak akun Pemilik. [Katalog publik](../pelanggan/katalog.php) memakai flag pesanan. [Kue Hari Ini](../pelanggan/kue_harian.php) membaca stok tanggal WITA, termasuk kartu Habis.
+- [POS Kasir](../kasir/bt_input_penjualan.php) memakai [layanan penjualan](../app/pos.php) dan [JavaScript POS](../assets/js/pages/kasir-penjualan.js). POST memerlukan role kasir serta CSRF. Server membaca harga dari database dan memakai nominal dalam satuan sen untuk perhitungan desimal. Data transaksi menyimpan snapshot nama, satuan dan harga.
+- Skema 7A sudah memiliki `uq_sales_idempotency` dan nomor transaksi unik. POS mengunci produk dan stok dalam urutan ID, lalu menyimpan penjualan, item, dan pengurangan stok dalam satu transaksi. Gunakan kunci draft yang sama saat retry. Harga yang berubah atau stok kurang menghasilkan konflik tanpa penyimpanan parsial.
+- `sold_at` tersimpan dalam UTC dan `stock_date` adalah tanggal bisnis WITA. Batas daftar harian berasal dari awal hari WITA yang dikonversi ke UTC. Status `completed` menandai penjualan tercatat. Tunai memiliki jumlah diterima dan kembalian. Pada QRIS kedua kolom tersebut `NULL`.
+
+## Verifikasi Fase 7C
+
+- XAMPP dan Playwright menjalankan 56 pemeriksaan pada database uji terisolasi. Cakupannya meliputi akses lintas role, CSRF, filter stok, pemuatan foto produk, keranjang, Tunai, kembalian desimal, konfirmasi manual QRIS, batas tengah malam WITA, idempotensi, perebutan stok terakhir, dan retry setelah respons hilang.
+- Trigger khusus di database uji menggagalkan item kedua setelah item pertama ditulis dan stoknya dikurangi. Pemeriksaan SQL membuktikan header, detail dan stok kembali ke keadaan sebelumnya. Database lokal tetap menyimpan dua akun yang sudah ada. Data produk, stok dan penjualan toko masih kosong saat pengecekan.
+- Pemeriksaan sintaks lulus untuk 32 PHP dan 11 JavaScript. Screenshot sebelum dan sesudah pada 1440 px serta smoke test 390 px tersedia dalam arsip `fase7c-evidence.zip` yang dibagikan pada sesi Fase 7C.
+
+## Pekerjaan yang masih terbuka
+
+- Pemilik perlu memasukkan katalog, foto resmi, serta stok harian toko agar POS menampilkan produk yang tersedia. Untuk QRIS langsung, gunakan QRIS resmi yang tersedia di toko. Aset QRIS resmi yang bisa ditampilkan dalam POS belum diberikan.
+- Form Pesanan, Pesanan Hari Ini, Kelola Pesanan, Riwayat, serta angka Dashboard dan Laporan Pemilik masih memakai tampilan atau data demo. Integrasi pesanan pelanggan dan perubahan status perlu mengacu pada D-01, D-04, D-05, D-07, dan D-08. D-02 tetap terbuka untuk pemeriksaan pembayaran pesanan pelanggan. D-03 tetap terbuka untuk hubungan pemenuhan pesanan dengan penjualan.
+- Saat mengintegrasikan laporan, gunakan transaksi yang sudah tersimpan dan snapshot detail. Integrasi Google Sheets menunggu keputusan D-09, sedangkan unggahan bukti bayar menunggu D-10.
+- Gambar hero lama Kue Hari Ini dan Form Pesanan mengembalikan HTML. Ganti setelah aset yang cocok dan resmi tersedia. Dependensi frontend CDN masih mengikuti baseline desain. Lihat batasan responsive dan aset di [audit Fase 6](../FRONTEND_AUDIT.md).
