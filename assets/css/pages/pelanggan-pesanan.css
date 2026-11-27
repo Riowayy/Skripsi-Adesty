@@ -1,0 +1,28 @@
+body {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  background-color: #f7f9f7;
+  color: #1e2d27;
+}
+.font-hero {
+  font-family: 'Playfair Display', serif;
+}
+
+/* Custom hero gradient overlay */
+.hero-banner-bg {
+  background-color: rgb(11, 61, 43);
+  background-image: linear-gradient(90deg, rgba(11, 61, 43, 0.98) 0%, rgba(11, 61, 43, 0.9) 35%, rgba(11, 61, 43, 0.4) 65%, rgba(11, 61, 43, 0.05) 90%), url("https://lh3.googleusercontent.com/aida/ALJJyrBsdPjc2GrbBFZ8euYYL8bV0A77vTk6bbr7_Nfm2q--4PCzIY2PwzHZV_HiUVoC61KMMCAH2iY9mJB-U5yIuQnWuk-yx2NntfqGRu8KovQmIh1ysnyCzEzD4cGx_TtgLeH2ih4Q5yvcBwK5MXHx-u5xErqt_XgmwZRkyaCOFSd5BH6hjVNycJslUEFg3PiM_1WmsPlSOt4ZJy1PfwHI3Hj-d7paxxOpDoPlu3mGOivH");
+  background-size: cover;
+  background-position: right center;
+  background-repeat: no-repeat;
+}
+/* Input custom glow & styling */
+.custom-input {
+  background-color: #ffffff;
+  border: 1px solid #d8e2dc;
+  transition: all 0.2s ease-in-out;
+}
+.custom-input:focus {
+  border-color: #184c3a;
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(24, 76, 58, 0.15);
+}

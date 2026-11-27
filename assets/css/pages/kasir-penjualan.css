@@ -1,0 +1,13 @@
+    body {
+      background-color: #FCFBF7;
+      color: #1C201D;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+    input[type=number]::-webkit-inner-spin-button, 
+    input[type=number]::-webkit-outer-spin-button { 
+      -webkit-appearance: none; 
+      margin: 0; 
+    }
+    input[type=number] {
+      -moz-appearance: textfield;
+    }

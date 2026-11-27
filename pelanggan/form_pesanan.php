@@ -1,0 +1,359 @@
+<!DOCTYPE html><html lang="id"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>Toko Berkat Ikhtiar - Buat Pesanan Kue</title>
+<!-- Google Fonts: Plus Jakarta Sans & Playfair Display -->
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<!-- Tailwind CSS v3 with Plugins -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              dark: '#0b3d2b',
+              primary: '#184c3a',
+              accent: '#34d399',
+              lightGreen: '#ebf7ed',
+              mint: '#e8f5ec',
+              border: '#dce5de',
+              textDark: '#1e2d27',
+              muted: '#65776d'
+            }
+          },
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            serif: ['"Playfair Display"', 'serif'],
+          }
+        }
+      }
+    }
+  </script>
+<link rel="stylesheet" href="../assets/css/pages/pelanggan-pesanan.css">
+</head>
+<body class="min-h-screen text-[#1e2d27] bg-[#f7f9f7] antialiased pb-16">
+<!-- BEGIN: MainHeader -->
+<header class="w-full pt-4 px-4 sm:px-8 max-w-7xl mx-auto" data-purpose="top-navigation-wrapper">
+<?php
+$activePage = 'pesanan';
+require __DIR__ . '/partials/navbar.php';
+?>
+</header>
+<!-- END: MainHeader -->
+<!-- BEGIN: HeroSection -->
+<section class="max-w-7xl mx-auto px-4 sm:px-8 mt-4" data-purpose="hero-banner">
+<div class="hero-banner-bg rounded-3xl min-h-[220px] sm:min-h-[240px] p-6 sm:p-10 flex flex-col justify-center text-white relative shadow-sm overflow-hidden"><div class="relative z-10 max-w-xl"><div class="flex items-start gap-4"><div class="w-1.5 h-12 bg-[#4ade80] rounded-full mt-1 shrink-0"></div><div><h2 class="text-2xl sm:text-4xl lg:text-[42px] font-hero font-bold tracking-tight text-white leading-tight">Buat Pesanan Kue</h2><p class="mt-2 text-xs sm:text-sm text-green-50/90 leading-relaxed font-normal">Lengkapi data pemesan, pilih kue, tentukan jumlah dan jadwal pengambilan, lalu ajukan pesanan Anda.</p></div></div></div></div>
+</section>
+<!-- END: HeroSection -->
+<!-- BEGIN: MainContentGrid -->
+<main class="max-w-7xl mx-auto px-4 sm:px-8 mt-6">
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+<!-- LEFT COLUMN: Forms Container (~65% width) -->
+<section class="lg:col-span-8 space-y-4" data-purpose="order-form-container">
+<!-- CARD 1: Informasi Pemesan -->
+<article class="bg-white rounded-2xl p-5 sm:p-6 border border-[#e5ebe7] shadow-sm">
+<div class="flex items-center gap-2.5 mb-4 text-[#184c3a]">
+<!-- User Icon -->
+<svg class="w-5 h-5 text-[#184c3a]" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+<path d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+<h3 class="text-base sm:text-lg font-bold text-[#184c3a]">Informasi Pemesan</h3>
+</div>
+<div class="space-y-4">
+<!-- Row 1: Name and Email -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+<div>
+<label class="block text-xs font-bold text-gray-700 mb-1.5" for="nama_pemesan">
+                  Nama Pemesan <span class="text-red-500">*</span>
+</label>
+<div class="relative">
+<span class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-gray-400">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+<path d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</span>
+<input class="custom-input w-full rounded-xl pl-10 pr-3.5 py-2.5 text-xs sm:text-sm text-gray-700 placeholder-gray-400" id="nama_pemesan" placeholder="Masukkan nama lengkap" required="" type="text">
+</div>
+</div>
+<div>
+<label class="block text-xs font-bold text-gray-700 mb-1.5" for="email_pemesan">
+                  Email <span class="text-red-500">*</span>
+</label>
+<div class="relative">
+<span class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-gray-400">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+<path d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</span>
+<input class="custom-input w-full rounded-xl pl-10 pr-3.5 py-2.5 text-xs sm:text-sm text-gray-700 placeholder-gray-400" id="email_pemesan" placeholder="Masukkan alamat email" required="" type="email">
+</div>
+</div>
+</div>
+<!-- Row 2: Alamat Lengkap -->
+<div>
+<label class="block text-xs font-bold text-gray-700 mb-1.5" for="alamat_lengkap">
+                Alamat Lengkap <span class="text-red-500">*</span>
+</label>
+<div class="relative">
+<span class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-gray-400">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+<path d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" stroke-linecap="round" stroke-linejoin="round"></path>
+<path d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</span>
+<input class="custom-input w-full rounded-xl pl-10 pr-3.5 py-2.5 text-xs sm:text-sm text-gray-700 placeholder-gray-400" id="alamat_lengkap" placeholder="Masukkan alamat lengkap (jalan, nomor, kelurahan, kecamatan)" required="" type="text">
+</div>
+</div>
+<!-- Row 3: Titik Lokasi Geotag -->
+<div>
+<label class="block text-xs font-bold text-gray-700 mb-1.5" for="geotag_input">
+                Titik Lokasi (Geotag) <span class="text-red-500">*</span>
+</label>
+<div class="flex items-center overflow-hidden rounded-xl border border-[#d8e2dc] bg-white focus-within:ring-2 focus-within:ring-[#184c3a]/20 focus-within:border-[#184c3a]">
+<div class="pl-3.5 text-gray-400">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+<circle cx="12" cy="12" r="3"></circle>
+<path d="M12 2v3m0 14v3m10-10h-3M5 12H2" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</div>
+<input class="w-full border-0 py-2.5 px-3 text-xs sm:text-sm text-gray-700 placeholder-gray-400 focus:ring-0" id="geotag_input" placeholder="Pilih titik lokasi di peta" type="text">
+<button aria-label="Buka peta" class="bg-[#f0f6f2] hover:bg-[#e1ece4] text-[#184c3a] px-3.5 py-2.5 border-l border-[#d8e2dc] flex items-center justify-center transition-colors" type="button">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+<polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon>
+<line x1="8" x2="8" y1="2" y2="18"></line>
+<line x1="16" x2="16" y1="6" y2="22"></line>
+</svg>
+</button>
+</div>
+</div>
+</div>
+</article>
+<!-- CARD 2: Rincian Pesanan -->
+<article class="bg-white rounded-2xl p-5 sm:p-6 border border-[#e5ebe7] shadow-sm">
+<div class="flex items-center gap-2.5 mb-4 text-[#184c3a]">
+<!-- Cupcake / Cake Icon -->
+<svg class="w-5 h-5 text-[#184c3a]" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+<path d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+<h3 class="text-base sm:text-lg font-bold text-[#184c3a]">Rincian Pesanan</h3>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+<!-- Dropdown Menu Kue -->
+<div class="sm:col-span-6">
+<label class="block text-xs font-bold text-gray-700 mb-1.5" for="select-kue">
+                Pesanan Kue <span class="text-red-500">*</span>
+</label>
+<select class="custom-input w-full rounded-xl py-2.5 px-3.5 text-xs sm:text-sm text-gray-700" id="select-kue">
+<option data-price="0" value="">Pilih kue...</option>
+<option data-price="3000" value="Putu Ayu">Putu Ayu - Rp3.000/pcs</option>
+<option data-price="4000" value="Risoles Ragout">Risoles - Rp4.000/pcs</option>
+<option data-price="3500" value="Pastel Segitiga">Pastel - Rp3.500/pcs</option>
+<option data-price="25000" value="Bolu Gulung Mini">Bolu Gulung - Rp25.000/roll</option>
+<option data-price="3500" value="Onde-Onde Wijen">Onde-Onde - Rp3.500/pcs</option>
+<option data-price="3000" value="Kue Lapis Beras">Kue Lapis - Rp3.000/pcs</option>
+<option data-price="3000" value="Kue Nona Manis">Nona Manis - Rp3.000/pcs</option>
+<option data-price="3000" value="Bolu Kukus Mekar">Bolu Kukus - Rp3.000/pcs</option>
+</select>
+</div>
+<!-- Stepper Quantity -->
+<div class="sm:col-span-3">
+<label class="block text-xs font-bold text-gray-700 mb-1.5">
+                Jumlah <span class="text-red-500">*</span>
+</label>
+<div class="flex items-center justify-between border border-[#d8e2dc] rounded-xl bg-white px-2 py-1">
+<button aria-label="Kurangi jumlah" class="w-8 h-8 rounded-lg flex items-center justify-center text-[#184c3a] bg-[#eef6f0] hover:bg-[#dbeee0] font-bold text-base transition-colors" id="btn-minus" type="button">
+                  −
+                </button>
+<span class="font-semibold text-gray-800 text-sm px-2" id="qty-val">1</span>
+<button aria-label="Tambah jumlah" class="w-8 h-8 rounded-lg flex items-center justify-center text-[#184c3a] bg-[#eef6f0] hover:bg-[#dbeee0] font-bold text-base transition-colors" id="btn-plus" type="button">
+                  +
+                </button>
+</div>
+</div>
+<!-- Add Item Button -->
+<div class="sm:col-span-3">
+<button class="w-full flex items-center justify-center gap-1.5 py-2.5 px-3 border border-[#2d7d5d] text-[#184c3a] font-semibold text-xs sm:text-sm rounded-full bg-[#f4fbf6] hover:bg-[#e7f5ec] transition-all" id="btn-tambah-kue" type="button">
+<span class="text-base font-bold leading-none">+</span>
+<span>Tambah Kue</span>
+</button>
+</div>
+</div>
+</article>
+<!-- CARD 3: Jadwal & Pengambilan -->
+<article class="bg-white rounded-2xl p-5 sm:p-6 border border-[#e5ebe7] shadow-sm">
+<div class="flex items-center gap-2.5 mb-4 text-[#184c3a]">
+<!-- Calendar Icon -->
+<svg class="w-5 h-5 text-[#184c3a]" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+<rect height="18" rx="2" ry="2" width="18" x="3" y="4"></rect>
+<line x1="16" x2="16" y1="2" y2="6"></line>
+<line x1="8" x2="8" y1="2" y2="6"></line>
+<line x1="3" x2="21" y1="10" y2="10"></line>
+</svg>
+<h3 class="text-base sm:text-lg font-bold text-[#184c3a]">Jadwal &amp; Pengambilan</h3>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+<!-- Tanggal Input -->
+<div>
+<label class="block text-xs font-bold text-gray-700 mb-1.5" for="jadwal-tanggal">
+                Jadwal Pesanan <span class="text-red-500">*</span>
+</label>
+<div class="relative">
+<span class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-gray-400">
+<svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+<rect height="18" rx="2" ry="2" width="18" x="3" y="4"></rect>
+<line x1="16" x2="16" y1="2" y2="6"></line>
+<line x1="8" x2="8" y1="2" y2="6"></line>
+</svg>
+</span>
+<input class="custom-input w-full rounded-xl pl-10 pr-3.5 py-2.5 text-xs sm:text-sm text-gray-700" id="jadwal-tanggal" placeholder="Pilih tanggal" type="date">
+</div>
+</div>
+<!-- Metode Pengambilan Radios -->
+<div>
+<span class="block text-xs font-bold text-gray-700 mb-1.5">
+                Metode Pengambilan <span class="text-red-500">*</span>
+</span>
+<div class="grid grid-cols-2 gap-2">
+<!-- Option: Diambil di Toko (Active default) -->
+<label class="flex items-center gap-2 p-2.5 border rounded-xl cursor-pointer text-xs font-semibold transition-all border-[#2d7d5d] bg-[#ebf7ed] text-[#184c3a]">
+<input checked="" class="text-[#184c3a] focus:ring-[#184c3a]" name="metode_pengambilan" type="radio" value="pickup">
+<svg class="w-4 h-4 shrink-0 text-[#184c3a]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+<path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+<span class="truncate">Diambil di Toko</span>
+</label>
+<!-- Option: Diantar ke Alamat -->
+<label class="flex items-center gap-2 p-2.5 border rounded-xl cursor-pointer text-xs font-medium text-gray-700 border-gray-200 hover:bg-gray-50 transition-all">
+<input class="text-[#184c3a] focus:ring-[#184c3a]" name="metode_pengambilan" type="radio" value="delivery">
+<svg class="w-4 h-4 shrink-0 text-gray-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+<rect height="13" width="15" x="1" y="3"></rect>
+<polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon>
+<circle cx="5.5" cy="18.5" r="2.5"></circle>
+<circle cx="18.5" cy="18.5" r="2.5"></circle>
+</svg>
+<span class="truncate">Diantar ke Alamat</span>
+</label>
+</div>
+</div>
+</div>
+</article>
+<!-- CARD 4: Catatan Pesanan & Metode Pembayaran -->
+<article class="bg-white rounded-2xl p-5 sm:p-6 border border-[#e5ebe7] shadow-sm">
+<div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+<!-- Left Sub-card: Catatan Pesanan -->
+<div>
+<div class="flex items-center gap-2 mb-2 text-gray-700">
+<svg class="w-4 h-4 text-[#184c3a]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+<path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+<label class="text-xs font-bold text-gray-700" for="catatan_pesanan">Catatan Pesanan</label>
+</div>
+<textarea class="custom-input w-full rounded-xl py-2 px-3 text-xs sm:text-sm text-gray-700 placeholder-gray-400 resize-none" id="catatan_pesanan" placeholder="Tulis catatan untuk pesanan Anda (opsional)" rows="2"></textarea>
+</div>
+<!-- Right Sub-card: Metode Pembayaran -->
+<div>
+<span class="block text-xs font-bold text-gray-700 mb-2">
+                Metode Pembayaran <span class="text-red-500">*</span>
+</span>
+<div class="grid grid-cols-2 gap-2">
+<!-- Option Tunai (Active default) -->
+<label class="flex items-center gap-2 p-2.5 border rounded-xl cursor-pointer text-xs font-semibold transition-all border-[#2d7d5d] bg-[#ebf7ed] text-[#184c3a]">
+<input checked="" class="text-[#184c3a] focus:ring-[#184c3a]" name="metode_pembayaran" type="radio" value="cash">
+<!-- Wallet icon -->
+<svg class="w-4 h-4 shrink-0 text-[#184c3a]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+<rect height="14" rx="2" width="20" x="2" y="5"></rect>
+<line x1="2" x2="22" y1="10" y2="10"></line>
+</svg>
+<span class="truncate">Tunai (Cash)</span>
+</label>
+<!-- Option QRIS -->
+<label class="flex items-center gap-2 p-2.5 border rounded-xl cursor-pointer text-xs font-medium text-gray-700 border-gray-200 hover:bg-gray-50 transition-all">
+<input class="text-[#184c3a] focus:ring-[#184c3a]" name="metode_pembayaran" type="radio" value="qris">
+<!-- QR icon -->
+<svg class="w-4 h-4 shrink-0 text-gray-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+<rect height="7" width="7" x="3" y="3"></rect>
+<rect height="7" width="7" x="14" y="3"></rect>
+<rect height="7" width="7" x="3" y="14"></rect>
+<rect height="3" width="3" x="14" y="14"></rect>
+<line x1="20" x2="20" y1="14" y2="17"></line>
+<line x1="17" x2="20" y1="20" y2="20"></line>
+</svg>
+<span class="truncate">QRIS</span>
+</label>
+</div>
+</div>
+</div>
+</article>
+</section>
+<!-- RIGHT COLUMN: Sticky Sidebar Card "Ringkasan Pesanan" (~35% width) -->
+<aside class="lg:col-span-4" data-purpose="order-summary-sidebar">
+<div class="bg-white rounded-2xl shadow-sm border border-[#e5ebe7] overflow-hidden sticky top-6">
+<!-- Green Header Bar -->
+<div class="bg-[#184c3a] px-5 py-4 text-white flex items-center gap-2.5">
+<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+<path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+<h3 class="font-bold text-base tracking-wide">Ringkasan Pesanan</h3>
+</div>
+<!-- Body Content Area -->
+<div class="p-6">
+<!-- Dynamic Item List Container (Hidden initially when empty) -->
+<div class="hidden mb-4 divide-y divide-gray-100" id="summary-items-list"></div>
+<!-- Empty State Illustration Container (Default state matching reference) -->
+<div class="flex flex-col items-center justify-center text-center py-6" id="empty-state-view">
+<!-- Mint Circular Basket -->
+<div class="w-20 h-20 rounded-full bg-[#e8f5ec] flex items-center justify-center text-[#184c3a] mb-4">
+<svg class="w-10 h-10" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+<path d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" stroke-linecap="round" stroke-linejoin="round"></path>
+<line x1="9" x2="9" y1="13" y2="17"></line>
+<line x1="12" x2="12" y1="13" y2="17"></line>
+<line x1="15" x2="15" y1="13" y2="17"></line>
+</svg>
+</div>
+<h4 class="font-bold text-gray-800 text-base mb-1">Belum ada pesanan</h4>
+<p class="text-xs text-gray-500 max-w-[220px]">
+                Tambahkan kue yang ingin dipesan pada formulir di samping.
+              </p>
+</div>
+<hr class="border-gray-100 my-4">
+<!-- Subtotal / Estimasi Total Bar -->
+<div class="bg-[#ebf7ed] rounded-xl px-4 py-3 flex items-center justify-between mb-4">
+<span class="font-bold text-xs sm:text-sm text-[#184c3a]">Estimasi Total</span>
+<span class="font-bold text-base sm:text-lg text-[#184c3a]" id="grand-total">Rp0</span>
+</div>
+<!-- CTA Submit Button -->
+<button class="w-full bg-[#184c3a] hover:bg-[#0b3d2b] active:scale-[0.99] text-white font-bold py-3 px-4 rounded-xl shadow transition flex items-center justify-center gap-2 text-sm sm:text-base" id="btn-ajukan-pesanan" type="button">
+<svg class="w-4 h-4 transform rotate-45 mb-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+<line x1="22" x2="11" y1="2" y2="13"></line>
+<polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+</svg>
+<span>Pesan Sekarang</span>
+</button>
+<!-- Bottom Disclaimer Box -->
+<div class="mt-4 bg-[#f8faf8] border border-gray-100 rounded-xl p-3 flex items-start gap-2 text-gray-500 text-xs">
+<svg class="w-4 h-4 text-gray-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+<circle cx="12" cy="12" r="10"></circle>
+<line x1="12" x2="12" y1="16" y2="12"></line>
+<line x1="12" x2="12.01" y1="8" y2="8"></line>
+</svg>
+<p class="leading-relaxed">
+                Setelah dikirim, pesanan Anda akan diperiksa dan dikonfirmasi oleh pihak toko.
+              </p>
+</div>
+</div>
+</div>
+</aside>
+</div>
+</main>
+<!-- END: MainContentGrid -->
+<!-- BEGIN: InteractiveScript -->
+<script src="../assets/js/pages/pelanggan-pesanan.js"></script>
+<!-- END: InteractiveScript -->
+
+
+
+
+</body></html>

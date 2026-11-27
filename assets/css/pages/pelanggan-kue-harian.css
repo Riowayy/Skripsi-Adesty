@@ -1,0 +1,12 @@
+body {
+  background-color: #FCFBF7;
+  color: #25302B;
+  font-family: 'Plus Jakarta Sans', Inter, sans-serif;
+  margin: 0;
+  padding: 0;
+  -webkit-font-smoothing: antialiased;
+}
+
+.hero-gradient-overlay {
+  background: linear-gradient(90deg, rgb(11, 61, 43) 0%, rgb(11, 61, 43) 35%, rgba(11, 61, 43, 0.88) 50%, rgba(11, 61, 43, 0.45) 68%, rgba(11, 61, 43, 0.05) 85%, transparent 100%);
+}

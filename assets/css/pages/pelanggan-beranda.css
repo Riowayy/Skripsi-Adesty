@@ -1,0 +1,25 @@
+body {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  background-color: #F8F9FA;
+  color: #2D3748;
+  overflow-x: hidden;
+}
+
+/* Hero Background with High Fidelity Simulated Ambience */
+.hero-banner-bg {
+  background: linear-gradient(180deg, rgba(15, 38, 28, 0.45) 0%, rgba(18, 48, 36, 0.65) 60%, rgba(248, 249, 250, 1) 100%),
+              url('https://placehold.co/1600x700/1e4a38/ffffff?text=Aneka+Kue+Tradisional+Tampah+Bambu') center/cover no-repeat;
+}
+
+.hero-wave-curve {
+  clip-path: ellipse(75% 100% at 50% 100%);
+}
+
+/* Soft Realistic Drop Shadows */
+.shadow-soft-card {
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.03);
+}
+
+.shadow-floating {
+  box-shadow: 0 20px 35px -8px rgba(24, 76, 58, 0.12), 0 10px 15px -3px rgba(0, 0, 0, 0.04);
+}
