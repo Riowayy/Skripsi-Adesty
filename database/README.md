@@ -1,6 +1,6 @@
 # Fondasi database dan akun internal
 
-Fase 7A mengaktifkan login dan hak akses. Fase 7B mengintegrasikan katalog dan stok. Fase 7C mengintegrasikan POS langsung. Fase 7D–7F mencakup pengajuan pesanan, pengelolaan antrean dan konfirmasi pembayaran.
+Fase 7A mengaktifkan login dan hak akses. Fase 7B mengintegrasikan katalog dan stok. Fase 7C mengintegrasikan POS langsung. Fase 7D–7F mencakup pengajuan pesanan, pengelolaan antrean dan konfirmasi pembayaran. Fase 7G mengintegrasikan dashboard dan laporan Pemilik.
 
 ## XAMPP
 
@@ -85,4 +85,12 @@ Acuan teknis mencakup pengaturan cookie dan sesi PHP, hashing kata sandi, serta 
 - Jalankan sekali [migrasi 003](migrations/003_order_payments.sql) setelah skema dasar dan migrasi 002. Kedua kolom baru menerima `NULL`. Waktu bayar pesanan lama tetap belum tercatat, dan transaksi POS lama tetap berdiri sendiri. Tidak ada izin runtime tambahan.
 - Pelanggan memilih Tunai atau QRIS dan waktu yang diinginkan, yaitu pengajuan atau pengambilan. Petugas mencatat konfirmasi hanya setelah menerima pembayaran penuh. Untuk pesanan tunai, nominal yang disimpan sama dengan total dan kembalian nol. QRIS menyimpan kolom tunai sebagai `NULL`.
 - Status pembayaran berasal dari transaksi `completed` dengan `order_id` unik. `cashier_id` berisi akun petugas yang mengonfirmasi, termasuk Pemilik. `sold_at` berisi waktu konfirmasi UTC. Nilai penjualan dihitung dari harga dan jumlah snapshot di `order_items`. Transaksi dan rincian disimpan bersama. Perubahan rincian pada fase berikutnya harus mengambil lock pada pesanan yang sama.
-- POS menampilkan transaksi langsung dengan `order_id IS NULL`. Untuk integrasi laporan, gunakan keduanya sebagai penjualan tercatat dari tabel yang sama. Jika pembayaran pesanan lama pernah dicatat manual sebagai POS langsung, periksa riwayat itu sebelum mengonfirmasi pesanan melalui aplikasi.
+- POS menampilkan transaksi langsung dengan `order_id IS NULL`. Jika pembayaran pesanan lama pernah dicatat manual sebagai POS langsung, periksa riwayat itu sebelum mengonfirmasi pesanan melalui aplikasi.
+
+## Fase 7G
+
+- Dashboard dan laporan Pemilik memakai izin baca serta indeks yang sudah tersedia. Tidak diperlukan migrasi atau izin tambahan.
+- `sales_transactions.status = 'completed'` menentukan transaksi yang dihitung. POS langsung dan pembayaran pesanan dibaca dari tabel yang sama. Total dan jumlah berasal dari header transaksi, sedangkan kuantitas serta detail berasal dari snapshot item.
+- Filter periode memakai awal hari inklusif sampai awal hari setelah akhir periode secara eksklusif. Kedua batas WITA dikonversi ke UTC. KPI, ranking dan halaman transaksi dibaca dalam satu snapshot basis data per permintaan laporan.
+- Ranking mengelompokkan ID produk dan satuan penjualan. Produk tanpa ID dikelompokkan dengan nama snapshot dan satuan. Label memakai snapshot item yang terakhir dicatat dalam kelompok. Detail selalu memakai snapshot dari transaksi yang dipilih.
+- Kedua KPI penjualan di Dashboard mencakup hari WITA berjalan. KPI pesanan dan donut memakai jumlah pesanan intraday dan terjadwal pada empat status pengerjaan yang berlaku, tanpa melihat status pembayaran.
