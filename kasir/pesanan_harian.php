@@ -3,6 +3,7 @@ require __DIR__ . '/../app/bootstrap.php';
 $actor = requireRole('cashier');
 require __DIR__ . '/../app/order-queue.php';
 $orders = loadOrderQueue('intraday', (int) $actor['id']);
+$today = stockDateToday();
 $counts = array_count_values(array_column($orders, 'status'));
 $inProgress = ($counts['submitted'] ?? 0) + ($counts['processing'] ?? 0);
 ?>
@@ -13,7 +14,7 @@ $inProgress = ($counts['submitted'] ?? 0) + ($counts['processing'] ?? 0);
 <link rel="stylesheet" href="../assets/css/pages/kasir-pesanan.css">
 <script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { "colors": { "on-secondary-container": "#733d00", "on-background": "#141e18", "on-primary-fixed-variant": "#1c4f3d", "on-primary-container": "#88bba4", "on-surface": "#141e18", "inverse-on-surface": "#e8f4ea", "surface-dim": "#d1ddd4", "primary-fixed-dim": "#9dd2ba", "primary-fixed": "#b8eed5", "outline-variant": "#c0c9c2", "secondary-fixed-dim": "#ffb77b", "surface-container": "#e5f1e7", "surface-bright": "#f1fcf3", "surface-container-high": "#e0ebe2", "error": "#ba1a1a", "on-primary": "#ffffff", "on-primary-fixed": "#002116", "surface-container-highest": "#dae5dc", "on-error": "#ffffff", "secondary": "#8e4e08", "on-tertiary-container": "#b5b0a5", "tertiary": "#2f2d25", "primary": "#003525", "on-secondary": "#ffffff", "surface-variant": "#dae5dc", "surface-container-low": "#ebf7ed", "inverse-primary": "#9dd2ba", "outline": "#707974", "error-container": "#ffdad6", "tertiary-fixed": "#e8e2d6", "background": "#f1fcf3", "surface-container-lowest": "#ffffff", "on-tertiary-fixed-variant": "#49473e", "on-secondary-fixed-variant": "#6d3a00", "primary-container": "#184c3a", "inverse-surface": "#29332c", "tertiary-container": "#46433b", "tertiary-fixed-dim": "#cbc6bb", "on-surface-variant": "#404944", "secondary-fixed": "#ffdcc2", "surface": "#f1fcf3", "secondary-container": "#fca95f", "on-error-container": "#93000a", "surface-tint": "#366854", "on-tertiary": "#ffffff", "on-tertiary-fixed": "#1d1c14", "on-secondary-fixed": "#2e1500" }, "borderRadius": { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, "spacing": { "space-md": "1rem", "gutter-md": "1.25rem", "space-sm": "0.5rem", "space-xl": "2rem", "space-xs": "0.25rem", "space-lg": "1.5rem", "gutter-lg": "1.5rem", "margin-lg": "2rem", "margin-md": "1.5rem", "margin": "1rem", "gutter": "1rem" }, "fontFamily": { "title-md": [ "Plus Jakarta Sans" ], "label-lg": [ "Plus Jakarta Sans" ], "headline-lg": [ "Plus Jakarta Sans" ], "headline-md": [ "Plus Jakarta Sans" ], "body-lg": [ "Plus Jakarta Sans" ], "body-sm": [ "Plus Jakarta Sans" ], "headline-sm": [ "Plus Jakarta Sans" ], "label-md": [ "Plus Jakarta Sans" ], "display-lg": [ "Plus Jakarta Sans" ], "metric-num": [ "Plus Jakarta Sans" ], "label-sm": [ "Plus Jakarta Sans" ], "body-md": [ "Plus Jakarta Sans" ], "headline-lg-mobile": [ "Plus Jakarta Sans" ], "display-lg-mobile": [ "Plus Jakarta Sans" ] }, "fontSize": { "title-md": [ "16px", { "lineHeight": "24px", "letterSpacing": "0em", "fontWeight": "600" } ], "label-lg": [ "14px", { "lineHeight": "20px", "letterSpacing": "0.01em", "fontWeight": "600" } ], "headline-lg": [ "32px", { "lineHeight": "40px", "letterSpacing": "-0.015em", "fontWeight": "600" } ], "headline-md": [ "22px", { "lineHeight": "30px", "letterSpacing": "-0.01em", "fontWeight": "600" } ], "body-lg": [ "16px", { "lineHeight": "26px", "letterSpacing": "0em", "fontWeight": "400" } ], "body-sm": [ "12px", { "lineHeight": "18px", "letterSpacing": "0.01em", "fontWeight": "400" } ], "headline-sm": [ "18px", { "lineHeight": "26px", "letterSpacing": "-0.005em", "fontWeight": "600" } ], "label-md": [ "12px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "600" } ], "display-lg": [ "40px", { "lineHeight": "48px", "letterSpacing": "-0.02em", "fontWeight": "700" } ], "metric-num": [ "28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" } ], "label-sm": [ "10px", { "lineHeight": "14px", "letterSpacing": "0.04em", "fontWeight": "700" } ], "body-md": [ "14px", { "lineHeight": "22px", "letterSpacing": "0em", "fontWeight": "400" } ], "headline-lg-mobile": [ "24px", { "lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "600" } ], "display-lg-mobile": [ "30px", { "lineHeight": "38px", "letterSpacing": "-0.02em", "fontWeight": "700" } ] } } } };</script>
 <title>Pesanan Hari Ini | Toko Berkat Ikhtiar</title>
-</head><body class="bg-surface-container-lowest font-body-md text-on-surface antialiased"><header class="fixed top-0 left-0 right-0 w-full z-50 bg-surface-container-lowest border-b border-outline-variant/30 shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="h-16 w-full px-gutter-lg flex items-center justify-between"><div class="flex items-center gap-space-md"><div class="w-10 h-10 rounded-lg bg-surface-container-low flex items-center justify-center text-primary-container"><span class="material-symbols-outlined text-2xl">storefront</span></div><div class="flex flex-col"><span class="font-title-md text-title-md text-on-surface leading-tight">Toko Berkat Ikhtiar</span><span class="font-body-sm text-body-sm text-on-surface-variant">Kasir — Pesanan Hari Ini</span></div></div><div class="flex items-center gap-space-lg"><div class="hidden sm:flex items-center gap-space-xs text-on-surface-variant font-label-md text-label-md bg-surface-container-low px-space-md py-space-xs rounded-lg"><span class="material-symbols-outlined text-[16px]">schedule</span><span>14.32 WITA • 27 Nov 2026</span></div><div class="flex items-center gap-space-sm pl-space-sm"><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div><span class="font-label-lg text-label-lg text-on-surface hidden md:inline-block">Kasir Operasional</span></div>
+</head><body class="bg-surface-container-lowest font-body-md text-on-surface antialiased"><header class="fixed top-0 left-0 right-0 w-full z-50 bg-surface-container-lowest border-b border-outline-variant/30 shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="h-16 w-full px-gutter-lg flex items-center justify-between"><div class="flex items-center gap-space-md"><div class="w-10 h-10 rounded-lg bg-surface-container-low flex items-center justify-center text-primary-container"><span class="material-symbols-outlined text-2xl">storefront</span></div><div class="flex flex-col"><span class="font-title-md text-title-md text-on-surface leading-tight">Toko Berkat Ikhtiar</span><span class="font-body-sm text-body-sm text-on-surface-variant">Kasir — Pesanan Hari Ini</span></div></div><div class="flex items-center gap-space-lg"><div class="hidden sm:flex items-center gap-space-xs text-on-surface-variant font-label-md text-label-md bg-surface-container-low px-space-md py-space-xs rounded-lg"><span class="material-symbols-outlined text-[16px]">schedule</span><span><?= date('H.i') ?> WITA &middot; <?= date('d/m/Y') ?></span></div><div class="flex items-center gap-space-sm pl-space-sm"><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div><span class="font-label-lg text-label-lg text-on-surface hidden md:inline-block">Kasir Operasional</span></div>
 <?php require __DIR__ . '/../app/logout-form.php'; ?></div></div></header><main class="w-full pt-16 pb-28 bg-[#FCFBF7] min-h-screen"><div class="flex flex-col w-full">
 <div class="w-full max-w-[1380px] mx-auto px-margin-lg py-space-xl flex flex-col gap-space-xl">
 <!-- 1. Header Section -->
@@ -26,7 +27,7 @@ $inProgress = ($counts['submitted'] ?? 0) + ($counts['processing'] ?? 0);
           </span>
 </div>
 <p class="font-body-md text-body-md text-on-surface-variant">
-          Daftar pesanan yang diajukan untuk dipenuhi pada hari yang sama.
+          Pesanan hari ini dan pesanan intraday dari tanggal sebelumnya yang masih perlu ditangani.
         </p>
 </div>
 <div class="flex items-center gap-space-sm self-start md:self-auto bg-surface-container-lowest px-space-md py-space-sm rounded-xl shadow-sm">
@@ -42,14 +43,14 @@ $inProgress = ($counts['submitted'] ?? 0) + ($counts['processing'] ?? 0);
 <!-- Total Pesanan -->
 <div class="bg-surface-container-lowest p-space-lg rounded-2xl shadow-sm flex flex-col justify-between gap-space-md">
 <div class="flex items-center justify-between">
-<span class="font-label-lg text-label-lg text-on-surface-variant">Total Pesanan Hari Ini</span>
+<span class="font-label-lg text-label-lg text-on-surface-variant">Total Antrean</span>
 <div class="w-10 h-10 rounded-xl bg-surface-container-low flex items-center justify-center text-primary-container">
 <span class="material-symbols-outlined text-[22px]">receipt_long</span>
 </div>
 </div>
 <div>
 <div class="font-metric-num text-metric-num text-on-surface leading-none"><?= count($orders) ?> <span class="font-title-md text-title-md font-normal text-on-surface-variant">pesanan</span></div>
-<p class="font-body-sm text-body-sm text-on-surface-variant mt-space-xs">Diajukan hari ini</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-space-xs">Hari ini dan pesanan tertunda</p>
 </div>
 </div>
 <!-- Menunggu Pemeriksaan -->
@@ -129,7 +130,10 @@ $inProgress = ($counts['submitted'] ?? 0) + ($counts['processing'] ?? 0);
 </tr>
 </thead>
 <tbody class="font-body-md text-body-md text-on-surface" id="orders-table-body">
-<?php foreach ($orders as $order): ?>
+<?php foreach ($orders as $order):
+    $scheduled = orderLocalTime($order['scheduled_at']);
+    $scheduleFormat = $scheduled->format('Y-m-d') < $today ? 'd/m/Y H.i' : 'H.i';
+?>
 <tr class="order-row transition-colors hover:bg-surface-container-low/50" data-status="<?= match ($order['status']) { 'ready' => 'ready', 'handed_over' => 'done', default => 'waiting' } ?>"
     data-search="<?= escapeHtml($order['order_no'] . ' ' . $order['customer_name']) ?>">
 <td class="py-space-lg px-space-lg"><span class="font-title-md text-title-md text-primary-container font-semibold"><?= escapeHtml($order['order_no']) ?></span>
@@ -142,7 +146,7 @@ $inProgress = ($counts['submitted'] ?? 0) + ($counts['processing'] ?? 0);
 </td>
 <td class="py-space-lg px-space-md"><div class="inline-flex items-center gap-1.5 px-space-sm py-1 rounded-lg bg-surface-container font-title-md text-title-md">
 <span aria-hidden="true" class="material-symbols-outlined text-[16px] text-primary-container">schedule</span>
-<?= orderLocalTime($order['scheduled_at'])->format('H.i') ?> WITA</div></td>
+<?= $scheduled->format($scheduleFormat) ?> WITA</div></td>
 <td class="py-space-lg px-space-md"><span class="inline-flex items-center gap-1.5 px-space-md py-1 rounded-full bg-secondary-fixed/50 text-on-secondary-container font-label-md text-label-md">
 <span class="w-2 h-2 rounded-full bg-secondary"></span><?= escapeHtml(orderStatusLabel($order['status'], 'intraday')) ?></span>
 <span class="block mt-1 text-xs text-on-surface-variant">Pembayaran: <?= escapeHtml(orderPaymentStatusLabel($order['payment_sale'])) ?></span></td>
@@ -154,7 +158,7 @@ $inProgress = ($counts['submitted'] ?? 0) + ($counts['processing'] ?? 0);
 </tbody>
 </table>
 </div>
-<p class="p-space-lg font-body-sm text-body-sm text-on-surface-variant"><span data-queue-count><?= count($orders) ?></span> pengajuan hari ini</p>
+<p class="p-space-lg font-body-sm text-body-sm text-on-surface-variant"><span data-queue-count><?= count($orders) ?></span> pesanan dalam antrean</p>
 <p role="alert" data-queue-error hidden class="p-space-lg text-red-700"></p>
 </div>
 </div>

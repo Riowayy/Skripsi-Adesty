@@ -26,16 +26,24 @@ function orderLocalTime(string $utc): DateTimeImmutable
     return (new DateTimeImmutable($utc, new DateTimeZone('UTC')))->setTimezone(new DateTimeZone('Asia/Makassar'));
 }
 
-function orderQueueScope(string $kind): array
+function orderQueueScope(string $kind, bool $visibleOnly = false): array
 {
     $where = 'o.order_kind = ?';
     $args = [$kind];
+    $handedOver = "o.fulfillment_method = 'pickup' AND p.id IS NULL";
     if ($kind === 'intraday') {
         $start = new DateTimeImmutable('today', new DateTimeZone('Asia/Makassar'));
         $utc = new DateTimeZone('UTC');
-        $where .= ' AND o.scheduled_at >= ? AND o.scheduled_at < ?';
-        $args[] = $start->setTimezone($utc)->format('Y-m-d H:i:s');
+        $where .= ' AND o.scheduled_at < ?';
         $args[] = $start->modify('+1 day')->setTimezone($utc)->format('Y-m-d H:i:s');
+        if ($visibleOnly) {
+            $handedOver = "o.scheduled_at >= ? OR ($handedOver)";
+            $args[] = $start->setTimezone($utc)->format('Y-m-d H:i:s');
+        }
+    }
+    if ($visibleOnly) {
+        $where .= " AND (o.status IN ('submitted', 'processing', 'ready')
+            OR (o.status = 'handed_over' AND ($handedOver)))";
     }
     return [$where, $args];
 }
@@ -50,7 +58,7 @@ function orderQueue(string $kind, ?string $number = null, bool $history = false)
     }
     $from = " FROM orders o JOIN order_items i ON i.order_id = o.id
         LEFT JOIN sales_transactions p ON p.order_id = o.id AND p.status = 'completed'";
-    [$where, $args] = orderQueueScope($kind);
+    [$where, $args] = orderQueueScope($kind, visibleOnly: !$history);
     if ($history) {
         $query .= ', h.handed_at';
         if ($number === null) {
@@ -59,11 +67,6 @@ function orderQueue(string $kind, ?string $number = null, bool $history = false)
         $from .= " JOIN (SELECT order_id, MAX(created_at) AS handed_at FROM order_status_logs
             WHERE to_status = 'handed_over' GROUP BY order_id) h ON h.order_id = o.id";
         $where .= " AND o.status = 'handed_over'";
-    } else {
-        $where .= $kind === 'intraday'
-            ? " AND o.status IN ('submitted', 'processing', 'ready', 'handed_over')"
-            : " AND (o.status IN ('submitted', 'processing', 'ready')
-                OR (o.status = 'handed_over' AND o.fulfillment_method = 'pickup' AND p.id IS NULL))";
     }
     if ($number !== null) {
         $where .= ' AND o.order_no = ?';
@@ -129,6 +132,7 @@ function changeOrderStatus(string $kind, int $actor, array $input): void
 
 function lockQueuedOrder(PDO $pdo, string $kind, string $number): array
 {
+    // Keep completed orders available to the payment retry even after their row leaves the queue.
     [$where, $args] = orderQueueScope($kind);
     $select = $pdo->prepare("SELECT o.id, o.status, o.fulfillment_method, o.payment_method, o.payment_timing, o.estimated_total
         FROM orders o WHERE o.order_no = ? AND $where FOR UPDATE");
