@@ -357,6 +357,36 @@ Saat Pengambilan
 </div>
 <p class="mt-2 text-xs text-gray-600">Gunakan sarana pembayaran resmi toko. Petugas akan memeriksa pembayaran Anda secara manual.</p>
 </fieldset>
+<!-- QRIS saat pengajuan -->
+<div id="customer-qris-panel"
+     class="hidden mt-3 p-4 rounded-xl border border-green-200 bg-green-50 text-center">
+
+    <p class="text-sm font-bold text-green-900 mb-3">
+        Pembayaran QRIS Toko Berkat Ikhtiar
+    </p>
+
+    <img src="../assets/img/qris.jpeg"
+         alt="QRIS resmi Toko Berkat Ikhtiar"
+         class="w-52 max-w-full mx-auto rounded-lg">
+
+    <a href="../assets/img/qris.jpeg"
+       target="_blank"
+       rel="noopener noreferrer"
+       class="inline-block mt-3 text-sm font-semibold text-green-800 underline">
+        Perbesar QRIS
+    </a>
+
+    <p class="text-xs text-gray-600 mt-3">
+        Pembayaran akan diperiksa secara manual oleh petugas toko.
+        Memilih QRIS tidak berarti pembayaran sudah dikonfirmasi.
+    </p>
+</div>
+
+<!-- Informasi QRIS saat pengambilan -->
+<p id="customer-qris-pickup"
+   class="hidden mt-3 text-xs text-gray-600">
+    Pembayaran QRIS dilakukan di toko saat pengambilan pesanan.
+</p>
 </div>
 </div>
 </article>
@@ -432,6 +462,40 @@ Saat Pengambilan
 <!-- END: MainContentGrid -->
 <!-- BEGIN: InteractiveScript -->
 <script src="../assets/js/pages/pelanggan-pesanan.js"></script>
+<script>
+(() => {
+    const qrisPanel = document.getElementById('customer-qris-panel');
+    const pickupNote = document.getElementById('customer-qris-pickup');
+
+    function updateQrisDisplay() {
+        const method = document.querySelector(
+            'input[name="metode_pembayaran"]:checked'
+        )?.value;
+
+        const timing = document.querySelector(
+            'input[name="waktu_pembayaran"]:checked'
+        )?.value;
+
+        qrisPanel.classList.toggle(
+            'hidden',
+            !(method === 'qris' && timing === 'submission')
+        );
+
+        pickupNote.classList.toggle(
+            'hidden',
+            !(method === 'qris' && timing === 'pickup')
+        );
+    }
+
+    document.querySelectorAll(
+        'input[name="metode_pembayaran"], input[name="waktu_pembayaran"]'
+    ).forEach(input => {
+        input.addEventListener('change', updateQrisDisplay);
+    });
+
+    updateQrisDisplay();
+})();
+</script>
 <!-- END: InteractiveScript -->
 
 
