@@ -67,7 +67,7 @@ function ownerCatalog(string $date): array
     return $stmt->fetchAll();
 }
 
-function publicCatalog(bool $daily, string $search, ?int $category = null, bool $descending = false): array
+function publicCatalog(bool $daily, string $search, ?int $category = null, bool $descending = false, ?int $limit = null): array
 {
     $sql = 'SELECT p.id, p.name, p.description, p.unit, p.price, p.image_path, p.is_orderable, c.name AS category';
     $args = [];
@@ -89,7 +89,11 @@ function publicCatalog(bool $daily, string $search, ?int $category = null, bool 
         $sql .= " AND p.name LIKE ? ESCAPE '!'";
         $args[] = '%' . strtr($search, ['!' => '!!', '%' => '!%', '_' => '!_']) . '%';
     }
-    $stmt = database()->prepare($sql . ($descending ? ' ORDER BY p.name DESC, p.id' : ' ORDER BY p.name, p.id'));
+    $sql .= $descending ? ' ORDER BY p.name DESC, p.id' : ' ORDER BY p.name, p.id';
+    if ($limit !== null) {
+        $sql .= ' LIMIT ' . $limit;
+    }
+    $stmt = database()->prepare($sql);
     $stmt->execute($args);
     return $stmt->fetchAll();
 }

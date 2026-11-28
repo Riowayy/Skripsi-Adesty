@@ -1,3 +1,8 @@
+<?php
+require __DIR__ . '/../app/public-catalog.php';
+
+$products = publicCatalog(false, '', limit: 4);
+?>
 <!DOCTYPE html><html lang="id"><head>
 <meta charset="utf-8">
 <meta content="width=device-width, initial-scale=1.0" name="viewport">
@@ -157,8 +162,11 @@ require __DIR__ . '/partials/navbar.php';
 <!-- END: CatalogHeader -->
 <!-- BEGIN: ProductGrid -->
 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-10" data-purpose="product-list">
-<!-- Product Card 1: Putu Ayu -->
-<div class="bg-white rounded-2xl border border-gray-100 shadow-soft-card overflow-hidden flex flex-col transition-all duration-300 hover:-translate-y-1 hover:shadow-md">
+<?php if (!$products): ?>
+<p class="col-span-full py-10 text-center text-sm text-gray-600">Belum ada kue yang dapat dipesan.</p>
+<?php endif; ?>
+<?php foreach ($products as $product): ?>
+<article class="group min-w-0 bg-white rounded-2xl border border-gray-100 shadow-soft-card overflow-hidden flex flex-col transition-all duration-300 hover:-translate-y-1 hover:shadow-md">
 <div class="relative h-44 w-full overflow-hidden bg-gray-50">
 <!-- Badge Dapat Dipesan -->
 <div class="absolute top-2.5 left-2.5 z-10 bg-white/90 backdrop-blur-sm text-gray-800 text-[10px] font-semibold px-2.5 py-1 rounded-full flex items-center gap-1 shadow-sm border border-black/5">
@@ -167,108 +175,29 @@ require __DIR__ . '/partials/navbar.php';
 </svg>
               Dapat Dipesan
             </div>
-<img alt="Kue Putu Ayu" class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-300" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDATQoETWCfMr-3xKdZsXcQBE1U-z-zPkM5gPSoTLjBy1zRQsGJt7YKOgTANY9fiI0qURsmof9__hvdIKyC2QkEceb6MyFV64aF54mVYqhrwz0Yj3-A7qldr_WyhJdrJ9pHdQp1P73_aCH0XwP5gM8tAX_MSOgnMYoiXfqE6UpgiP72QwBBi00bMditcTpMoWVSD3zyVaYlMuWOWlPpMaYfk00hfnOt21GOzv5wQMKk">
+<?php if ($photo = productPhotoUrl($product)): ?>
+<img alt="<?= escapeHtml($product['name']) ?>" class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-300" src="<?= escapeHtml($photo) ?>" loading="lazy">
+<?php else: ?>
+<div class="grid h-full place-items-center text-xs text-gray-500">Foto belum tersedia</div>
+<?php endif; ?>
 </div>
 <div class="p-4 flex flex-col flex-grow justify-between">
 <div class="mb-3">
-<h4 class="font-bold text-gray-900 text-sm mb-1">Putu Ayu</h4>
+<h4 class="font-bold text-gray-900 text-sm mb-1 break-words"><?= escapeHtml($product['name']) ?></h4>
 <div class="flex items-baseline gap-1">
-<span class="text-sm font-extrabold text-brand">Rp3.000</span>
-<span class="text-[11px] text-gray-400 font-medium">/pcs</span>
+<span class="text-sm font-extrabold text-brand"><?= rupiah($product['price']) ?></span>
+<span class="text-[11px] text-gray-400 font-medium">/<?= escapeHtml($product['unit']) ?></span>
 </div>
 </div>
-<button class="w-full py-2 bg-brand hover:bg-brand-dark text-white text-xs font-semibold rounded-lg flex items-center justify-center gap-1.5 transition-colors shadow-sm">
+<a href="form_pesanan.php" aria-label="Pesan <?= escapeHtml($product['name']) ?>" class="w-full py-2 bg-brand hover:bg-brand-dark text-white text-xs font-semibold rounded-lg flex items-center justify-center gap-1.5 transition-colors shadow-sm">
 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
 <path d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" stroke-linecap="round" stroke-linejoin="round"></path>
 </svg>
               Pesan
-            </button>
+            </a>
 </div>
-</div>
-<!-- Product Card 2: Risoles -->
-<div class="bg-white rounded-2xl border border-gray-100 shadow-soft-card overflow-hidden flex flex-col transition-all duration-300 hover:-translate-y-1 hover:shadow-md">
-<div class="relative h-44 w-full overflow-hidden bg-gray-50">
-<!-- Badge Dapat Dipesan -->
-<div class="absolute top-2.5 left-2.5 z-10 bg-white/90 backdrop-blur-sm text-gray-800 text-[10px] font-semibold px-2.5 py-1 rounded-full flex items-center gap-1 shadow-sm border border-black/5">
-<svg class="w-3 h-3 text-emerald-800" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-<path d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" stroke-linecap="round" stroke-linejoin="round"></path>
-</svg>
-              Dapat Dipesan
-            </div>
-<img alt="Risoles" class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-300" src="https://lh3.googleusercontent.com/aida-public/AB6AXuA-vkF-LONqYC_pxnxigW7EFJyqloX_0-dkNec7gYo8zVflf6RpMZoO2ueDys-sxlXPiweBsqkLsX9jtN6CfClXOm9D29cR3MGy8KZ1BHIPpcklcAzNUvg5HDiF9d4qs0USu0_P-cs8GbFdHJtPm8N_FqRY7qhVSXFSPQdYgEwN2r9tcZ7JwQIgvBRSU-e5O-EVU2vVuCxnHFIW2FRGXB-M4lHW0uXgwVx9ogPthA5r">
-</div>
-<div class="p-4 flex flex-col flex-grow justify-between">
-<div class="mb-3">
-<h4 class="font-bold text-gray-900 text-sm mb-1">Risoles</h4>
-<div class="flex items-baseline gap-1">
-<span class="text-sm font-extrabold text-brand">Rp4.000</span>
-<span class="text-[11px] text-gray-400 font-medium">/pcs</span>
-</div>
-</div>
-<button class="w-full py-2 bg-brand hover:bg-brand-dark text-white text-xs font-semibold rounded-lg flex items-center justify-center gap-1.5 transition-colors shadow-sm">
-<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-<path d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" stroke-linecap="round" stroke-linejoin="round"></path>
-</svg>
-              Pesan
-            </button>
-</div>
-</div>
-<!-- Product Card 3: Pastel -->
-<div class="bg-white rounded-2xl border border-gray-100 shadow-soft-card overflow-hidden flex flex-col transition-all duration-300 hover:-translate-y-1 hover:shadow-md">
-<div class="relative h-44 w-full overflow-hidden bg-gray-50">
-<!-- Badge Dapat Dipesan -->
-<div class="absolute top-2.5 left-2.5 z-10 bg-white/90 backdrop-blur-sm text-gray-800 text-[10px] font-semibold px-2.5 py-1 rounded-full flex items-center gap-1 shadow-sm border border-black/5">
-<svg class="w-3 h-3 text-emerald-800" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-<path d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" stroke-linecap="round" stroke-linejoin="round"></path>
-</svg>
-              Dapat Dipesan
-            </div>
-<img alt="Pastel" class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-300" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAyk6r8xY9PpHf1UYa4aXkptv3iJxWgo54OxIwV6BgaHgdVclUzaVsL-BVdVrvBDQxqgQvi-a-adMamgN-jIawCaXBEasGuqKbZbVqpP7oCgdQu5owdDQmmOkBhppnEkAi_C-X6HgnE0qV49s4fUOuGbhCx8Xa9SMXDhs79Oj6Z0ThAK7OAECgn6zRaNFBc1BZsxpzeYnW60cFHYD9HWEXkqNJKpcolcGxxP7tSmKn30mxKPi75B2OJIA">
-</div>
-<div class="p-4 flex flex-col flex-grow justify-between">
-<div class="mb-3">
-<h4 class="font-bold text-gray-900 text-sm mb-1">Pastel</h4>
-<div class="flex items-baseline gap-1">
-<span class="text-sm font-extrabold text-brand">Rp3.500</span>
-<span class="text-[11px] text-gray-400 font-medium">/pcs</span>
-</div>
-</div>
-<button class="w-full py-2 bg-brand hover:bg-brand-dark text-white text-xs font-semibold rounded-lg flex items-center justify-center gap-1.5 transition-colors shadow-sm">
-<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-<path d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" stroke-linecap="round" stroke-linejoin="round"></path>
-</svg>
-              Pesan
-            </button>
-</div>
-</div>
-<!-- Product Card 4: Bolu Gulung -->
-<div class="bg-white rounded-2xl border border-gray-100 shadow-soft-card overflow-hidden flex flex-col transition-all duration-300 hover:-translate-y-1 hover:shadow-md">
-<div class="relative h-44 w-full overflow-hidden bg-gray-50">
-<!-- Badge Dapat Dipesan -->
-<div class="absolute top-2.5 left-2.5 z-10 bg-white/90 backdrop-blur-sm text-gray-800 text-[10px] font-semibold px-2.5 py-1 rounded-full flex items-center gap-1 shadow-sm border border-black/5">
-<svg class="w-3 h-3 text-emerald-800" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-<path d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" stroke-linecap="round" stroke-linejoin="round"></path>
-</svg>
-              Dapat Dipesan
-            </div>
-<img alt="Bolu Gulung Toko Berkat Ikhtiar" class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-300" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAWyBMzCINe4vJx-2oI614Q45WQv0L3rO6O7soMZbwp6KOs8sLNUj8XNJj9-Yo0N5N6XWrFPwPE0eNzUTMmaI9-dbNYeOCDOOvWNkMe01BVH0Iw9Mo8e_DevFnPCHZAQA0uiwZkgrySCXPlanxCLW-pYNDrzVwEs0dALXm02IRG31EO0OuAN6U6ERGO-ixsCBaSpuvspCLCrfGDbJ1xHVGYDLSyZ0MGBG7UgvGq56DO">
-</div>
-<div class="p-4 flex flex-col flex-grow justify-between">
-<div class="mb-3">
-<h4 class="font-bold text-gray-900 text-sm mb-1">Bolu Gulung</h4>
-<div class="flex items-baseline gap-1">
-<span class="text-sm font-extrabold text-brand">Rp25.000</span>
-<span class="text-[11px] text-gray-400 font-medium">/roll</span>
-</div>
-</div>
-<button class="w-full py-2 bg-brand hover:bg-brand-dark text-white text-xs font-semibold rounded-lg flex items-center justify-center gap-1.5 transition-colors shadow-sm">
-<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-<path d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" stroke-linecap="round" stroke-linejoin="round"></path>
-</svg>
-              Pesan
-            </button>
-</div>
-</div>
+</article>
+<?php endforeach; ?>
 </div>
 <!-- END: ProductGrid -->
 <!-- BEGIN: StoreAddressSection -->
@@ -286,13 +215,6 @@ require __DIR__ . '/partials/navbar.php';
 <p class="text-xs md:text-sm text-gray-600 leading-relaxed mb-3">
               Batu Piring, Kecamatan Paringin Selatan, Kabupaten Balangan, Kalimantan Selatan, Indonesia.
             </p>
-<a class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#EBF7ED] hover:bg-emerald-100 text-brand text-xs font-semibold transition-colors border border-emerald-200/60" href="#">
-<!-- Navigation Paper Airplane Icon -->
-<svg class="w-3.5 h-3.5 transform -rotate-45" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-<path d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" stroke-linecap="round" stroke-linejoin="round"></path>
-</svg>
-              Petunjuk Arah
-            </a>
 </div>
 </div>
 <!-- Right: Storefront Illustration Vector Badge -->
@@ -323,42 +245,6 @@ require __DIR__ . '/partials/navbar.php';
 </div>
 </section>
 <!-- END: StoreAddressSection -->
-<!-- BEGIN: WhatsAppContactBanner -->
-<section class="bg-brand rounded-2xl py-4 px-6 md:px-8 text-white shadow-md flex flex-col md:flex-row items-center justify-between gap-4" data-purpose="contact-banner">
-<!-- Left Title and Icon -->
-<div class="flex items-center gap-3">
-<div class="w-9 h-9 rounded-xl bg-emerald-500/20 flex items-center justify-center text-emerald-300 border border-emerald-400/30">
-<!-- WhatsApp Chat Bubble Icon -->
-<svg class="w-5 h-5 fill-current" viewBox="0 0 24 24">
-<path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91C2.13 13.66 2.59 15.36 3.45 16.86L2.05 22L7.3 20.62C8.75 21.41 10.38 21.83 12.04 21.83C17.5 21.83 21.95 17.38 21.95 11.92C21.95 9.27 20.92 6.78 19.05 4.91C17.18 3.03 14.69 2 12.04 2M12.05 3.67C14.25 3.67 16.31 4.53 17.87 6.09C19.42 7.65 20.28 9.72 20.28 11.92C20.28 16.46 16.58 20.15 12.04 20.15C10.56 20.15 9.11 19.76 7.85 19L7.55 18.83L4.43 19.65L5.26 16.61L5.06 16.29C4.24 15 3.8 13.47 3.8 11.91C3.81 7.37 7.5 3.67 12.05 3.67Z"></path>
-</svg>
-</div>
-<h4 class="text-base font-bold tracking-tight">Kontak Kami</h4>
-</div>
-<!-- Middle Vertical Divider & Description -->
-<div class="hidden md:flex items-center gap-6 flex-1 px-6">
-<div class="w-[1px] h-8 bg-white/20"></div>
-<p class="text-xs text-emerald-100 font-normal leading-relaxed">
-            Hubungi kami untuk menanyakan ketersediaan, pemesanan, atau konsultasi kue.
-          </p>
-</div>
-<!-- Mobile description fallback -->
-<p class="md:hidden text-center text-xs text-emerald-100">
-          Hubungi kami untuk menanyakan ketersediaan, pemesanan, atau konsultasi kue.
-        </p>
-<!-- Right: WhatsApp Action Button -->
-<a class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white hover:bg-gray-100 text-brand text-xs font-bold transition-all shadow-md flex-shrink-0" href="https://wa.me/" rel="noopener noreferrer" target="_blank">
-<!-- WhatsApp Icon -->
-<svg class="w-4 h-4 fill-emerald-600" viewBox="0 0 24 24">
-<path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91C2.13 13.66 2.59 15.36 3.45 16.86L2.05 22L7.3 20.62C8.75 21.41 10.38 21.83 12.04 21.83C17.5 21.83 21.95 17.38 21.95 11.92C21.95 9.27 20.92 6.78 19.05 4.91C17.18 3.03 14.69 2 12.04 2M12.05 3.67C14.25 3.67 16.31 4.53 17.87 6.09C19.42 7.65 20.28 9.72 20.28 11.92C20.28 16.46 16.58 20.15 12.04 20.15C10.56 20.15 9.11 19.76 7.85 19L7.55 18.83L4.43 19.65L5.26 16.61L5.06 16.29C4.24 15 3.8 13.47 3.8 11.91C3.81 7.37 7.5 3.67 12.05 3.67Z"></path>
-</svg>
-          Hubungi via WhatsApp
-          <svg class="w-3.5 h-3.5 ml-0.5 text-brand" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-<path d="M14 5l7 7m0 0l-7 7m7-7H3" stroke-linecap="round" stroke-linejoin="round"></path>
-</svg>
-</a>
-</section>
-<!-- END: WhatsAppContactBanner -->
 </main>
 <!-- END: MainContentSection -->
 </div>

@@ -134,3 +134,11 @@ Daftar dan Detail Kasir menampilkan seluruh intraday hari WITA berjalan serta pe
 Pemilik tetap menangani pesanan terjadwal. Perubahan status dan konfirmasi pembayaran tetap memeriksa role, CSRF, dan lingkup jenis pesanan. Permintaan konfirmasi ulang bisa menemukan penjualan yang sudah tersimpan walau pesanan lama sudah keluar dari antrean. Indeks unik dan penguncian yang ada tetap mencegah transaksi ganda.
 
 Tujuh skenario Playwright/HTTP dan SQL lulus pada MariaDB terpisah. Cakupan meliputi batas tengah malam WITA, visibilitas pesanan selesai dan belum dibayar, alur Detail hingga serah terima, konfirmasi Tunai/QRIS dan retry paralel, RBAC/CSRF dan antrean Pemilik, serta rollback pembayaran. Lint lima PHP, satu JavaScript, dan `git diff --check` lulus. Database utama tidak diubah dan lingkungan uji dibersihkan setelah pengujian.
+
+## Fase 7I-D — Beranda Pelanggan memakai MySQL
+
+[Beranda Pelanggan](../pelanggan/dashboard_pelanggan.php) memakai query katalog yang sama untuk menampilkan maksimal empat produk aktif yang dapat dipesan, menurut nama lalu ID. Foto memakai endpoint produk yang sudah ada. Jika belum ada foto atau berkasnya hilang, kartu menampilkan **Foto belum tersedia**. Jika katalog kosong, Beranda menampilkan pesan kosong. Harga dan satuan berasal dari produk MySQL. Tautan **Pesan** membuka Form Pesanan yang sudah ada, dengan pilihan kue tetap dilakukan di formulir.
+
+Tautan placeholder WhatsApp dan Petunjuk Arah di Beranda dihapus karena belum ada nomor atau tujuan peta yang terverifikasi. Alamat wilayah yang tercatat di PRD tetap tampil. Grid dan navbar memakai desain yang sama, dan kartu terhubung ke animasi katalog yang sudah ada.
+
+Tujuh skenario Playwright/HTTP dan SQL lulus pada salinan aplikasi serta MariaDB terpisah. Pengujian mencakup katalog kosong, batas produk dan status, pembaruan harga, foto valid dan hilang, tautan Pesan hingga ringkasan, aksi kontak dan navbar, serta grid dan animasi di 390 px dan 1440 px. Fade kartu Beranda tetap menjaga tautan terlihat ketika halaman dimuat ulang pada posisi gulir yang sama. Lint PHP/JavaScript dan `git diff --check` lulus. Tidak ada migrasi, dan database serta berkas foto utama tidak diubah.

@@ -93,9 +93,10 @@
     const cards = [...grid.querySelectorAll(':scope > article')];
     if (!cards.length) return;
 
+    const homePreview = grid.dataset.purpose === 'product-list';
     gsap.from(cards, {
       y: prefersReducedMotion ? 0 : 20,
-      autoAlpha: 0,
+      ...(homePreview ? {opacity: 0.8, immediateRender: false} : {autoAlpha: 0}),
       duration: prefersReducedMotion ? 0.2 : 0.58,
       stagger: prefersReducedMotion ? 0.02 : 0.035,
       ease: prefersReducedMotion ? 'none' : 'power2.out',

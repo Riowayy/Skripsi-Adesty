@@ -50,7 +50,8 @@ function productImageFile(?string $name): ?string
 
 function productPhotoUrl(array $product, bool $owner = false): string
 {
-    if (productImageFile($product['image_path']) === null) {
+    $file = productImageFile($product['image_path']);
+    if ($file === null || !is_file($file) || !is_readable($file)) {
         return '';
     }
     return ($owner ? 'kelola_produk.php?foto=' : 'foto-produk.php?id=') . (int) $product['id'];
