@@ -17,10 +17,12 @@
     const inactiveClasses = ['bg-[#FCFBF7]', 'border-[#E4E5DF]', 'text-[#5D6660]', 'hover:text-[#1C201D]'];
     const maxCents = 99999999999999n;
     const stored = readState();
-    let pending = stored?.pending ?? null;
+    const legacyQrisDraft = stored?.pending?.method === 'qris' && !stored.pending.qris_proof;
+    let pending = legacyQrisDraft ? null : stored?.pending ?? null;
     let method = 'cash';
     let total = 0n;
     let saving = false;
+    const camera = createPosQrisCamera(updatePayment);
 
     function readState() {
         try {
@@ -91,7 +93,7 @@
         cashInput.setAttribute('aria-invalid', String(invalidCash || underpaid));
         find('posControls').disabled = !!pending || saving;
         save.disabled = saving || (!pending &&
-            (!cart.size || total > maxCents || (isCash ? !sufficient : !confirmed.checked)));
+            (!cart.size || total > maxCents || (isCash ? !sufficient : !confirmed.checked || !camera.photo)));
         find('saveLabel').textContent = saving ? 'Menyimpan transaksi…' : pending ? 'Periksa transaksi yang sama' : 'Simpan Transaksi';
         for (const card of cards) {
             card.querySelector('[data-add]').disabled = !!pending || (cart.get(card.dataset.id)?.quantity || 0) >= Number(card.dataset.stock);
@@ -124,7 +126,7 @@
         find('summaryTotalQty').textContent = money.format(quantity);
         find('summaryTotalPrice').textContent = rupiah(total);
         confirmed.checked = false;
-        updatePayment();
+        camera.reset();
     }
 
     function setMethod(next) {
@@ -141,7 +143,7 @@
             button.classList.add(...(active ? activeClasses : inactiveClasses));
             button.setAttribute('aria-pressed', String(active));
         }
-        updatePayment();
+        camera.reset();
     }
 
     find('searchProduct').addEventListener('input', (event) => {
@@ -188,7 +190,7 @@
     form.addEventListener('submit', async (event) => {
         event.preventDefault();
         if (save.disabled) return;
-        pending ??= {
+        const draft = pending ?? {
             key: form.dataset.key,
             date: form.dataset.date,
             method,
@@ -196,8 +198,14 @@
             quoted_total: decimal(total),
             received: method === 'cash' ? decimal(readCash()) : null,
             qris_confirmed: confirmed.checked,
+            ...(method === 'qris' ? {qris_proof: {capture: 'camera', image: camera.photo}} : {}),
         };
-        storeState({pending});
+        if (!pending && draft.method === 'qris' && !storeState({pending: draft})) {
+            notice('Draf QRIS tidak dapat disimpan di tab ini. Coba lagi atau pilih Tunai.');
+            return;
+        }
+        if (draft.method === 'cash') storeState({pending: draft});
+        pending = draft;
         saving = true;
         notice('');
         updatePayment();
@@ -214,6 +222,7 @@
             }
             const result = await response.json();
             if (response.ok && result.number) {
+                camera.reset();
                 const change = result.change === null ? '' : ' Kembalian ' + rupiah(BigInt(result.change.replace('.', ''))) + '.';
                 const message = 'Transaksi ' + result.number + ' tersimpan.' + change;
                 if (storeState({message})) {
@@ -243,5 +252,8 @@
         storeState(null);
     } else if (pending) {
         notice('Ada penyimpanan yang perlu diperiksa. Gunakan tombol di bawah untuk transaksi yang sama.');
+    } else if (legacyQrisDraft) {
+        storeState(null);
+        notice('Draf QRIS lama belum memiliki bukti foto. Periksa daftar transaksi sebelum membuat transaksi baru.');
     }
 })();

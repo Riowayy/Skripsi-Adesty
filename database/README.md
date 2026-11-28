@@ -99,3 +99,9 @@ Acuan teknis mencakup pengaturan cookie dan sesi PHP, hashing kata sandi, serta 
 
 - Jalankan sekali [migrasi 004](migrations/004_product_create_requests.sql) setelah migrasi 002 dan 003, sebelum memakai form Tambah Produk fase ini. Kolom kunci baru menerima `NULL` untuk produk lama. Indeks unik mencegah satu formulir membuat lebih dari satu produk dan tetap mendukung produk bernama sama. Izin runtime pada tabel `products` tetap sama.
 - Pada modal Edit Produk, Pemilik memilih tanggal WITA dan mengatur sisa stok produk Penjualan aktif. Pencatatan pertama menetapkan jumlah awal dan sisa. Koreksi berikutnya memperbarui sisa. Perubahan produk, perubahan stok, dan log penyesuaian disimpan dalam satu transaksi. Koreksi dari tampilan usang ditolak bila sisa telah berubah sejak stok dimuat.
+
+## Fase 7J-A
+
+- Impor sekali [migrasi 005](migrations/005_qris_payment_proofs.sql) ke database yang sudah memakai migrasi 002–004. Akun runtime memerlukan izin `SELECT, INSERT` pada `qris_payment_proofs`. Migrasi tidak mengubah transaksi lama. Transaksi QRIS lama tidak memperoleh bukti secara retroaktif.
+- Aktifkan `extension=gd` pada PHP Apache/XAMPP dan pastikan PHP menyediakan `fileinfo` serta dekoder JPG, PNG dan WebP. Batas request harus cukup untuk JSON berisi base64 foto 5 MiB, sekitar 7 MB. Aplikasi memerlukan akses baca/tulis pada `C:/xampp/berkat-ikhtiar/qris-payment-proofs` dan membuat direktori itu bila induknya dapat ditulis. Simpan cadangan direktori privat bersama database.
+- Bukti POS QRIS terikat satu-per-transaksi melalui primary key `sales_transaction_id`, dengan akun Kasir, waktu UTC, nama berkas acak, MIME dan hash. Logika retry membandingkan hash dan mengembalikan transaksi yang sama. Berkas dibersihkan ketika rollback dapat dipastikan. Jika status commit tidak diketahui, berkas dipertahankan agar transaksi yang mungkin sudah tercatat tetap memiliki fotonya.

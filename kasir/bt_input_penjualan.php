@@ -12,8 +12,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     session_write_close();
     header('Content-Type: application/json; charset=utf-8');
     try {
-        $raw = file_get_contents('php://input', false, null, 0, 16385);
-        $data = $raw !== false && strlen($raw) <= 16384 ? json_decode($raw, true, 8) : null;
+        $contentType = strtolower(trim(explode(';', $_SERVER['CONTENT_TYPE'] ?? '', 2)[0]));
+        if ($contentType !== 'application/json') {
+            throw new DomainException('Kirim transaksi POS dengan format JSON.', 415);
+        }
+        $limit = QRIS_PROOF_MAX_BASE64 + 16384;
+        if ((int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > $limit) {
+            throw new DomainException('Ukuran data transaksi atau foto melebihi batas.', 413);
+        }
+        $raw = file_get_contents('php://input', false, null, 0, $limit + 1);
+        if ($raw !== false && strlen($raw) > $limit) {
+            throw new DomainException('Ukuran data transaksi atau foto melebihi batas.', 413);
+        }
+        $data = $raw === false ? null : json_decode($raw, true, 8);
         if (!is_array($data)) {
             throw new DomainException('Data transaksi tidak valid.', 422);
         }
@@ -37,6 +48,7 @@ if (!in_array($_SERVER['REQUEST_METHOD'], ['GET', 'HEAD'], true)) {
 $date = stockDateToday();
 $products = posProducts($pdo, $date);
 $sales = posSalesToday($pdo, $date);
+$qrisProofs = posQrisProofNumbers($pdo, $sales, (int) $cashier['id']);
 ?>
 <!DOCTYPE html><html lang="id"><head>
 <meta charset="utf-8">
@@ -219,6 +231,17 @@ $sales = posSalesToday($pdo, $date);
 <span class="block pb-2 text-[11px] font-semibold">Tekan untuk perbesar</span>
 </button>
 <p class="text-[11px] text-[#5D6660] leading-snug">Gunakan QRIS resmi yang tersedia di toko dan periksa nominal yang diterima.</p>
+<section class="w-full border-t border-[#E4E5DF] pt-3 text-left" aria-labelledby="qrisCameraTitle">
+<h3 id="qrisCameraTitle" class="text-xs font-bold text-[#1C201D]">Foto Bukti Pembayaran</h3>
+<p id="qrisCameraStatus" class="mt-1 text-xs text-[#5D6660]" role="status">Ambil foto bukti dari kamera untuk menyimpan transaksi QRIS.</p>
+<video id="qrisCameraVideo" class="mt-2 w-full max-h-56 rounded-lg bg-[#1C201D] object-contain" autoplay muted playsinline aria-label="Pratinjau kamera" hidden></video>
+<img id="qrisCameraPhoto" class="mt-2 w-full max-h-56 rounded-lg bg-white object-contain" alt="Pratinjau foto bukti QRIS" hidden>
+<div class="mt-2 flex flex-wrap gap-2">
+<button id="qrisCameraStart" class="rounded-lg border border-[#184C3A] px-3 py-2 text-xs font-semibold text-[#184C3A] disabled:opacity-50" type="button">Aktifkan Kamera</button>
+<button id="qrisCameraCapture" class="rounded-lg bg-[#184C3A] px-3 py-2 text-xs font-semibold text-white disabled:opacity-50" type="button" hidden disabled>Ambil Foto</button>
+<button id="qrisCameraRetake" class="rounded-lg border border-[#184C3A] px-3 py-2 text-xs font-semibold text-[#184C3A]" type="button" hidden>Foto Ulang</button>
+</div>
+</section>
 <label class="flex items-center gap-2 text-left text-xs font-semibold text-[#1C201D]">
 <input class="rounded border-[#E4E5DF] text-[#184C3A] focus:ring-[#184C3A]" id="qrisConfirmed" type="checkbox">
 Saya sudah memeriksa dan menerima pembayaran QRIS.
@@ -288,7 +311,11 @@ $time = (new DateTimeImmutable($sale['sold_at'], new DateTimeZone('UTC')))
     ->setTimezone(new DateTimeZone('Asia/Makassar'));
 ?>
 <tr class="hover:bg-[#FCFBF7] transition-colors">
-<td class="py-2.5 px-3 font-semibold text-[#184C3A]">#<?= escapeHtml($sale['transaction_no']) ?></td>
+<td class="py-2.5 px-3 font-semibold text-[#184C3A]">#<?= escapeHtml($sale['transaction_no']) ?>
+<?php if (isset($qrisProofs[$sale['transaction_no']])): ?>
+<a class="block mt-1 text-[11px] underline" href="bukti-qris.php?nomor=<?= rawurlencode($sale['transaction_no']) ?>" target="_blank" rel="noopener noreferrer">Lihat bukti QRIS</a>
+<?php endif; ?>
+</td>
 <td class="py-2.5 px-3 text-[#5D6660]"><?= $time->format('H.i') ?> WITA</td>
 <td class="py-2.5 px-3"><?= (int) $sale['quantity'] ?></td>
 <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded bg-[#F1EFE9] text-[#1C201D] font-medium"><?= $sale['payment_method'] === 'cash' ? 'Tunai' : 'QRIS' ?></span></td>
@@ -306,6 +333,7 @@ $time = (new DateTimeImmutable($sale['sold_at'], new DateTimeZone('UTC')))
 </main>
 <!-- LOGIC SCRIPT -->
 <script src="../assets/js/components/money-input.js?v=<?= filemtime(__DIR__ . '/../assets/js/components/money-input.js') ?>"></script>
+<script src="../assets/js/components/pos-qris-camera.js?v=<?= filemtime(__DIR__ . '/../assets/js/components/pos-qris-camera.js') ?>"></script>
 <script src="../assets/js/pages/kasir-penjualan.js?v=<?= filemtime(__DIR__ . '/../assets/js/pages/kasir-penjualan.js') ?>"></script>
 
 <?php

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/catalog.php';
+require_once __DIR__ . '/pos-qris-proof.php';
 
 function posProducts(PDO $pdo, string $date): array
 {
@@ -18,7 +19,7 @@ function posSalesToday(PDO $pdo, string $date): array
 {
     $start = new DateTimeImmutable($date, new DateTimeZone('Asia/Makassar'));
     $utc = new DateTimeZone('UTC');
-    $query = $pdo->prepare("SELECT t.transaction_no, t.payment_method, t.total, t.sold_at,
+    $query = $pdo->prepare("SELECT t.transaction_no, t.cashier_id, t.payment_method, t.total, t.sold_at,
             (SELECT SUM(i.quantity) FROM sales_transaction_items i WHERE i.sales_transaction_id = t.id) AS quantity
         FROM sales_transactions t
         WHERE t.sold_at >= ? AND t.sold_at < ? AND t.status = 'completed' AND t.order_id IS NULL
@@ -53,6 +54,9 @@ function posDraft(array $data): array
     if ($method === 'qris' && ($data['qris_confirmed'] ?? null) !== true) {
         throw new DomainException('Konfirmasi penerimaan QRIS setelah memeriksa pembayaran di toko.', 422);
     }
+    if ($method === 'cash' && isset($data['qris_proof'])) {
+        throw new DomainException('Bukti kamera hanya digunakan untuk transaksi QRIS.', 422);
+    }
     $items = [];
     foreach ($lines as $line) {
         $id = $line['id'] ?? null;
@@ -72,6 +76,7 @@ function posDraft(array $data): array
         'items' => $items,
         'quoted_total' => posCents($data['quoted_total'] ?? null),
         'received' => $method === 'cash' ? posCents($data['received'] ?? null) : null,
+        'proof' => $method === 'qris' ? posQrisProof($data['qris_proof'] ?? null) : null,
     ];
 }
 
@@ -97,6 +102,13 @@ function posExistingSale(PDO $pdo, array $draft, int $cashier): ?array
     ksort($items);
     if ($items !== $draft['items']) {
         throw new DomainException('Kunci transaksi sudah digunakan untuk keranjang lain.', 409);
+    }
+    if ($draft['proof'] !== null) {
+        $proof = $pdo->prepare('SELECT content_sha256 FROM qris_payment_proofs WHERE sales_transaction_id = ?');
+        $proof->execute([$sale['id']]);
+        if ($proof->fetchColumn() !== $draft['proof']['hash']) {
+            throw new DomainException('Transaksi sudah tercatat dan bukti QRIS tidak cocok. Periksa daftar transaksi.', 409);
+        }
     }
     return [
         'number' => $sale['transaction_no'],
@@ -142,6 +154,8 @@ function posSaveSale(PDO $pdo, array $draft, int $cashier): array
     if ($existing !== null) {
         return $existing;
     }
+    $proofPath = null;
+    $committing = false;
     $pdo->beginTransaction();
     try {
         if ($draft['date'] !== stockDateToday()) {
@@ -182,11 +196,22 @@ function posSaveSale(PDO $pdo, array $draft, int $cashier): array
                 throw new DomainException('Stok berubah. Muat ulang halaman sebelum mencoba lagi.', 409);
             }
         }
+        if ($draft['proof'] !== null) {
+            $proof = $draft['proof'];
+            $proofPath = writeQrisProofFile($proof);
+            $pdo->prepare('INSERT INTO qris_payment_proofs
+                (sales_transaction_id, cashier_id, file_name, mime_type, content_sha256, created_at)
+                VALUES (?, ?, ?, ?, ?, UTC_TIMESTAMP())')
+                ->execute([$saleId, $cashier, basename($proofPath), $proof['mime'], $proof['hash']]);
+        }
+        $committing = true;
         $pdo->commit();
         return ['number' => $number, 'total' => decimalMoney($total), 'change' => $change];
     } catch (Throwable $error) {
-        if ($pdo->inTransaction()) {
-            $pdo->rollBack();
+        $rolledBack = $pdo->inTransaction() && $pdo->rollBack();
+        // If the commit outcome is unknown, keep the file in case the row was committed.
+        if ($proofPath !== null && (!$committing || $rolledBack)) {
+            removeQrisProofFile($proofPath);
         }
         // Another request may have committed this key while this request waited for locks.
         if ($error instanceof DomainException
