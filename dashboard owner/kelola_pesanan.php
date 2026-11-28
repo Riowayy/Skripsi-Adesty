@@ -118,7 +118,7 @@ require __DIR__ . '/partials/sidebar.php';
 <span class="px-2 py-0.5 rounded-full text-xs bg-[#E8F5EE] text-[#2B6E4F] font-bold border border-[#C6E6D5]"><?= $counts['ready'] ?? 0 ?></span>
 </button>
 <a href="riwayat.php" class="rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2 bg-white text-[#4B5563] border border-[#E4E5DF] hover:bg-gray-50 px-5 py-2.5">
-<span class="w-2 h-2 rounded-full bg-gray-400"></span>Diambil
+<span class="w-2 h-2 rounded-full bg-gray-400"></span>Diserahkan
 </a>
 </section>
 <!-- TOOLBAR PENCARIAN & FILTER (Clean, Modern, Single Chevron) -->
@@ -165,7 +165,7 @@ require __DIR__ . '/partials/sidebar.php';
 <th class="py-3.5 px-6">Nomor Pesanan</th>
 <th class="py-3.5 px-4">Nama Pemesan</th>
 <th class="py-3.5 px-4">Produk Singkat</th>
-<th class="py-3.5 px-4">Jadwal Pengambilan</th>
+<th class="py-3.5 px-4">Jadwal Penerimaan</th>
 <th class="py-3.5 px-4">Status</th>
 <th class="py-3.5 px-6 text-right">Aksi</th>
 </tr>
@@ -184,7 +184,7 @@ require __DIR__ . '/partials/sidebar.php';
 </td>
 <td class="py-4 px-4 font-semibold"><?= orderLocalTime($order['scheduled_at'])->format('d/m/Y H.i') ?> WITA</td>
 <td class="py-4 px-4"><span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#FEF7EE] text-[#8e531e] border border-[#F5E2C8]">
-<span class="w-1.5 h-1.5 rounded-full bg-[#C47A35]"></span><?= escapeHtml(orderStatusLabel($order['status'], 'scheduled')) ?></span>
+<span class="w-1.5 h-1.5 rounded-full bg-[#C47A35]"></span><?= escapeHtml(orderStatusLabel($order['status'], 'scheduled', $order['fulfillment_method'])) ?></span>
 <span class="block mt-1 text-xs text-[#6B7280]">Pembayaran: <?= escapeHtml(orderPaymentStatusLabel($order['payment_sale'])) ?></span></td>
 <td class="py-4 px-6 text-right"><button class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E4E5DF] bg-white text-[#184C3A] hover:bg-[#184C3A] hover:text-white text-xs font-semibold"
     data-order-detail="<?= escapeHtml($order['order_no']) ?>" type="button">Detail <span aria-hidden="true" class="material-symbols-outlined text-[15px]">visibility</span></button></td>
@@ -289,7 +289,7 @@ require __DIR__ . '/partials/sidebar.php';
 <div class="bg-[#FCFBF7] p-4 rounded-xl border border-[#E4E5DF] space-y-2.5">
 <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#184C3A] border-b border-[#E4E5DF] pb-2">
 <span class="material-symbols-outlined text-[18px]">calendar_month</span>
-<span>Jadwal Pengambilan</span>
+<span>Jadwal Penerimaan</span>
 </div>
 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
 <div>
@@ -297,7 +297,7 @@ require __DIR__ . '/partials/sidebar.php';
 <span class="font-bold text-xs sm:text-sm text-[#25302B]" id="modalDate" data-order-field="date"></span>
 </div>
 <div>
-<span class="text-xs text-[#6B7280] block">Waktu Pengambilan</span>
+<span class="text-xs text-[#6B7280] block">Waktu Penerimaan</span>
 <span class="font-bold text-xs sm:text-sm text-[#184C3A]" id="modalTime" data-order-field="time"></span>
 </div>
 <div>

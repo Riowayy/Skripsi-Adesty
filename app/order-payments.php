@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-function orderPaymentTimingLabel(?string $timing): string
+function orderPaymentTimingLabel(?string $timing, string $fulfillment = 'pickup'): string
 {
     return match ($timing) {
         'submission' => 'Saat Pengajuan',
-        'pickup' => 'Saat Pengambilan',
+        'pickup' => $fulfillment === 'delivery' ? 'Saat Diterima' : 'Saat Pengambilan',
         default => 'Belum tercatat',
     };
 }
 
 function canConfirmOrderPayment(array $order): bool
 {
-    return $order['fulfillment_method'] === 'pickup'
+    return in_array($order['fulfillment_method'], ORDER_FULFILLMENT_METHODS, true)
         && in_array($order['status'], ['submitted', 'processing', 'ready', 'handed_over'], true);
 }
 

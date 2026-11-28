@@ -69,20 +69,20 @@ $inProgress = ($counts['submitted'] ?? 0) + ($counts['processing'] ?? 0);
 <!-- Siap Diambil -->
 <div class="bg-surface-container-lowest p-space-lg rounded-2xl shadow-sm flex flex-col justify-between gap-space-md">
 <div class="flex items-center justify-between">
-<span class="font-label-lg text-label-lg text-on-surface-variant">Siap Diambil</span>
+<span class="font-label-lg text-label-lg text-on-surface-variant">Siap Diserahkan</span>
 <div class="w-10 h-10 rounded-xl bg-primary-fixed/50 flex items-center justify-center text-primary-container">
 <span class="material-symbols-outlined text-[22px]">inventory_2</span>
 </div>
 </div>
 <div>
 <div class="font-metric-num text-metric-num text-primary-container leading-none"><?= $counts['ready'] ?? 0 ?> <span class="font-title-md text-title-md font-normal text-on-surface-variant">pesanan</span></div>
-<p class="font-body-sm text-body-sm text-on-surface-variant mt-space-xs">Menunggu kedatangan pelanggan</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-space-xs">Menunggu serah terima</p>
 </div>
 </div>
 <!-- Selesai Diambil -->
 <div class="bg-surface-container-lowest p-space-lg rounded-2xl shadow-sm flex flex-col justify-between gap-space-md">
 <div class="flex items-center justify-between">
-<span class="font-label-lg text-label-lg text-on-surface-variant">Selesai Diambil</span>
+<span class="font-label-lg text-label-lg text-on-surface-variant">Selesai Diserahkan</span>
 <div class="w-10 h-10 rounded-xl bg-surface-container-high flex items-center justify-center text-on-surface-variant">
 <span class="material-symbols-outlined text-[22px]">check_circle</span>
 </div>
@@ -124,7 +124,7 @@ $inProgress = ($counts['submitted'] ?? 0) + ($counts['processing'] ?? 0);
 <th class="py-space-md px-space-lg font-semibold tracking-wide">No. Pesanan</th>
 <th class="py-space-md px-space-md font-semibold tracking-wide">Nama Pemesan</th>
 <th class="py-space-md px-space-md font-semibold tracking-wide">Produk &amp; Jumlah</th>
-<th class="py-space-md px-space-md font-semibold tracking-wide">Waktu Pengambilan</th>
+<th class="py-space-md px-space-md font-semibold tracking-wide">Waktu Penerimaan</th>
 <th class="py-space-md px-space-md font-semibold tracking-wide">Status</th>
 <th class="py-space-md px-space-lg text-right font-semibold tracking-wide">Aksi</th>
 </tr>
@@ -148,7 +148,7 @@ $inProgress = ($counts['submitted'] ?? 0) + ($counts['processing'] ?? 0);
 <span aria-hidden="true" class="material-symbols-outlined text-[16px] text-primary-container">schedule</span>
 <?= $scheduled->format($scheduleFormat) ?> WITA</div></td>
 <td class="py-space-lg px-space-md"><span class="inline-flex items-center gap-1.5 px-space-md py-1 rounded-full bg-secondary-fixed/50 text-on-secondary-container font-label-md text-label-md">
-<span class="w-2 h-2 rounded-full bg-secondary"></span><?= escapeHtml(orderStatusLabel($order['status'], 'intraday')) ?></span>
+<span class="w-2 h-2 rounded-full bg-secondary"></span><?= escapeHtml(orderStatusLabel($order['status'], 'intraday', $order['fulfillment_method'])) ?></span>
 <span class="block mt-1 text-xs text-on-surface-variant">Pembayaran: <?= escapeHtml(orderPaymentStatusLabel($order['payment_sale'])) ?></span></td>
 <td class="py-space-lg px-space-lg text-right"><button type="button" class="inline-flex items-center justify-center gap-space-xs px-space-md py-2 rounded-xl bg-surface-container-low text-primary-container hover:bg-primary-container hover:text-on-primary transition-all font-label-lg text-label-lg"
     data-order-detail="<?= escapeHtml($order['order_no']) ?>"><span aria-hidden="true" class="material-symbols-outlined text-[18px]">visibility</span>Lihat</button></td>
@@ -191,7 +191,7 @@ $inProgress = ($counts['submitted'] ?? 0) + ($counts['processing'] ?? 0);
 <span class="font-label-lg text-label-lg text-on-surface" id="modal-order-timestamp" data-order-field="placed"></span>
 </div>
 <div>
-<span class="font-label-sm text-label-sm text-on-surface-variant uppercase block">Jadwal Pengambilan</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase block">Jadwal Penerimaan</span>
 <span class="font-label-lg text-label-lg text-secondary font-bold" id="modal-order-pickup" data-order-field="time"></span>
 </div>
 </div>

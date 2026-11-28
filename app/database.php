@@ -35,7 +35,7 @@ function database(): PDO
     $password = $config['password'] ?? '';
     if (!is_string($host) || !preg_match('/\A[0-9a-z.:-]+\z/i', $host)
         || $port === false || !is_string($name) || !preg_match('/\A[0-9a-z_]+\z/i', $name)
-        || !is_string($username) || $username === '' || !is_string($password) || $password === '') {
+        || !is_string($username) || $username === '' || !is_string($password)) {
         throw new RuntimeException('Konfigurasi database tidak valid.');
     }
 

@@ -89,7 +89,7 @@ require __DIR__ . '/partials/navbar.php';
 <!-- END: MainHeader -->
 <!-- BEGIN: HeroSection -->
 <section class="max-w-7xl mx-auto px-4 sm:px-8 mt-4" data-purpose="hero-banner">
-<div data-customer-parallax class="hero-banner-bg rounded-3xl min-h-[220px] sm:min-h-[240px] p-6 sm:p-10 flex flex-col justify-center text-white relative shadow-sm overflow-hidden"><div class="relative z-10 max-w-xl"><div class="flex items-start gap-4"><div class="w-1.5 h-12 bg-[#4ade80] rounded-full mt-1 shrink-0"></div><div><h2 class="text-2xl sm:text-4xl lg:text-[42px] font-hero font-bold tracking-tight text-white leading-tight">Buat Pesanan Kue</h2><p class="mt-2 text-xs sm:text-sm text-green-50/90 leading-relaxed font-normal">Lengkapi data pemesan, pilih kue, tentukan jumlah dan jadwal pengambilan, lalu ajukan pesanan Anda.</p></div></div></div></div>
+<div data-customer-parallax class="hero-banner-bg rounded-3xl min-h-[220px] sm:min-h-[240px] p-6 sm:p-10 flex flex-col justify-center text-white relative shadow-sm overflow-hidden"><div class="relative z-10 max-w-xl"><div class="flex items-start gap-4"><div class="w-1.5 h-12 bg-[#4ade80] rounded-full mt-1 shrink-0"></div><div><h2 class="text-2xl sm:text-4xl lg:text-[42px] font-hero font-bold tracking-tight text-white leading-tight">Buat Pesanan Kue</h2><p class="mt-2 text-xs sm:text-sm text-green-50/90 leading-relaxed font-normal">Lengkapi data pemesan, pilih kue, tentukan jumlah dan jadwal penerimaan, lalu ajukan pesanan Anda.</p></div></div></div></div>
 </section>
 <!-- END: HeroSection -->
 <!-- BEGIN: MainContentGrid -->
@@ -180,9 +180,20 @@ require __DIR__ . '/partials/navbar.php';
 </svg>
 </button>
 </div>
+<button id="use-device-location" class="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-[#eef6f0] px-3 py-2 text-xs font-semibold text-[#184c3a] hover:bg-[#e1ece4] disabled:opacity-60" type="button" aria-describedby="geotag-status">
+<svg aria-hidden="true" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/><circle cx="12" cy="12" r="2"/></svg>
+Gunakan Lokasi Saya
+</button>
+<p id="geotag-status" class="mt-1 text-xs text-gray-600" role="status"></p>
 <div id="map-picker" class="hidden mt-2">
 <p id="map-notice" class="text-xs mb-2 text-gray-600" role="status">Klik titik pada peta, atau isi koordinat secara manual.</p>
+<div class="relative isolate">
 <div id="order-map" class="relative isolate h-64 rounded-xl overflow-hidden"></div>
+<button id="center-device-location" class="absolute bottom-8 right-3 z-10 h-11 w-11 items-center justify-center rounded-lg border border-gray-200 bg-white text-[#184c3a] shadow-md hover:bg-[#eef6f0] disabled:opacity-60" type="button" title="Pusatkan peta ke lokasi saya" aria-label="Pusatkan peta ke lokasi saya" aria-describedby="map-location-status" hidden>
+<svg aria-hidden="true" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/><circle cx="12" cy="12" r="2"/></svg>
+</button>
+</div>
+<p id="map-location-status" class="mt-1 text-xs text-gray-600" role="status"></p>
 </div>
 </div>
 </div>
@@ -245,7 +256,7 @@ require __DIR__ . '/partials/navbar.php';
 <line x1="8" x2="8" y1="2" y2="6"></line>
 <line x1="3" x2="21" y1="10" y2="10"></line>
 </svg>
-<h3 class="text-base sm:text-lg font-bold text-[#184c3a]">Jadwal &amp; Pengambilan</h3>
+<h3 class="text-base sm:text-lg font-bold text-[#184c3a]">Jadwal &amp; Penerimaan</h3>
 </div>
 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
 <!-- Tanggal Input -->
@@ -270,20 +281,20 @@ require __DIR__ . '/partials/navbar.php';
 <!-- Metode Pengambilan Radios -->
 <div>
 <span class="block text-xs font-bold text-gray-700 mb-1.5">
-                Metode Pengambilan <span class="text-red-500">*</span>
+                Metode Penerimaan <span class="text-red-500">*</span>
 </span>
 <div class="grid grid-cols-2 gap-2">
 <!-- Option: Diambil di Toko (Active default) -->
 <label class="order-choice flex items-center gap-2 p-2.5 border rounded-xl cursor-pointer text-xs font-medium text-gray-700 border-gray-200 hover:bg-gray-50 transition-all">
-<input checked="" class="text-[#184c3a] focus:ring-[#184c3a]" name="metode_pengambilan" type="radio" value="pickup">
+<input <?= ($input['metode_pengambilan'] ?? '') !== 'delivery' ? 'checked' : '' ?> class="text-[#184c3a] focus:ring-[#184c3a]" name="metode_pengambilan" type="radio" value="pickup">
 <svg class="w-4 h-4 shrink-0 text-[#184c3a]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
 <path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" stroke-linecap="round" stroke-linejoin="round"></path>
 </svg>
 <span class="truncate">Diambil di Toko</span>
 </label>
 <!-- Option: Diantar ke Alamat -->
-<label class="order-choice flex items-center gap-2 p-2.5 border rounded-xl text-xs font-medium text-gray-500 border-gray-200">
-<input class="text-[#184c3a] focus:ring-[#184c3a]" name="metode_pengambilan" type="radio" value="delivery" disabled aria-describedby="delivery-note">
+<label class="order-choice flex items-center gap-2 p-2.5 border rounded-xl cursor-pointer text-xs font-medium text-gray-700 border-gray-200 hover:bg-gray-50 transition-all">
+<input <?= ($input['metode_pengambilan'] ?? '') === 'delivery' ? 'checked' : '' ?> class="text-[#184c3a] focus:ring-[#184c3a]" name="metode_pengambilan" type="radio" value="delivery" aria-describedby="delivery-note">
 <svg class="w-4 h-4 shrink-0 text-gray-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
 <rect height="13" width="15" x="1" y="3"></rect>
 <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon>
@@ -293,7 +304,7 @@ require __DIR__ . '/partials/navbar.php';
 <span class="truncate">Diantar ke Alamat</span>
 </label>
 </div>
-<p id="delivery-note" class="mt-2 text-xs text-gray-500">Layanan antar belum tersedia.</p>
+<p id="delivery-note" class="mt-2 text-xs text-gray-600" <?= ($input['metode_pengambilan'] ?? '') === 'delivery' ? '' : 'hidden' ?>>Gunakan alamat dan titik tujuan pengantaran. Toko akan memeriksa jadwal sebelum mengonfirmasi pesanan.</p>
 </div>
 </div>
 </article>
@@ -352,7 +363,7 @@ Saat Pengajuan
 <label class="order-choice flex items-center gap-2 p-2.5 border rounded-xl cursor-pointer text-xs text-gray-700 border-gray-200">
 <input class="text-[#184c3a] focus:ring-[#184c3a]" name="waktu_pembayaran" type="radio" value="pickup"
     <?= ($input['waktu_pembayaran'] ?? 'pickup') !== 'submission' ? 'checked' : '' ?>>
-Saat Pengambilan
+<span id="payment-receipt-label">Saat Pengambilan</span>
 </label>
 </div>
 <p class="mt-2 text-xs text-gray-600">Gunakan sarana pembayaran resmi toko. Petugas akan memeriksa pembayaran Anda secara manual.</p>
@@ -468,6 +479,12 @@ Saat Pengambilan
     const pickupNote = document.getElementById('customer-qris-pickup');
 
     function updateQrisDisplay() {
+        const delivery = document.querySelector('input[name="metode_pengambilan"]:checked')?.value === 'delivery';
+        document.getElementById('delivery-note').hidden = !delivery;
+        document.getElementById('payment-receipt-label').textContent = delivery ? 'Saat Diterima' : 'Saat Pengambilan';
+        pickupNote.textContent = delivery
+            ? 'Pembayaran QRIS dilakukan saat pesanan diterima.'
+            : 'Pembayaran QRIS dilakukan di toko saat pengambilan pesanan.';
         const method = document.querySelector(
             'input[name="metode_pembayaran"]:checked'
         )?.value;
@@ -488,7 +505,7 @@ Saat Pengambilan
     }
 
     document.querySelectorAll(
-        'input[name="metode_pembayaran"], input[name="waktu_pembayaran"]'
+        'input[name="metode_pembayaran"], input[name="waktu_pembayaran"], input[name="metode_pengambilan"]'
     ).forEach(input => {
         input.addEventListener('change', updateQrisDisplay);
     });

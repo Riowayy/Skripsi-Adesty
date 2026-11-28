@@ -120,11 +120,78 @@ document.addEventListener('DOMContentLoaded', () => {
     const toggle = find('toggle-map');
     const picker = find('map-picker');
     const geotag = find('geotag_input');
+    const useLocation = find('use-device-location');
+    const centerLocation = find('center-device-location');
+    const locationButtons = [useLocation, centerLocation];
+    const locationStatus = [find('geotag-status'), find('map-location-status')];
     let map;
+    let marker;
     let loading = false;
+    let locationRevision = 0;
+
+    function showLocation(message) {
+        locationStatus.forEach(element => { element.textContent = message; });
+    }
+
+    function showMapPoint(latitude, longitude, center = false) {
+        if (!map) return;
+        const point = [latitude, longitude];
+        if (marker) marker.setLatLng(point);
+        else marker = L.circleMarker(point, {radius: 7, color: '#184c3a'}).addTo(map);
+        if (center) map.setView(point, 16);
+    }
+
+    function syncMapPoint() {
+        const parts = geotag.value.trim().match(/^(-?\d{1,3}(?:\.\d{1,7})?)\s*,\s*(-?\d{1,3}(?:\.\d{1,7})?)$/);
+        if (!parts) return;
+        const latitude = Number(parts[1]);
+        const longitude = Number(parts[2]);
+        if (Math.abs(latitude) <= 90 && Math.abs(longitude) <= 180) {
+            showMapPoint(latitude, longitude, true);
+        }
+    }
+
+    function setLocation(latitude, longitude, center = false) {
+        locationRevision++;
+        geotag.value = latitude.toFixed(7) + ', ' + longitude.toFixed(7);
+        showMapPoint(latitude, longitude, center);
+    }
+
+    geotag.addEventListener('input', () => {
+        locationRevision++;
+        showLocation('');
+    });
+    geotag.addEventListener('change', syncMapPoint);
+
+    function useDeviceLocation() {
+        if (!window.isSecureContext || !navigator.geolocation) {
+            showLocation('Lokasi perangkat memerlukan HTTPS dan browser yang mendukung. Pilih titik di peta atau isi koordinat.');
+            return;
+        }
+        const revision = ++locationRevision;
+        locationButtons.forEach(button => { button.disabled = true; });
+        showLocation('Mencari lokasi perangkat…');
+        function finish() {
+            locationButtons.forEach(button => { button.disabled = false; });
+            return revision === locationRevision;
+        }
+        navigator.geolocation.getCurrentPosition(({coords}) => {
+            if (!finish()) return;
+            setLocation(coords.latitude, coords.longitude, true);
+            showLocation('Lokasi perangkat sudah diisi. Periksa apakah titiknya sesuai dengan alamat.');
+        }, ({code}) => {
+            if (!finish()) return;
+            showLocation(code === 1
+                ? 'Izin lokasi ditolak. Izinkan di pengaturan browser atau pilih titik di peta.'
+                : 'Lokasi belum ditemukan. Coba lagi atau pilih titik di peta.');
+        }, {enableHighAccuracy: true, timeout: 12000});
+    }
+    locationButtons.forEach(button => button.addEventListener('click', useDeviceLocation));
+
     toggle.addEventListener('click', () => {
         const visible = picker.classList.toggle('hidden') === false;
         toggle.setAttribute('aria-expanded', String(visible));
+        toggle.setAttribute('aria-label', visible ? 'Tutup peta' : 'Buka peta');
         if (!visible) return;
         if (map) {
             map.invalidateSize();
@@ -142,6 +209,9 @@ document.addEventListener('DOMContentLoaded', () => {
         script.integrity = 'sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=';
         script.crossOrigin = 'anonymous';
         script.addEventListener('error', () => {
+            loading = false;
+            css.remove();
+            script.remove();
             find('map-notice').textContent = 'Peta belum dapat dimuat. Isi koordinat secara manual.';
         });
         script.addEventListener('load', () => {
@@ -152,12 +222,13 @@ document.addEventListener('DOMContentLoaded', () => {
             }).on('tileerror', () => {
                 find('map-notice').textContent = 'Sebagian peta belum dapat dimuat. Koordinat juga dapat diisi secara manual.';
             }).addTo(map);
-            let marker;
             map.on('click', ({latlng}) => {
-                if (marker) marker.setLatLng(latlng);
-                else marker = L.circleMarker(latlng, {radius: 7, color: '#184c3a'}).addTo(map);
-                geotag.value = latlng.lat.toFixed(7) + ', ' + latlng.wrap().lng.toFixed(7);
+                setLocation(latlng.lat, latlng.wrap().lng);
+                showLocation('');
             });
+            centerLocation.hidden = false;
+            centerLocation.classList.add('flex');
+            syncMapPoint();
         });
         document.head.append(css, script);
     });

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/catalog.php';
+require_once __DIR__ . '/orders.php';
 require_once __DIR__ . '/order-payments.php';
 
 const ORDER_TRANSITIONS = [
@@ -11,13 +11,13 @@ const ORDER_TRANSITIONS = [
     'ready' => ['handed_over', 'Konfirmasi Penyerahan'],
 ];
 
-function orderStatusLabel(string $status, string $kind): string
+function orderStatusLabel(string $status, string $kind, string $fulfillment = 'pickup'): string
 {
     return match ($status) {
         'submitted' => 'Menunggu Pemeriksaan',
         'processing' => 'Diproses',
-        'ready' => $kind === 'intraday' ? 'Siap Diambil' : 'Selesai',
-        'handed_over' => $kind === 'intraday' ? 'Selesai Diambil' : 'Diambil',
+        'ready' => $fulfillment === 'delivery' ? 'Siap Diantar' : ($kind === 'intraday' ? 'Siap Diambil' : 'Selesai'),
+        'handed_over' => $fulfillment === 'delivery' ? 'Sudah Diantar' : ($kind === 'intraday' ? 'Selesai Diambil' : 'Diambil'),
     };
 }
 
@@ -30,7 +30,7 @@ function orderQueueScope(string $kind, bool $visibleOnly = false): array
 {
     $where = 'o.order_kind = ?';
     $args = [$kind];
-    $handedOver = "o.fulfillment_method = 'pickup' AND p.id IS NULL";
+    $handedOver = "o.fulfillment_method IN ('pickup', 'delivery') AND p.id IS NULL";
     if ($kind === 'intraday') {
         $start = new DateTimeImmutable('today', new DateTimeZone('Asia/Makassar'));
         $utc = new DateTimeZone('UTC');
@@ -51,10 +51,10 @@ function orderQueueScope(string $kind, bool $visibleOnly = false): array
 function orderQueue(string $kind, ?string $number = null, bool $history = false): array
 {
     $query = 'SELECT o.id, o.order_no, o.customer_name, o.order_placed_at, o.scheduled_at, o.status, i.product_name_snapshot,
-            i.unit_snapshot, i.quantity, i.unit_price, i.subtotal, p.transaction_no AS payment_sale';
+            o.fulfillment_method, i.unit_snapshot, i.quantity, i.unit_price, i.subtotal, p.transaction_no AS payment_sale';
     if ($number !== null) {
         $query .= ', o.customer_email, o.address, o.latitude, o.longitude, o.notes,
-            o.payment_method, o.payment_timing, o.fulfillment_method, o.estimated_total, p.sold_at AS paid_at';
+            o.payment_method, o.payment_timing, o.estimated_total, p.sold_at AS paid_at';
     }
     $from = " FROM orders o JOIN order_items i ON i.order_id = o.id
         LEFT JOIN sales_transactions p ON p.order_id = o.id AND p.status = 'completed'";
@@ -109,8 +109,8 @@ function changeOrderStatus(string $kind, int $actor, array $input): void
     $pdo->beginTransaction();
     try {
         $order = lockQueuedOrder($pdo, $kind, $number);
-        if ($order['fulfillment_method'] !== 'pickup') {
-            throw new DomainException('Aksi ini hanya berlaku untuk pengambilan di toko.', 422);
+        if (!in_array($order['fulfillment_method'], ORDER_FULFILLMENT_METHODS, true)) {
+            throw new DomainException('Metode penerimaan pesanan tidak didukung.', 422);
         }
         if ($order['status'] !== $from) {
             throw new DomainException('Status sudah berubah. Tutup detail dan buka kembali daftar.', 409);
@@ -120,7 +120,7 @@ function changeOrderStatus(string $kind, int $actor, array $input): void
         $log = $pdo->prepare('INSERT INTO order_status_logs
             (order_id, actor_user_id, from_status, to_status, reason) VALUES (?, ?, ?, ?, ?)');
         $log->execute([$order['id'], $actor, $from, $to,
-            $to === 'handed_over' ? 'Penyerahan di toko dikonfirmasi.' : null]);
+            $to === 'handed_over' ? 'Penyerahan kepada pelanggan dikonfirmasi.' : null]);
         $pdo->commit();
     } catch (Throwable $error) {
         if ($pdo->inTransaction()) {
@@ -185,13 +185,18 @@ function loadOrderQueue(string $kind, ?int $actor = null, bool $history = false)
     }
     $placed = orderLocalTime($order['order_placed_at']);
     $scheduled = orderLocalTime($order['scheduled_at']);
+    $fulfillment = $order['fulfillment_method'];
+    $next = $actor !== null && in_array($fulfillment, ORDER_FULFILLMENT_METHODS, true)
+        ? (ORDER_TRANSITIONS[$order['status']] ?? null) : null;
+    if ($fulfillment === 'delivery' && $order['status'] === 'processing' && $next !== null) {
+        $next[1] = 'Tandai Siap Diantar';
+    }
     header('Content-Type: application/json; charset=utf-8');
     echo json_encode([
         'number' => $order['order_no'],
-        'status' => orderStatusLabel($order['status'], $kind),
+        'status' => orderStatusLabel($order['status'], $kind, $fulfillment),
         'state' => $order['status'],
-        'next' => $actor !== null && $order['fulfillment_method'] === 'pickup'
-            ? (ORDER_TRANSITIONS[$order['status']] ?? null) : null,
+        'next' => $next,
         'placed' => $placed->format('d/m/Y H.i') . ' WITA',
         'date' => $scheduled->format('d/m/Y'),
         'time' => $scheduled->format('H.i') . ' WITA',
@@ -203,12 +208,16 @@ function loadOrderQueue(string $kind, ?int $actor = null, bool $history = false)
         'total' => rupiah($order['estimated_total']),
         'notes' => $order['notes'] ?? 'Tidak ada catatan.',
         'payment' => $order['payment_method'] === 'cash' ? 'Tunai' : 'QRIS',
-        'payment_timing' => orderPaymentTimingLabel($order['payment_timing']),
+        'payment_timing' => orderPaymentTimingLabel($order['payment_timing'], $fulfillment),
         'payment_status' => orderPaymentStatusLabel($order['payment_sale']),
         'payment_receipt' => $order['payment_sale'] === null ? '' : $order['payment_sale'] . ' · '
             . orderLocalTime($order['paid_at'])->format('d/m/Y H.i') . ' WITA',
         'can_confirm_payment' => $actor !== null && $order['payment_sale'] === null && canConfirmOrderPayment($order),
-        'fulfillment' => $order['fulfillment_method'] === 'pickup' ? 'Diambil di Toko' : $order['fulfillment_method'],
+        'fulfillment' => match ($fulfillment) {
+            'pickup' => 'Diambil di Toko',
+            'delivery' => 'Diantar ke Alamat',
+            default => $fulfillment,
+        },
         'schedule_note' => $scheduled->format('H:i') < '07:00' || $scheduled->format('H:i') > '13:00'
             ? 'Di luar jam operasional biasa. Jadwal perlu diperiksa.'
             : '',

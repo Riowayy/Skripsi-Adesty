@@ -79,7 +79,7 @@ foreach ($orders as $index => $order) {
         . excelTextCell($rowNumber, 2, $order['customer_name'], 3)
         . excelTextCell($rowNumber, 3, $items, 3)
         . excelTextCell($rowNumber, 4, $handedAt)
-        . excelTextCell($rowNumber, 5, 'Diambil')
+        . excelTextCell($rowNumber, 5, orderStatusLabel($order['status'], 'scheduled', $order['fulfillment_method']))
         . excelTextCell($rowNumber, 6, orderPaymentStatusLabel($order['payment_sale']))
         . excelAmountCell($rowNumber, 7, decimalMoney(moneyCents($order['estimated_total'])))
         . '</row>';

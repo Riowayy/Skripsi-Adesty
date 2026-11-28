@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/catalog.php';
 
+const ORDER_FULFILLMENT_METHODS = ['pickup', 'delivery'];
+
 const ORDER_MAX_QUANTITY = 10000;
 const ORDER_MAX_ITEMS = 100;
 
@@ -52,8 +54,9 @@ function orderDraft(array $input, string $sessionToken): array
     if (!is_string($key) || !preg_match('/\A[0-9a-f]{64}\z/', $key)) {
         throw new DomainException('Form pesanan sudah tidak valid. Muat ulang halaman.', 422);
     }
-    if (($input['metode_pengambilan'] ?? null) !== 'pickup') {
-        throw new DomainException('Pilih Diambil di Toko. Layanan antar belum tersedia.', 422);
+    $fulfillment = $input['metode_pengambilan'] ?? null;
+    if (!in_array($fulfillment, ORDER_FULFILLMENT_METHODS, true)) {
+        throw new DomainException('Pilih metode penerimaan pesanan yang valid.', 422);
     }
     $payment = $input['metode_pembayaran'] ?? null;
     if (!in_array($payment, ['cash', 'qris'], true)) {
@@ -82,7 +85,7 @@ function orderDraft(array $input, string $sessionToken): array
         'latitude' => $latitude,
         'longitude' => $longitude,
         'scheduled_at' => $scheduled->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s'),
-        'fulfillment_method' => 'pickup',
+        'fulfillment_method' => $fulfillment,
         'payment_method' => $payment,
         'payment_timing' => $timing,
         'notes' => $notes === '' ? null : $notes,

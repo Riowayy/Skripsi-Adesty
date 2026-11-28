@@ -51,7 +51,7 @@ require __DIR__ . '/partials/sidebar.php';
 <!-- Card 1 -->
 <div class="p-space-lg rounded-xl bg-surface-container-lowest shadow-sm flex items-start justify-between">
 <div class="flex flex-col">
-<span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">Total Pesanan Diambil</span>
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">Total Pesanan Diserahkan</span>
 <div class="flex items-baseline gap-space-xs mt-space-xs">
 <span class="font-metric-num text-metric-num text-on-surface" id="history-total-count"><?= count($orders) ?></span>
 <span class="font-title-md text-title-md text-on-surface-variant">Pesanan</span>
@@ -68,7 +68,7 @@ require __DIR__ . '/partials/sidebar.php';
 <!-- Card 2 -->
 <div class="p-space-lg rounded-xl bg-surface-container-lowest shadow-sm flex items-start justify-between">
 <div class="flex flex-col">
-<span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">Estimasi Pesanan Diambil</span>
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">Estimasi Pesanan Diserahkan</span>
 <div class="flex items-baseline gap-space-xs mt-space-xs">
 <span class="font-metric-num text-metric-num text-on-surface" id="history-total-estimate"><?= rupiah(decimalMoney($total)) ?></span>
 </div>
@@ -145,7 +145,7 @@ require __DIR__ . '/partials/sidebar.php';
 <td class="py-4 px-space-md"><?= $handedAt->format('d/m/Y H.i') ?> WITA</td>
 <td class="py-4 px-space-md text-center">
 <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary-fixed text-on-primary-fixed font-label-sm text-label-sm font-bold">
-<span class="w-1.5 h-1.5 rounded-full bg-primary-container"></span>Diambil</span>
+<span class="w-1.5 h-1.5 rounded-full bg-primary-container"></span><?= escapeHtml(orderStatusLabel($order['status'], 'scheduled', $order['fulfillment_method'])) ?></span>
 <span class="block mt-1 text-xs text-on-surface-variant">Pembayaran: <?= escapeHtml(orderPaymentStatusLabel($order['payment_sale'])) ?></span>
 </td>
 <td class="py-4 px-space-md text-right"><button class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-container text-primary-container hover:bg-primary-container hover:text-on-primary font-label-sm text-label-sm font-semibold"
@@ -180,7 +180,7 @@ require __DIR__ . '/partials/sidebar.php';
 <div class="flex items-center gap-space-sm shrink-0">
 <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary-container text-on-primary font-label-sm text-label-sm font-semibold">
 <span class="w-1.5 h-1.5 rounded-full bg-primary-fixed"></span>
-            Diambil (Selesai)
+            <span data-order-field="status"></span>
           </span>
 <button class="w-8 h-8 rounded-full bg-surface-container text-on-surface-variant hover:text-on-surface flex items-center justify-center transition-colors" data-close-order-detail type="button" aria-label="Tutup detail">
 <span aria-hidden="true" class="material-symbols-outlined text-[18px]">close</span>
@@ -220,7 +220,7 @@ require __DIR__ . '/partials/sidebar.php';
 <div class="p-space-md rounded-xl bg-surface-container-low flex flex-col gap-space-xs">
 <span class="font-label-sm text-label-sm uppercase tracking-wider text-primary font-bold flex items-center gap-1">
 <span class="material-symbols-outlined text-[16px]">event_available</span>
-              Jadwal &amp; Pengambilan
+              Jadwal &amp; Penerimaan
             </span>
 <div class="mt-1 space-y-2">
 <div>
@@ -228,7 +228,7 @@ require __DIR__ . '/partials/sidebar.php';
 <span class="font-title-md text-title-md text-on-surface font-semibold" id="modalPickupTime" data-order-field="handed_at"></span>
 </div>
 <div>
-<span class="font-body-sm text-body-sm text-on-surface-variant block">Metode Pengambilan</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant block">Metode Penerimaan</span>
 <span class="font-body-md text-body-md text-on-surface font-medium flex items-center gap-1">
 <span class="material-symbols-outlined text-[16px] text-primary-container">store</span>
                   <span data-order-field="fulfillment"></span>
