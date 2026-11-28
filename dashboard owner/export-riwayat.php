@@ -23,8 +23,9 @@ $orders = array_values(array_filter(loadOrderQueue('scheduled', history: true), 
 
 function excelXml(string $value): string
 {
-    $cleanValue = preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F]/', '', $value) ?? '';
-    return htmlspecialchars($cleanValue, ENT_XML1 | ENT_QUOTES, 'UTF-8');
+    // Protect literal text that Excel would otherwise decode as an OOXML escape.
+    $value = preg_replace('/_(?=x[0-9a-f]{4}_)/i', '_x005F_', $value) ?? $value;
+    return htmlspecialchars($value, ENT_XML1 | ENT_QUOTES | ENT_SUBSTITUTE | ENT_DISALLOWED, 'UTF-8');
 }
 
 function excelColumn(int $number): string
@@ -32,7 +33,7 @@ function excelColumn(int $number): string
     return chr(64 + $number);
 }
 
-function excelTextCell(int $row, int $column, string $value, int $style = 0): string
+function excelTextCell(int $row, int $column, string $value, int $style = 2): string
 {
     $reference = excelColumn($column) . $row;
     return '<c r="' . $reference . '" s="' . $style . '" t="inlineStr"><is><t xml:space="preserve">'
@@ -42,13 +43,25 @@ function excelTextCell(int $row, int $column, string $value, int $style = 0): st
 function excelAmountCell(int $row, int $column, string $amount): string
 {
     $reference = excelColumn($column) . $row;
-    return '<c r="' . $reference . '" s="2"><v>' . excelXml($amount) . '</v></c>';
+    return '<c r="' . $reference . '" s="4" t="n"><v>' . $amount . '</v></c>';
+}
+
+function excelWrappedLines(string $value, int $width): int
+{
+    $count = 0;
+    foreach (explode("\n", $value) as $line) {
+        $count += max(1, (int) ceil(mb_strwidth($line, 'UTF-8') / $width));
+    }
+    return $count;
 }
 
 $headers = ['Nomor Pesanan', 'Nama Pemesan', 'Rincian Produk', 'Waktu Penyerahan (WITA)', 'Status', 'Status Pembayaran', 'Estimasi Total (Rp)'];
-$sheetRows = '<row r="1">';
+$sheetRows = '<row r="1" ht="27" customHeight="1">';
+$tableColumns = '';
 foreach ($headers as $index => $header) {
-    $sheetRows .= excelTextCell(1, $index + 1, $header, 1);
+    $column = $index + 1;
+    $sheetRows .= excelTextCell(1, $column, $header, 1);
+    $tableColumns .= '<tableColumn id="' . $column . '" name="' . excelXml($header) . '"/>';
 }
 $sheetRows .= '</row>';
 
@@ -59,10 +72,12 @@ foreach ($orders as $index => $order) {
         $order['items']
     ));
     $handedAt = orderLocalTime($order['handed_at'])->format('d/m/Y H.i');
-    $sheetRows .= '<row r="' . $rowNumber . '">'
+    $lines = max(excelWrappedLines($order['customer_name'], 29), excelWrappedLines($items, 53));
+    $height = min(409, 15 * $lines + 7);
+    $sheetRows .= '<row r="' . $rowNumber . '" ht="' . $height . '" customHeight="1">'
         . excelTextCell($rowNumber, 1, $order['order_no'])
-        . excelTextCell($rowNumber, 2, $order['customer_name'])
-        . excelTextCell($rowNumber, 3, $items)
+        . excelTextCell($rowNumber, 2, $order['customer_name'], 3)
+        . excelTextCell($rowNumber, 3, $items, 3)
         . excelTextCell($rowNumber, 4, $handedAt)
         . excelTextCell($rowNumber, 5, 'Diambil')
         . excelTextCell($rowNumber, 6, orderPaymentStatusLabel($order['payment_sale']))
@@ -71,14 +86,26 @@ foreach ($orders as $index => $order) {
 }
 
 $lastRow = count($orders) + 1;
+$tableRange = 'A1:G' . max(2, $lastRow);
+$columns = '';
+foreach ([34, 34, 62, 30, 15, 26, 25] as $index => $width) {
+    $column = $index + 1;
+    $columns .= '<col min="' . $column . '" max="' . $column . '" width="' . $width . '" customWidth="1"/>';
+}
 $worksheet = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
     . '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
-    . '<dimension ref="A1:G' . $lastRow . '"/><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'
-    . '<sheetFormatPr defaultRowHeight="18"/><cols>'
-    . '<col min="1" max="1" width="22" customWidth="1"/><col min="2" max="2" width="28" customWidth="1"/>'
-    . '<col min="3" max="3" width="54" customWidth="1"/><col min="4" max="4" width="24" customWidth="1"/>'
-    . '<col min="5" max="6" width="22" customWidth="1"/><col min="7" max="7" width="22" customWidth="1"/>'
-    . '</cols><sheetData>' . $sheetRows . '</sheetData><autoFilter ref="A1:G' . $lastRow . '"/></worksheet>';
+    . '<dimension ref="A1:G' . $lastRow . '"/><sheetViews><sheetView workbookViewId="0" showGridLines="0">'
+    . '<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>'
+    . '<selection pane="bottomLeft" activeCell="A2" sqref="A2"/></sheetView></sheetViews>'
+    . '<sheetFormatPr defaultRowHeight="22"/><cols>' . $columns . '</cols>'
+    . '<sheetData>' . $sheetRows . '</sheetData><tableParts count="1"><tablePart r:id="rId1"/></tableParts></worksheet>';
+
+// Excel uses a blank insert slot for an empty table, without a worksheet data row.
+$table = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+    . '<table xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" id="1" name="RiwayatPesanan" displayName="RiwayatPesanan"'
+    . ' ref="' . $tableRange . '" totalsRowShown="0"' . ($orders ? '' : ' insertRow="1"') . '>'
+    . '<autoFilter ref="' . $tableRange . '"/><tableColumns count="' . count($headers) . '">' . $tableColumns . '</tableColumns>'
+    . '<tableStyleInfo name="RiwayatHijau" showFirstColumn="0" showLastColumn="0" showRowStripes="1" showColumnStripes="0"/></table>';
 
 $parts = [
     '[Content_Types].xml' => '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
@@ -87,29 +114,61 @@ $parts = [
         . '<Default Extension="xml" ContentType="application/xml"/>'
         . '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
         . '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
+        . '<Override PartName="/xl/tables/table1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.table+xml"/>'
         . '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>',
     '_rels/.rels' => '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
         . '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
         . '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>',
     'xl/workbook.xml' => '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
         . '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+        . '<bookViews><workbookView/></bookViews>'
         . '<sheets><sheet name="Riwayat Pesanan" sheetId="1" r:id="rId1"/></sheets></workbook>',
     'xl/_rels/workbook.xml.rels' => '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
         . '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
         . '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'
         . '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>',
-    'xl/styles.xml' => '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
-        . '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
-        . '<numFmts count="1"><numFmt numFmtId="164" formatCode="&quot;Rp&quot; #,##0.00"/></numFmts>'
-        . '<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><color rgb="FFFFFFFF"/><sz val="11"/><name val="Calibri"/></font></fonts>'
-        . '<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF184C3A"/><bgColor indexed="64"/></patternFill></fill></fills>'
-        . '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>'
-        . '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
-        . '<cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
-        . '<xf numFmtId="0" fontId="1" fillId="1" borderId="0" xfId="0" applyFont="1" applyFill="1"/>'
-        . '<xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs>'
-        . '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>',
+    'xl/styles.xml' => <<<'XML'
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <numFmts count="1"><numFmt numFmtId="164" formatCode="&quot;Rp&quot; #,##0.00"/></numFmts>
+  <fonts count="2">
+    <font><sz val="11"/><name val="Calibri"/></font>
+    <font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>
+  </fonts>
+  <fills count="3">
+    <fill><patternFill patternType="none"/></fill>
+    <fill><patternFill patternType="gray125"/></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FF184C3A"/><bgColor indexed="64"/></patternFill></fill>
+  </fills>
+  <borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>
+  <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+  <cellXfs count="5">
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+    <xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center"/></xf>
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="top"/></xf>
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>
+    <xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyAlignment="1"><alignment vertical="top"/></xf>
+  </cellXfs>
+  <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
+  <dxfs count="3">
+    <dxf><font><b/><color rgb="FFFFFFFF"/></font><fill><patternFill><bgColor rgb="FF184C3A"/></patternFill></fill></dxf>
+    <dxf><fill><patternFill><bgColor rgb="FFFFFFFF"/></patternFill></fill></dxf>
+    <dxf><fill><patternFill><bgColor rgb="FFE8F5EE"/></patternFill></fill></dxf>
+  </dxfs>
+  <tableStyles count="1">
+    <tableStyle name="RiwayatHijau" pivot="0" table="1" count="3">
+      <tableStyleElement type="headerRow" dxfId="0"/>
+      <tableStyleElement type="firstRowStripe" dxfId="1"/>
+      <tableStyleElement type="secondRowStripe" dxfId="2"/>
+    </tableStyle>
+  </tableStyles>
+</styleSheet>
+XML,
     'xl/worksheets/sheet1.xml' => $worksheet,
+    'xl/worksheets/_rels/sheet1.xml.rels' => '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        . '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+        . '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/table" Target="../tables/table1.xml"/></Relationships>',
+    'xl/tables/table1.xml' => $table,
 ];
 
 $temporaryFile = tempnam(sys_get_temp_dir(), 'berkat-riwayat-');
@@ -126,7 +185,9 @@ try {
             throw new RuntimeException('Isi berkas Excel tidak dapat disiapkan.');
         }
     }
-    $archive->close();
+    if (!$archive->close()) {
+        throw new RuntimeException('Berkas Excel tidak dapat diselesaikan.');
+    }
     $contents = file_get_contents($temporaryFile);
 } finally {
     if (is_file($temporaryFile)) {

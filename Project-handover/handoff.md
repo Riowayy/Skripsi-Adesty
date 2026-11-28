@@ -142,3 +142,11 @@ Tujuh skenario Playwright/HTTP dan SQL lulus pada MariaDB terpisah. Cakupan meli
 Tautan placeholder WhatsApp dan Petunjuk Arah di Beranda dihapus karena belum ada nomor atau tujuan peta yang terverifikasi. Alamat wilayah yang tercatat di PRD tetap tampil. Grid dan navbar memakai desain yang sama, dan kartu terhubung ke animasi katalog yang sudah ada.
 
 Tujuh skenario Playwright/HTTP dan SQL lulus pada salinan aplikasi serta MariaDB terpisah. Pengujian mencakup katalog kosong, batas produk dan status, pembaruan harga, foto valid dan hilang, tautan Pesan hingga ringkasan, aksi kontak dan navbar, serta grid dan animasi di 390 px dan 1440 px. Fade kartu Beranda tetap menjaga tautan terlihat ketika halaman dimuat ulang pada posisi gulir yang sama. Lint PHP/JavaScript dan `git diff --check` lulus. Tidak ada migrasi, dan database serta berkas foto utama tidak diubah.
+
+## Perbaikan XLSX Riwayat Pesanan
+
+[Ekspor Riwayat](../dashboard%20owner/export-riwayat.php) tetap memakai ZipArchive. Excel membaca header lama sebagai teks putih di atas isian putih berarsir dari indeks pola bawaan. Generator kini menyediakan kedua pola bawaan dan memberi header isian solid `#184C3A` serta teks putih tebal. Excel Table mencakup tujuh kolom dan rentang hasil filter yang dinamis, dengan baris putih/hijau muda. Hasil kosong memiliki slot sisip tabel Excel dan nol baris data.
+
+Sheet **Riwayat Pesanan**, filter bulan/pencarian, sumber data, dan tujuh header tetap berlaku. Nomor pesanan dan teks khusus disimpan sebagai teks. Waktu serah terima memakai WITA. **Estimasi Total (Rp)** memakai tipe angka dan format Rupiah. Header dibekukan, rincian produk dibungkus, dan tinggi baris menyesuaikan panjang rincian.
+
+Tujuh skenario lulus dengan MariaDB terpisah, pemeriksaan ZIP/XML, dan pembukaan normal di Microsoft Excel 16.0. Uji mencakup akses dan filter, ekspor kosong dan berisi data, tabel dan warna, Freeze Panes dan Wrap Text, teks khusus, serta penjumlahan estimasi numerik. Lint PHP dan `git diff --check` lulus. Database utama, UI dashboard, dan logika pesanan tidak diubah.
