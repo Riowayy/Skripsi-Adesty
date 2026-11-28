@@ -31,9 +31,6 @@ $details = [
   </td>
   <td class="py-3.5 px-space-md">
     <span class="font-title-md text-title-md font-bold text-on-surface tabular-nums"><?= $product['quantity_remaining'] === null ? '—' : (int) $product['quantity_remaining'] . ' ' . escapeHtml($product['unit']) ?></span>
-    <?php if ($product['is_active'] && $product['is_daily_sale']): ?>
-      <button class="btn-stock-product block text-xs font-semibold text-primary hover:underline" type="button">Atur Stok</button>
-    <?php endif; ?>
   </td>
   <td class="py-3.5 px-space-md text-center">
     <div class="inline-flex items-center gap-1.5">

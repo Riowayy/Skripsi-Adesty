@@ -32,11 +32,70 @@ const panel = document.getElementById('modal-panel');
 const backdrop = document.getElementById('modal-backdrop');
 const form = document.getElementById('product-form');
 const initialStockField = document.getElementById('initial-stock-field');
+const editStockField = document.getElementById('edit-stock-field');
+const stockDate = form.elements.stock_date;
+const stockQuantity = form.elements.stock_quantity;
+const expectedQuantity = form.elements.expected_quantity;
+const stockStatus = document.getElementById('stock-status');
+const stockReasonField = document.getElementById('stock-reason-field');
+const stockReason = form.elements.stock_reason;
+const saveProduct = document.getElementById('btn-submit-modal');
 const preview = document.getElementById('form-preview-img');
 const photoLabel = document.getElementById('form-photo-label');
 const photoInput = document.getElementById('form-photo');
 let previewObjectUrl = '';
 let existingPhoto = '';
+let stockRequest;
+let stockReady = false;
+
+function updateStockReason() {
+  const changed = stockReady && stockQuantity.value !== '' && stockQuantity.value !== expectedQuantity.value;
+  stockReasonField.hidden = !changed;
+  stockReason.disabled = !changed;
+  stockReason.required = changed;
+}
+
+function updateStockControls() {
+  const enabled = form.elements.id.value !== '' && form.elements.is_daily_sale.checked && form.elements.is_active.checked;
+  editStockField.hidden = !enabled;
+  editStockField.disabled = !enabled;
+  saveProduct.disabled = enabled && !stockReady;
+}
+
+function showStock(quantity, pendingMessage = '') {
+  stockReady = pendingMessage === '';
+  stockQuantity.value = quantity ?? '';
+  expectedQuantity.value = stockQuantity.value;
+  stockQuantity.disabled = !stockReady;
+  stockQuantity.required = quantity !== null;
+  stockReason.value = '';
+  stockStatus.textContent = pendingMessage || (quantity === null ? 'Belum diatur pada tanggal ini.' : '');
+  stockStatus.hidden = stockStatus.textContent === '';
+  updateStockReason();
+  updateStockControls();
+}
+
+async function loadStock() {
+  stockRequest?.abort();
+  if (!stockDate.validity.valid) {
+    showStock(null, 'Pilih tanggal stok WITA yang valid.');
+    return;
+  }
+  const request = new AbortController();
+  stockRequest = request;
+  showStock(null, 'Memuat stok…');
+  const url = new URL(location.pathname, location.origin);
+  url.searchParams.set('stock_product', form.elements.id.value);
+  url.searchParams.set('tanggal', stockDate.value);
+  try {
+    const response = await fetch(url, {signal: request.signal});
+    if (!response.ok) throw new Error();
+    const {quantity} = await response.json();
+    if (!request.signal.aborted) showStock(quantity);
+  } catch {
+    if (!request.signal.aborted) showStock(null, 'Stok gagal dimuat. Pilih ulang tanggal atau buka kembali Edit Produk.');
+  }
+}
 
 function showPhoto(url, label) {
   preview.classList.toggle('hidden', !url);
@@ -51,6 +110,7 @@ function clearPreview() {
 }
 
 function openProduct(product) {
+  stockRequest?.abort();
   form.reset();
   clearPreview();
   const editing = Boolean(product);
@@ -66,6 +126,7 @@ function openProduct(product) {
   form.elements.is_daily_sale.checked = product?.daily ?? false;
   form.elements.is_orderable.checked = product?.orderable ?? false;
   form.elements.is_active.checked = product?.active ?? true;
+  showStock(product?.quantity ?? null);
   existingPhoto = product?.photo ?? '';
   showPhoto(existingPhoto, existingPhoto ? 'Foto produk saat ini' : 'Belum ada foto');
   document.getElementById('modal-title').textContent = editing ? 'Edit Produk' : 'Tambah Produk Baru';
@@ -79,6 +140,7 @@ function openProduct(product) {
 }
 
 function closeProduct() {
+  stockRequest?.abort();
   modal.classList.add('hidden');
   modal.classList.remove('flex');
   backdrop.classList.add('opacity-0');
@@ -104,20 +166,13 @@ document.getElementById('stock-date-filter').addEventListener('change', () => {
   document.getElementById('stock-date-form').requestSubmit();
 });
 
-const stockModal = document.getElementById('stock-modal');
-const stockForm = document.getElementById('stock-form');
-document.getElementById('stock-cancel').addEventListener('click', () => stockModal.close());
+stockDate.addEventListener('change', loadStock);
+stockQuantity.addEventListener('input', updateStockReason);
+form.elements.is_daily_sale.addEventListener('change', updateStockControls);
+form.elements.is_active.addEventListener('change', updateStockControls);
 
 for (const { row, product } of rows) {
   row.querySelector('.btn-edit-product').addEventListener('click', () => openProduct(product));
-  row.querySelector('.btn-stock-product')?.addEventListener('click', () => {
-    stockForm.reset();
-    stockForm.elements.id.value = product.id;
-    stockForm.elements.expected_quantity.value = product.quantity ?? '';
-    stockForm.elements.quantity.value = product.quantity ?? '';
-    document.getElementById('stock-product').textContent = product.name;
-    stockModal.showModal();
-  });
   row.querySelector('.confirm-deactivate')?.addEventListener('submit', event => {
     if (!window.confirm(`Nonaktifkan ${product.name}?`)) event.preventDefault();
   });

@@ -98,4 +98,4 @@ Acuan teknis mencakup pengaturan cookie dan sesi PHP, hashing kata sandi, serta 
 ## Fase 7I-B
 
 - Jalankan sekali [migrasi 004](migrations/004_product_create_requests.sql) setelah migrasi 002 dan 003, sebelum memakai form Tambah Produk fase ini. Kolom kunci baru menerima `NULL` untuk produk lama. Indeks unik mencegah satu formulir membuat lebih dari satu produk dan tetap mendukung produk bernama sama. Izin runtime pada tabel `products` tetap sama.
-- Pemilik memilih tanggal WITA dan membuka Atur Stok untuk produk Penjualan aktif. Pencatatan pertama menetapkan jumlah awal dan sisa. Koreksi berikutnya memperbarui sisa serta menyimpan nilai sebelum dan sesudah, alasan, dan aktor dalam transaksi yang sama. Koreksi dari tampilan usang ditolak bila sisa telah berubah sejak halaman dimuat.
+- Pada modal Edit Produk, Pemilik memilih tanggal WITA dan mengatur sisa stok produk Penjualan aktif. Pencatatan pertama menetapkan jumlah awal dan sisa. Koreksi berikutnya memperbarui sisa. Perubahan produk, perubahan stok, dan log penyesuaian disimpan dalam satu transaksi. Koreksi dari tampilan usang ditolak bila sisa telah berubah sejak stok dimuat.

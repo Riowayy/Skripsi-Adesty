@@ -10,6 +10,22 @@ if (!in_array($_SERVER['REQUEST_METHOD'], ['GET', 'HEAD', 'POST'], true)) {
 if (isset($_GET['foto']) && $_SERVER['REQUEST_METHOD'] !== 'POST') {
     streamProductImage($_GET['foto'], true);
 }
+if (isset($_GET['stock_product']) && $_SERVER['REQUEST_METHOD'] !== 'POST') {
+    $date = $_GET['tanggal'] ?? null;
+    if (!isStockDate($date)) {
+        rejectAuthRequest(400, 'Tanggal stok WITA tidak valid.');
+    }
+    try {
+        $productId = catalogNumber($_GET['stock_product'], 1, PHP_INT_MAX);
+    } catch (InvalidArgumentException $error) {
+        rejectAuthRequest(400, $error->getMessage());
+    }
+    session_write_close();
+    $stock = productDailyStock(database(), $productId, $date);
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode(['quantity' => $stock === null ? null : (int) $stock['quantity_remaining']], JSON_THROW_ON_ERROR);
+    exit;
+}
 $stockDate = isStockDate($_GET['tanggal'] ?? null) ? $_GET['tanggal'] : stockDateToday();
 processCatalogRequest((int) $owner['id'], $stockDate);
 $categories = catalogCategories();
@@ -262,6 +278,26 @@ require __DIR__ . '/partials/sidebar.php';
       <span class="border-l border-outline-variant px-3.5 text-sm font-medium text-on-surface-variant">pcs</span>
     </span>
   </label>
+  <fieldset id="edit-stock-field" hidden disabled>
+    <input type="hidden" name="expected_quantity">
+    <div class="grid gap-3">
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <label class="grid gap-1.5 text-sm font-semibold">
+          Tanggal stok (WITA)
+          <input class="h-11 rounded-lg bg-surface-container border-0 focus:ring-primary text-sm" name="stock_date" type="date" min="1000-01-01" max="9999-12-31" value="<?= escapeHtml($stockDate) ?>" required>
+        </label>
+        <label class="grid gap-1.5 text-sm font-semibold">
+          Jumlah Stok Tersisa
+          <input class="h-11 rounded-lg bg-surface-container border-0 focus:ring-primary text-sm" name="stock_quantity" type="number" min="0" max="<?= STOCK_MAX_QUANTITY ?>" step="1" aria-describedby="stock-status">
+        </label>
+      </div>
+      <p class="text-sm text-on-surface-variant" id="stock-status" role="status" hidden></p>
+      <label class="text-sm font-semibold" id="stock-reason-field" hidden>
+        Alasan pencatatan atau koreksi
+        <input class="mt-1.5 w-full rounded-lg bg-surface-container border-0 focus:ring-primary" name="stock_reason" maxlength="255" disabled>
+      </label>
+    </div>
+  </fieldset>
   <label class="grid gap-1 text-sm font-semibold">Deskripsi
     <textarea class="rounded-lg bg-surface-container border-0" name="description" maxlength="2000" rows="2"></textarea>
   </label>
@@ -302,7 +338,6 @@ require __DIR__ . '/partials/sidebar.php';
 </div>
 </div>
 </div>
-<?php require __DIR__ . '/partials/catalog-stock.php'; ?>
 <script src="../assets/js/components/money-input.js"></script>
 <script src="../assets/js/pages/owner-produk.js"></script></main></div>
 

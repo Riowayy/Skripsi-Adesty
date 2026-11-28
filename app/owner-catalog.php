@@ -112,6 +112,7 @@ function saveProduct(PDO $pdo, int $actor): string
             ]);
             writeDailyStock($pdo, (int) $pdo->lastInsertId(), stockDateToday(), $initialQuantity, $actor, 'Stok awal saat produk dibuat.');
         } else {
+            // Match POS: lock the product before its daily stock.
             $lock = $pdo->prepare('SELECT image_path FROM products WHERE id = ? FOR UPDATE');
             $lock->execute([$id]);
             $product = $lock->fetch();
@@ -125,6 +126,7 @@ function saveProduct(PDO $pdo, int $actor): string
                     $categoryId, $name, $description, $price, $isDailySale,
                     $isOrderable, $isActive, $photo ?? $oldPhoto, $id,
                 ]);
+            updateProductStock($pdo, $id, $actor, $isDailySale && $isActive);
         }
         $pdo->commit();
     } catch (Throwable $error) {
@@ -178,43 +180,42 @@ function writeDailyStock(PDO $pdo, int $productId, string $date, int $quantity, 
                    VALUES (?, ?, ?, ?, ?)')->execute([$stockId, $actor, $stock['quantity_remaining'] ?? null, $quantity, $reason]);
 }
 
-function saveDailyStock(PDO $pdo, int $actor, string $date): string
+function productDailyStock(PDO $pdo, int $productId, string $date, bool $lock = false): ?array
 {
-    if (($_POST['stock_date'] ?? null) !== $date) {
-        throw new InvalidArgumentException('Tanggal stok tidak sesuai. Pilih kembali tanggal di daftar produk.');
-    }
-    $productId = catalogNumber($_POST['id'] ?? null, 1, PHP_INT_MAX);
-    $quantity = catalogNumber($_POST['quantity'] ?? null, 0, STOCK_MAX_QUANTITY);
-    $reason = catalogText('reason', 255);
-    $expectedInput = $_POST['expected_quantity'] ?? null;
-    $expected = $expectedInput === '' ? null : catalogNumber($expectedInput, 0, STOCK_MAX_QUANTITY);
+    $query = $pdo->prepare('SELECT id, quantity_remaining FROM daily_product_stocks WHERE product_id = ? AND stock_date = ?'
+        . ($lock ? ' FOR UPDATE' : ''));
+    $query->execute([$productId, $date]);
+    return $query->fetch() ?: null;
+}
 
-    $pdo->beginTransaction();
-    try {
-        // Match POS: lock the product before its stock row.
-        $product = $pdo->prepare('SELECT id FROM products WHERE id = ? AND is_active = 1 AND is_daily_sale = 1 FOR UPDATE');
-        $product->execute([$productId]);
-        if ($product->fetchColumn() === false) {
-            throw new InvalidArgumentException('Stok hanya dapat diatur untuk produk Penjualan yang aktif.');
-        }
-        $query = $pdo->prepare('SELECT id, quantity_remaining FROM daily_product_stocks WHERE product_id = ? AND stock_date = ? FOR UPDATE');
-        $query->execute([$productId, $date]);
-        $stock = $query->fetch() ?: null;
-        $previous = $stock === null ? null : (int) $stock['quantity_remaining'];
-        if ($quantity !== $previous) {
-            if ($previous !== $expected) {
-                throw new InvalidArgumentException('Stok sudah berubah. Periksa jumlah terbaru sebelum menyimpan lagi.');
-            }
-            writeDailyStock($pdo, $productId, $date, $quantity, $actor, $reason, $stock);
-        }
-        $pdo->commit();
-    } catch (Throwable $error) {
-        if ($pdo->inTransaction()) {
-            $pdo->rollBack();
-        }
-        throw $error;
+function updateProductStock(PDO $pdo, int $productId, int $actor, bool $eligible): void
+{
+    $date = $_POST['stock_date'] ?? null;
+    $quantityInput = $_POST['stock_quantity'] ?? null;
+    $expectedInput = $_POST['expected_quantity'] ?? null;
+    if ($date === null && $quantityInput === null && $expectedInput === null) {
+        return;
     }
-    return 'Stok harian tersimpan.';
+    if (!isStockDate($date)) {
+        throw new InvalidArgumentException('Tanggal stok WITA tidak valid.');
+    }
+    $expected = $expectedInput === '' ? null : catalogNumber($expectedInput, 0, STOCK_MAX_QUANTITY);
+    $quantity = $quantityInput === '' && $expected === null
+        ? null
+        : catalogNumber($quantityInput, 0, STOCK_MAX_QUANTITY);
+    if ($quantity === $expected) {
+        return;
+    }
+    if (!$eligible) {
+        throw new InvalidArgumentException('Stok hanya dapat diatur untuk produk Penjualan yang aktif.');
+    }
+    $reason = catalogText('stock_reason', 255);
+    $stock = productDailyStock($pdo, $productId, $date, lock: true);
+    $previous = $stock === null ? null : (int) $stock['quantity_remaining'];
+    if ($previous !== $expected) {
+        throw new InvalidArgumentException('Stok sudah berubah. Periksa jumlah terbaru sebelum menyimpan lagi.');
+    }
+    writeDailyStock($pdo, $productId, $date, $quantity, $actor, $reason, $stock);
 }
 
 function processCatalogRequest(int $actor, string $date): void
@@ -232,7 +233,6 @@ function processCatalogRequest(int $actor, string $date): void
             'category_create', 'category_update', 'category_delete' => saveCategory($pdo, $action),
             'product_save' => saveProduct($pdo, $actor),
             'product_deactivate' => deactivateProduct($pdo),
-            'stock_save' => saveDailyStock($pdo, $actor, $date),
             default => throw new InvalidArgumentException('Aksi tidak dikenal.'),
         };
         $_SESSION['catalog_flash'] = ['success', $message];
@@ -246,6 +246,9 @@ function processCatalogRequest(int $actor, string $date): void
             default => throw $error,
         };
         $_SESSION['catalog_flash'] = ['error', $message];
+    }
+    if ($action === 'product_save' && ($_POST['id'] ?? '') !== '' && isStockDate($_POST['stock_date'] ?? null)) {
+        $date = $_POST['stock_date'];
     }
     redirectTo('kelola_produk.php?' . http_build_query(['tanggal' => $date]));
 }
