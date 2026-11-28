@@ -3,11 +3,8 @@ require __DIR__ . '/../app/bootstrap.php';
 requireRole('owner');
 require __DIR__ . '/../app/order-queue.php';
 $orders = loadOrderQueue('scheduled', history: true);
-$dates = [];
 $total = 0;
 foreach ($orders as $order) {
-    $day = orderLocalTime($order['handed_at']);
-    $dates[$day->format('Y-m-d')] = $day->format('d/m/Y');
     $total += moneyCents($order['estimated_total']);
 }
 ?>
@@ -17,7 +14,7 @@ foreach ($orders as $order) {
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
 <link rel="stylesheet" href="../assets/css/pages/owner-tables.css">
 <link rel="stylesheet" href="../assets/css/components/owner-sidebar.css">
-<script src="../assets/js/components/owner-sidebar.js" defer></script>
+<script src="../assets/js/components/owner-sidebar.js"></script>
 <script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { "colors": { "on-primary-fixed-variant": "#1c4f3d", "on-surface": "#141e18", "secondary-container": "#fca95f", "surface-variant": "#dae5dc", "on-tertiary-fixed": "#1d1c14", "primary-fixed-dim": "#9dd2ba", "on-primary-fixed": "#002116", "on-secondary-container": "#733d00", "inverse-surface": "#29332c", "on-error": "#ffffff", "secondary": "#8e4e08", "outline": "#707974", "outline-variant": "#c0c9c2", "surface-container-low": "#ebf7ed", "on-primary": "#ffffff", "on-secondary": "#ffffff", "on-primary-container": "#88bba4", "primary-fixed": "#b8eed5", "surface": "#f1fcf3", "on-tertiary-container": "#b5b0a5", "inverse-primary": "#9dd2ba", "secondary-fixed": "#ffdcc2", "error-container": "#ffdad6", "surface-bright": "#f1fcf3", "tertiary-fixed-dim": "#cbc6bb", "inverse-on-surface": "#e8f4ea", "surface-container-lowest": "#ffffff", "on-secondary-fixed": "#2e1500", "on-tertiary": "#ffffff", "on-error-container": "#93000a", "on-secondary-fixed-variant": "#6d3a00", "on-tertiary-fixed-variant": "#49473e", "surface-container-high": "#e0ebe2", "secondary-fixed-dim": "#ffb77b", "surface-tint": "#366854", "error": "#ba1a1a", "tertiary-fixed": "#e8e2d6", "surface-container": "#e5f1e7", "surface-dim": "#d1ddd4", "background": "#f1fcf3", "tertiary": "#2f2d25", "tertiary-container": "#46433b", "on-background": "#141e18", "primary-container": "#184c3a", "surface-container-highest": "#dae5dc", "on-surface-variant": "#404944", "primary": "#003525" }, "borderRadius": { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, "spacing": { "space-xs": "0.25rem", "gutter-md": "1.25rem", "space-xl": "2rem", "margin-md": "1.5rem", "margin": "1rem", "gutter": "1rem", "margin-lg": "2rem", "gutter-lg": "1.5rem", "space-sm": "0.5rem", "space-lg": "1.5rem", "space-md": "1rem" }, "fontFamily": { "metric-num": [ "Plus Jakarta Sans" ], "headline-lg": [ "Plus Jakarta Sans" ], "label-lg": [ "Plus Jakarta Sans" ], "title-md": [ "Plus Jakarta Sans" ], "body-md": [ "Plus Jakarta Sans" ], "body-lg": [ "Plus Jakarta Sans" ], "display-lg": [ "Plus Jakarta Sans" ], "label-md": [ "Plus Jakarta Sans" ], "headline-lg-mobile": [ "Plus Jakarta Sans" ], "headline-sm": [ "Plus Jakarta Sans" ], "label-sm": [ "Plus Jakarta Sans" ], "display-lg-mobile": [ "Plus Jakarta Sans" ], "headline-md": [ "Plus Jakarta Sans" ], "body-sm": [ "Plus Jakarta Sans" ] }, "fontSize": { "metric-num": [ "28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" } ], "headline-lg": [ "32px", { "lineHeight": "40px", "letterSpacing": "-0.015em", "fontWeight": "600" } ], "label-lg": [ "14px", { "lineHeight": "20px", "letterSpacing": "0.01em", "fontWeight": "600" } ], "title-md": [ "16px", { "lineHeight": "24px", "letterSpacing": "0em", "fontWeight": "600" } ], "body-md": [ "14px", { "lineHeight": "22px", "letterSpacing": "0em", "fontWeight": "400" } ], "body-lg": [ "16px", { "lineHeight": "26px", "letterSpacing": "0em", "fontWeight": "400" } ], "display-lg": [ "40px", { "lineHeight": "48px", "letterSpacing": "-0.02em", "fontWeight": "700" } ], "label-md": [ "12px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "600" } ], "headline-lg-mobile": [ "24px", { "lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "600" } ], "headline-sm": [ "18px", { "lineHeight": "26px", "letterSpacing": "-0.005em", "fontWeight": "600" } ], "label-sm": [ "10px", { "lineHeight": "14px", "letterSpacing": "0.04em", "fontWeight": "700" } ], "display-lg-mobile": [ "30px", { "lineHeight": "38px", "letterSpacing": "-0.02em", "fontWeight": "700" } ], "headline-md": [ "22px", { "lineHeight": "30px", "letterSpacing": "-0.01em", "fontWeight": "600" } ], "body-sm": [ "12px", { "lineHeight": "18px", "letterSpacing": "0.01em", "fontWeight": "400" } ] } } } };</script>
 <title>Riwayat Pesanan | Toko Berkat Ikhtiar</title>
 </head><body class="owner-layout-fixed bg-surface font-body-md text-on-surface antialiased">
@@ -43,14 +40,10 @@ require __DIR__ . '/partials/sidebar.php';
 </div>
 <!-- Right Header Quick Controls -->
 <div class="flex items-center gap-space-sm">
-<button class="h-11 px-space-md rounded-xl bg-surface-container-lowest text-primary-container font-label-lg text-label-lg shadow-sm hover:bg-surface-container transition-all flex items-center gap-space-xs" data-print-history type="button">
-<span class="material-symbols-outlined text-[18px]">receipt_long</span>
-<span>Cetak Rekap</span>
-</button>
-<button class="h-11 px-space-md rounded-xl bg-primary-container text-on-primary font-label-lg text-label-lg shadow-sm hover:opacity-95 transition-all flex items-center gap-space-xs" disabled title="Ekspor belum tersedia" type="button">
+<a class="h-11 px-space-md rounded-xl bg-primary-container text-on-primary font-label-lg text-label-lg shadow-sm hover:opacity-95 transition-all flex items-center gap-space-xs" href="export-riwayat.php" data-history-export>
 <span class="material-symbols-outlined text-[18px]">file_download</span>
 <span>Ekspor Excel</span>
-</button>
+</a>
 </div>
 </div>
 <!-- SUMMARY STATS (3 Minimal Clean Cards) -->
@@ -60,7 +53,7 @@ require __DIR__ . '/partials/sidebar.php';
 <div class="flex flex-col">
 <span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">Total Pesanan Diambil</span>
 <div class="flex items-baseline gap-space-xs mt-space-xs">
-<span class="font-metric-num text-metric-num text-on-surface"><?= count($orders) ?></span>
+<span class="font-metric-num text-metric-num text-on-surface" id="history-total-count"><?= count($orders) ?></span>
 <span class="font-title-md text-title-md text-on-surface-variant">Pesanan</span>
 </div>
 <div class="flex items-center gap-1.5 mt-space-sm font-label-sm text-label-sm text-primary-container font-semibold">
@@ -77,7 +70,7 @@ require __DIR__ . '/partials/sidebar.php';
 <div class="flex flex-col">
 <span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">Estimasi Pesanan Diambil</span>
 <div class="flex items-baseline gap-space-xs mt-space-xs">
-<span class="font-metric-num text-metric-num text-on-surface"><?= rupiah(decimalMoney($total)) ?></span>
+<span class="font-metric-num text-metric-num text-on-surface" id="history-total-estimate"><?= rupiah(decimalMoney($total)) ?></span>
 </div>
 <div class="flex items-center gap-1.5 mt-space-sm font-label-sm text-label-sm text-on-surface-variant">
 <span class="material-symbols-outlined text-[16px] text-secondary">verified</span>
@@ -93,7 +86,7 @@ require __DIR__ . '/partials/sidebar.php';
 <div class="flex flex-col">
 <span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">Penyerahan Terakhir</span>
 <div class="flex items-baseline gap-space-xs mt-space-xs">
-<span class="font-metric-num text-metric-num text-primary-container"><?= $orders ? orderLocalTime($orders[0]['handed_at'])->format('d/m/Y') : '&mdash;' ?></span>
+<span class="font-metric-num text-metric-num text-primary-container" id="history-last-handover"><?= $orders ? orderLocalTime($orders[0]['handed_at'])->format('d/m/Y') : '&mdash;' ?></span>
 </div>
 <div class="flex items-center gap-1.5 mt-space-sm font-label-sm text-label-sm text-on-surface-variant">
 <span class="material-symbols-outlined text-[16px] text-primary-container">schedule</span>
@@ -115,17 +108,7 @@ require __DIR__ . '/partials/sidebar.php';
 </div>
 <!-- Date Dropdown Filter & Reset -->
 <div class="flex items-center gap-space-sm shrink-0">
-<div class="relative">
-<div class="h-11 px-3.5 rounded-xl bg-surface-container-low text-on-surface flex items-center gap-2 cursor-pointer">
-<span class="material-symbols-outlined text-[18px] text-on-surface-variant">calendar_month</span>
-<select class="bg-transparent font-label-lg text-label-lg text-on-surface focus:outline-none cursor-pointer pr-4" id="dateRangeFilter" data-queue-date aria-label="Tanggal penyerahan">
-<option value="all">Semua Tanggal</option>
-<?php foreach ($dates as $date => $label): ?>
-<option value="<?= escapeHtml($date) ?>"><?= escapeHtml($label) ?></option>
-<?php endforeach; ?>
-</select>
-</div>
-</div>
+<input class="h-11 w-48 px-3.5 rounded-xl bg-surface-container-low text-on-surface font-label-lg text-label-lg focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer" id="dateRangeFilter" data-queue-date aria-label="Filter bulan penyerahan" type="month">
 <button class="h-11 px-space-md rounded-xl bg-surface-container text-on-surface-variant hover:text-on-surface font-label-lg text-label-lg transition-colors flex items-center gap-1.5" data-queue-reset type="button">
 <span class="material-symbols-outlined text-[18px]">restart_alt</span>
 <span>Reset</span>
@@ -151,7 +134,7 @@ require __DIR__ . '/partials/sidebar.php';
 <?php foreach ($orders as $order): ?>
 <?php $handedAt = orderLocalTime($order['handed_at']); ?>
 <tr class="order-row hover:bg-surface-container-low transition-colors group"
-    data-search="<?= escapeHtml($order['order_no'] . ' ' . $order['customer_name']) ?>" data-date="<?= $handedAt->format('Y-m-d') ?>">
+    data-search="<?= escapeHtml($order['order_no'] . ' ' . $order['customer_name']) ?>" data-date="<?= $handedAt->format('Y-m-d') ?>" data-total-cents="<?= moneyCents($order['estimated_total']) ?>">
 <td class="py-4 px-space-md font-metric-num text-primary-container font-bold"><?= escapeHtml($order['order_no']) ?></td>
 <td class="py-4 px-space-md font-semibold"><?= escapeHtml($order['customer_name']) ?></td>
 <td class="py-4 px-space-md">

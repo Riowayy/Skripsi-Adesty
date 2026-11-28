@@ -56,7 +56,7 @@ Acuan teknis mencakup pengaturan cookie dan sesi PHP, hashing kata sandi, serta 
 - Pada database Fase 7A yang sudah ada, jalankan sekali [migrasi 002](migrations/002_product_offers_and_stock_audit.sql). Untuk instalasi baru, impor `schema.sql` dahulu dan lanjutkan ke migrasi. Migrasi mempertahankan baris lama. Kedua flag penawaran mulai dari 0 sehingga produk yang sudah ada menunggu klasifikasi eksplisit sebelum terbit.
 - Tambahkan izin runtime `SELECT, INSERT, UPDATE, DELETE` pada `product_categories`, `SELECT, INSERT, UPDATE` pada `products` dan `daily_product_stocks`, serta `INSERT` pada `stock_adjustment_logs`. Izin akun dan sesi Fase 7A tetap berlaku.
 - Pemilik bisa menonaktifkan produk dan mengaktifkannya kembali lewat Edit. Penghapusan kategori ditolak selama masih ada produk yang merujuknya.
-- Stok memakai tanggal WITA dan dicatat terpisah dari katalog. Pencatatan pertama mengisi jumlah awal dan sisa. Koreksi berikutnya mengubah sisa dan menyimpan alasan serta akun Pemilik dalam log. Koreksi dengan jumlah awal baca yang sudah berubah ditolak.
+- Stok awal memakai tanggal WITA saat produk dibuat dan dicatat bersama produk serta log audit dalam satu transaksi. Sisa stok berkurang otomatis bersama transaksi POS Kasir. Lihat Fase 7I-B untuk pencatatan dan koreksi stok di Kelola Produk.
 - Foto opsional JPG, PNG atau WebP maksimal 2 MB dan 4096 × 4096 piksel disimpan di `C:/xampp/berkat-ikhtiar/product-images`, di luar document root. File disajikan melalui PHP dengan MIME gambar. Simpan cadangan direktori foto bersama data database.
 
 ## Fase 7C
@@ -94,3 +94,8 @@ Acuan teknis mencakup pengaturan cookie dan sesi PHP, hashing kata sandi, serta 
 - Filter periode memakai awal hari inklusif sampai awal hari setelah akhir periode secara eksklusif. Kedua batas WITA dikonversi ke UTC. KPI, ranking dan halaman transaksi dibaca dalam satu snapshot basis data per permintaan laporan.
 - Ranking mengelompokkan ID produk dan satuan penjualan. Produk tanpa ID dikelompokkan dengan nama snapshot dan satuan. Label memakai snapshot item yang terakhir dicatat dalam kelompok. Detail selalu memakai snapshot dari transaksi yang dipilih.
 - Kedua KPI penjualan di Dashboard mencakup hari WITA berjalan. KPI pesanan dan donut memakai jumlah pesanan intraday dan terjadwal pada empat status pengerjaan yang berlaku, tanpa melihat status pembayaran.
+
+## Fase 7I-B
+
+- Jalankan sekali [migrasi 004](migrations/004_product_create_requests.sql) setelah migrasi 002 dan 003, sebelum memakai form Tambah Produk fase ini. Kolom kunci baru menerima `NULL` untuk produk lama. Indeks unik mencegah satu formulir membuat lebih dari satu produk dan tetap mendukung produk bernama sama. Izin runtime pada tabel `products` tetap sama.
+- Pemilik memilih tanggal WITA dan membuka Atur Stok untuk produk Penjualan aktif. Pencatatan pertama menetapkan jumlah awal dan sisa. Koreksi berikutnya memperbarui sisa serta menyimpan nilai sebelum dan sesudah, alasan, dan aktor dalam transaksi yang sama. Koreksi dari tampilan usang ditolak bila sisa telah berubah sejak halaman dimuat.

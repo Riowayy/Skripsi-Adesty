@@ -12,6 +12,7 @@
     const money = new Intl.NumberFormat('id-ID');
     const cashButton = find('btnPayCash');
     const qrisButton = find('btnPayQris');
+    const qrisDialog = find('qrisDialog');
     const activeClasses = ['bg-[#184C3A]', 'border-[#184C3A]', 'text-white', 'shadow-xs'];
     const inactiveClasses = ['bg-[#FCFBF7]', 'border-[#E4E5DF]', 'text-[#5D6660]', 'hover:text-[#1C201D]'];
     const maxCents = 99999999999999n;
@@ -53,7 +54,8 @@
     }
 
     function readCash() {
-        const parts = /^(\d{1,12})(?:\.(\d{1,2}))?$/.exec(cashInput.value);
+        const amount = window.moneyInput.parse(cashInput.value);
+        const parts = /^(\d{1,12})(?:\.(\d{1,2}))?$/.exec(amount || '');
         return parts ? BigInt(parts[1]) * 100n + BigInt((parts[2] || '').padEnd(2, '0')) : null;
     }
 
@@ -68,14 +70,25 @@
         const isCash = method === 'cash';
         const received = isCash ? readCash() : null;
         const sufficient = received !== null && received >= total;
+        const cashEntered = cashInput.value !== '';
+        const invalidCash = isCash && cart.size > 0 && cashEntered && received === null;
+        const underpaid = isCash && cart.size > 0 && received !== null && received < total;
         const note = find('changeNote');
-        find('displayChange').textContent = isCash ? rupiah(sufficient ? received - total : 0n) : '—';
+        find('changeLabel').textContent = underpaid ? 'Kekurangan:' : 'Kembalian:';
+        find('displayChange').textContent = isCash
+            ? rupiah(underpaid ? total - received : sufficient ? received - total : 0n)
+            : '—';
         if (!isCash) {
             cashInput.value = cart.size > 0 ? decimal(total) : '';
+            window.moneyInput.format(cashInput, true);
         }
-        note.textContent = !isCash || !cart.size || cashInput.value === '' ? ''
-            : sufficient ? 'Uang pembayaran mencukupi.' : 'Uang pembayaran belum mencukupi.';
-        note.classList.toggle('text-red-600', isCash && !sufficient);
+        note.textContent = !isCash || !cart.size || !cashEntered ? ''
+            : invalidCash ? 'Masukkan nominal pembayaran yang valid.'
+            : underpaid ? 'Uang pembeli belum mencukupi.'
+            : 'Uang pembayaran mencukupi.';
+        note.classList.toggle('text-red-600', invalidCash || underpaid);
+        note.classList.toggle('text-[#184C3A]', !invalidCash && !underpaid);
+        cashInput.setAttribute('aria-invalid', String(invalidCash || underpaid));
         find('posControls').disabled = !!pending || saving;
         save.disabled = saving || (!pending &&
             (!cart.size || total > maxCents || (isCash ? !sufficient : !confirmed.checked)));
@@ -122,7 +135,6 @@
         cashInput.readOnly = method === 'qris';
         find('cashInputLabel').textContent = method === 'cash' ? 'Uang Pembeli (Rp)' : 'Nominal QRIS (Rp)';
         find('qrisSection').classList.toggle('hidden', method !== 'qris');
-        find('quickCash').classList.toggle('hidden', method !== 'cash');
         for (const [button, name] of [[cashButton, 'cash'], [qrisButton, 'qris']]) {
             const active = name === method;
             button.classList.remove(...(active ? inactiveClasses : activeClasses));
@@ -166,14 +178,10 @@
         cashInput.value = '';
         renderCart();
     });
-    find('quickCash').addEventListener('click', (event) => {
-        const button = event.target.closest('[data-cash]');
-        if (!button) return;
-        cashInput.value = button.dataset.cash === 'exact' ? decimal(total) : button.dataset.cash;
-        updatePayment();
-    });
     cashButton.addEventListener('click', () => setMethod('cash'));
     qrisButton.addEventListener('click', () => setMethod('qris'));
+    find('qrisPreview').addEventListener('click', () => qrisDialog.showModal());
+    find('qrisClose').addEventListener('click', () => qrisDialog.close());
     cashInput.addEventListener('input', updatePayment);
     confirmed.addEventListener('change', updatePayment);
 

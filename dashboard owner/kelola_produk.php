@@ -22,7 +22,7 @@ unset($_SESSION['catalog_flash']);
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../assets/css/pages/owner-tables.css">
 <link rel="stylesheet" href="../assets/css/components/owner-sidebar.css">
-<script src="../assets/js/components/owner-sidebar.js" defer></script>
+<script src="../assets/js/components/owner-sidebar.js"></script>
 <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{"colors":{"surface-variant":"#dae5dc","outline-variant":"#c0c9c2","surface-dim":"#d1ddd4","on-primary-fixed-variant":"#1c4f3d","tertiary-container":"#46433b","error-container":"#ffdad6","outline":"#707974","primary-container":"#184c3a","tertiary":"#2f2d25","primary":"#003525","inverse-surface":"#29332c","on-tertiary-fixed-variant":"#49473e","background":"#f1fcf3","surface-container-low":"#ebf7ed","surface-container-highest":"#dae5dc","on-surface":"#141e18","on-primary-container":"#88bba4","secondary-fixed-dim":"#ffb77b","error":"#ba1a1a","secondary":"#8e4e08","surface-bright":"#f1fcf3","on-secondary-container":"#733d00","surface":"#f1fcf3","on-tertiary":"#ffffff","inverse-primary":"#9dd2ba","surface-tint":"#366854","on-error-container":"#93000a","inverse-on-surface":"#e8f4ea","on-tertiary-fixed":"#1d1c14","on-background":"#141e18","on-secondary-fixed-variant":"#6d3a00","on-tertiary-container":"#b5b0a5","on-secondary":"#ffffff","surface-container-lowest":"#ffffff","on-surface-variant":"#404944","on-primary":"#ffffff","surface-container":"#e5f1e7","surface-container-high":"#e0ebe2","on-error":"#ffffff","primary-fixed-dim":"#9dd2ba","secondary-fixed":"#ffdcc2","tertiary-fixed":"#e8e2d6","primary-fixed":"#b8eed5","on-primary-fixed":"#002116","tertiary-fixed-dim":"#cbc6bb","on-secondary-fixed":"#2e1500","secondary-container":"#fca95f"},"borderRadius":{"DEFAULT":"0.25rem","lg":"0.5rem","xl":"0.75rem","full":"9999px"},"spacing":{"space-xs":"0.25rem","space-xl":"2rem","gutter":"1rem","margin":"1rem","space-md":"1rem","space-sm":"0.5rem","gutter-lg":"1.5rem","margin-lg":"2rem","margin-md":"1.5rem","gutter-md":"1.25rem","space-lg":"1.5rem"},"fontFamily":{"label-md":["Plus Jakarta Sans"],"headline-lg":["Plus Jakarta Sans"],"body-md":["Plus Jakarta Sans"],"metric-num":["Plus Jakarta Sans"],"body-sm":["Plus Jakarta Sans"],"headline-md":["Plus Jakarta Sans"],"headline-sm":["Plus Jakarta Sans"],"display-lg-mobile":["Plus Jakarta Sans"],"title-md":["Plus Jakarta Sans"],"body-lg":["Plus Jakarta Sans"],"display-lg":["Plus Jakarta Sans"],"label-sm":["Plus Jakarta Sans"],"headline-lg-mobile":["Plus Jakarta Sans"],"label-lg":["Plus Jakarta Sans"]},"fontSize":{"label-md":["12px",{"lineHeight":"16px","letterSpacing":"0.02em","fontWeight":"600"}],"headline-lg":["32px",{"lineHeight":"40px","letterSpacing":"-0.015em","fontWeight":"600"}],"body-md":["14px",{"lineHeight":"22px","letterSpacing":"0em","fontWeight":"400"}],"metric-num":["28px",{"lineHeight":"34px","letterSpacing":"-0.02em","fontWeight":"700"}],"body-sm":["12px",{"lineHeight":"18px","letterSpacing":"0.01em","fontWeight":"400"}],"headline-md":["22px",{"lineHeight":"30px","letterSpacing":"-0.01em","fontWeight":"600"}],"headline-sm":["18px",{"lineHeight":"26px","letterSpacing":"-0.005em","fontWeight":"600"}],"display-lg-mobile":["30px",{"lineHeight":"38px","letterSpacing":"-0.02em","fontWeight":"700"}],"title-md":["16px",{"lineHeight":"24px","letterSpacing":"0em","fontWeight":"600"}],"body-lg":["16px",{"lineHeight":"26px","letterSpacing":"0em","fontWeight":"400"}],"display-lg":["40px",{"lineHeight":"48px","letterSpacing":"-0.02em","fontWeight":"700"}],"label-sm":["10px",{"lineHeight":"14px","letterSpacing":"0.04em","fontWeight":"700"}],"headline-lg-mobile":["24px",{"lineHeight":"32px","letterSpacing":"-0.01em","fontWeight":"600"}],"label-lg":["14px",{"lineHeight":"20px","letterSpacing":"0.01em","fontWeight":"600"}]}}}}</script>
 <title>Kelola Produk | Toko Berkat Ikhtiar</title>
 </head><body class="owner-layout-fixed bg-surface font-body-md text-on-surface antialiased">
@@ -93,11 +93,10 @@ require __DIR__ . '/partials/sidebar.php';
 <div class="my-space-sm rounded-lg px-4 py-3 <?= $flash[0] === 'error' ? 'bg-error-container text-on-error-container' : 'bg-surface-container text-primary' ?>" role="<?= $flash[0] === 'error' ? 'alert' : 'status' ?>"><?= escapeHtml($flash[1]) ?></div>
 <?php endif; ?>
 <?php require __DIR__ . '/partials/catalog-categories.php'; ?>
-<form method="get" class="flex flex-wrap items-end gap-2 my-space-sm">
+<form method="get" id="stock-date-form" class="flex flex-wrap items-end gap-2 my-space-sm">
   <label class="grid gap-1 text-sm">Tanggal stok (WITA)
-    <input class="rounded-lg bg-surface-container border-0" type="date" name="tanggal" value="<?= escapeHtml($stockDate) ?>" required>
+    <input class="rounded-lg bg-surface-container border-0" id="stock-date-filter" type="date" name="tanggal" value="<?= escapeHtml($stockDate) ?>" required>
   </label>
-  <button class="rounded-lg bg-surface-container text-primary px-3 py-2 text-sm" type="submit">Tampilkan Stok</button>
 </form>
 <!-- Toolbar Filter -->
 <div class="bg-surface-container-lowest p-space-md rounded-xl shadow-sm flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-space-sm my-space-sm">
@@ -194,6 +193,7 @@ require __DIR__ . '/partials/sidebar.php';
 <input type="hidden" name="csrf_token" value="<?= escapeHtml($catalogToken) ?>">
 <input type="hidden" name="action" value="product_save">
 <input type="hidden" name="id">
+<input type="hidden" name="create_request_key" value="<?= bin2hex(random_bytes(32)) ?>">
 <!-- 1. Nama Produk -->
 <div class="flex flex-col gap-1.5">
 <label class="font-label-md text-label-md text-on-surface font-bold" for="form-name">
@@ -222,7 +222,7 @@ require __DIR__ . '/partials/sidebar.php';
 </label>
 <div class="relative">
 <span class="absolute left-3.5 top-1/2 -translate-y-1/2 font-title-md text-title-md text-outline font-bold">Rp</span>
-<input class="w-full h-11 pl-11 pr-3.5 rounded-lg bg-surface-container border-0 text-on-surface font-title-md text-title-md font-bold focus:outline-none focus:ring-2 focus:ring-primary transition-all" id="form-price" min="0" max="999999999999.99" name="price" placeholder="3000" required="" step="0.01" type="number">
+<input class="w-full h-11 pl-11 pr-3.5 rounded-lg bg-surface-container border-0 text-on-surface font-title-md text-title-md font-bold focus:outline-none focus:ring-2 focus:ring-primary transition-all" id="form-price" name="price" placeholder="3.000" maxlength="18" inputmode="decimal" data-money-input required type="text">
 </div>
 </div>
 </div>
@@ -255,8 +255,12 @@ require __DIR__ . '/partials/sidebar.php';
 </div>
 </div>
 <div class="grid gap-3">
-  <label class="grid gap-1 text-sm font-semibold">Satuan
-    <input class="rounded-lg bg-surface-container border-0" name="unit" maxlength="20" value="pcs" required>
+  <label class="grid gap-1.5 text-sm font-semibold" id="initial-stock-field" for="initial-quantity">
+    Jumlah
+    <span class="flex h-11 items-center rounded-lg bg-surface-container focus-within:ring-2 focus-within:ring-primary">
+      <input class="h-full min-w-0 flex-1 rounded-lg bg-transparent px-3.5 text-on-surface focus:outline-none" id="initial-quantity" name="initial_quantity" type="number" min="0" max="<?= STOCK_MAX_QUANTITY ?>" step="1" required>
+      <span class="border-l border-outline-variant px-3.5 text-sm font-medium text-on-surface-variant">pcs</span>
+    </span>
   </label>
   <label class="grid gap-1 text-sm font-semibold">Deskripsi
     <textarea class="rounded-lg bg-surface-container border-0" name="description" maxlength="2000" rows="2"></textarea>
@@ -297,8 +301,9 @@ require __DIR__ . '/partials/sidebar.php';
 </form>
 </div>
 </div>
-<?php require __DIR__ . '/partials/catalog-stock.php'; ?>
 </div>
+<?php require __DIR__ . '/partials/catalog-stock.php'; ?>
+<script src="../assets/js/components/money-input.js"></script>
 <script src="../assets/js/pages/owner-produk.js"></script></main></div>
 
 

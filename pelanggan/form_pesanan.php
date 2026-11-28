@@ -76,6 +76,7 @@ $products = publicCatalog(false, '');
     }
   </script>
 <link rel="stylesheet" href="../assets/css/pages/pelanggan-pesanan.css">
+<?php require __DIR__ . '/partials/customer-motion-assets.php'; ?>
 </head>
 <body class="min-h-screen text-[#1e2d27] bg-[#f7f9f7] antialiased pb-16">
 <!-- BEGIN: MainHeader -->
@@ -88,7 +89,7 @@ require __DIR__ . '/partials/navbar.php';
 <!-- END: MainHeader -->
 <!-- BEGIN: HeroSection -->
 <section class="max-w-7xl mx-auto px-4 sm:px-8 mt-4" data-purpose="hero-banner">
-<div class="hero-banner-bg rounded-3xl min-h-[220px] sm:min-h-[240px] p-6 sm:p-10 flex flex-col justify-center text-white relative shadow-sm overflow-hidden"><div class="relative z-10 max-w-xl"><div class="flex items-start gap-4"><div class="w-1.5 h-12 bg-[#4ade80] rounded-full mt-1 shrink-0"></div><div><h2 class="text-2xl sm:text-4xl lg:text-[42px] font-hero font-bold tracking-tight text-white leading-tight">Buat Pesanan Kue</h2><p class="mt-2 text-xs sm:text-sm text-green-50/90 leading-relaxed font-normal">Lengkapi data pemesan, pilih kue, tentukan jumlah dan jadwal pengambilan, lalu ajukan pesanan Anda.</p></div></div></div></div>
+<div data-customer-parallax class="hero-banner-bg rounded-3xl min-h-[220px] sm:min-h-[240px] p-6 sm:p-10 flex flex-col justify-center text-white relative shadow-sm overflow-hidden"><div class="relative z-10 max-w-xl"><div class="flex items-start gap-4"><div class="w-1.5 h-12 bg-[#4ade80] rounded-full mt-1 shrink-0"></div><div><h2 class="text-2xl sm:text-4xl lg:text-[42px] font-hero font-bold tracking-tight text-white leading-tight">Buat Pesanan Kue</h2><p class="mt-2 text-xs sm:text-sm text-green-50/90 leading-relaxed font-normal">Lengkapi data pemesan, pilih kue, tentukan jumlah dan jadwal pengambilan, lalu ajukan pesanan Anda.</p></div></div></div></div>
 </section>
 <!-- END: HeroSection -->
 <!-- BEGIN: MainContentGrid -->

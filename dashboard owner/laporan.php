@@ -63,7 +63,7 @@ $pageUrl = static fn(int $number): string => escapeHtml('laporan.php?' . http_bu
 
 <link rel="stylesheet" href="../assets/css/pages/owner-laporan.css">
 <link rel="stylesheet" href="../assets/css/components/owner-sidebar.css">
-<script src="../assets/js/components/owner-sidebar.js" defer></script>
+<script src="../assets/js/components/owner-sidebar.js"></script>
 
 </head>
 <body class="owner-layout-fixed bg-background text-text-main min-h-screen antialiased selection:bg-primary selection:text-white">

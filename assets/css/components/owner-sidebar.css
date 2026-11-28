@@ -12,16 +12,18 @@
   font-weight: 100 700;
 }
 
-body {
+html {
   --owner-sidebar-width: 240px;
 }
 
-body.owner-sidebar-collapsed {
+html.owner-sidebar-collapsed {
   --owner-sidebar-width: 72px;
 }
 
 #sidebar {
   width: var(--owner-sidebar-width);
+  min-width: var(--owner-sidebar-width);
+  flex: 0 0 var(--owner-sidebar-width);
   font-family: 'Owner Sidebar Jakarta', 'Plus Jakarta Sans', sans-serif;
 }
 
@@ -43,6 +45,25 @@ body.owner-sidebar-collapsed {
 
 .owner-sidebar-collapsed #sidebar .sidebar-text {
   display: none;
+}
+
+.owner-sidebar-collapsed #sidebar > div:first-child > div:first-child {
+  justify-content: center;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.owner-sidebar-collapsed #sidebar > div:first-child > div:first-child > div:first-child {
+  display: none;
+}
+
+.owner-sidebar-collapsed #sidebar > div:first-child > div:first-child > button {
+  margin: 0 auto;
+}
+
+.owner-sidebar-collapsed #sidebar > div:last-child > div:first-child {
+  justify-content: center;
+  padding: 0.5rem 0;
 }
 
 #sidebar .material-symbols-outlined {

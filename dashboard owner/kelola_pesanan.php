@@ -17,7 +17,7 @@ $counts = array_count_values(array_column($orders, 'status'));
 
 <link rel="stylesheet" href="../assets/css/pages/owner-pesanan.css">
 <link rel="stylesheet" href="../assets/css/components/owner-sidebar.css">
-<script src="../assets/js/components/owner-sidebar.js" defer></script>
+<script src="../assets/js/components/owner-sidebar.js"></script>
 
 <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
 <script id="tailwind-config">

@@ -116,6 +116,6 @@ $csrf = csrfToken();
       </div>
     </section>
   </main>
-  <script src="../assets/js/pages/login.js" defer></script>
+  <script src="../assets/js/pages/login.js?v=2" defer></script>
 </body>
 </html>

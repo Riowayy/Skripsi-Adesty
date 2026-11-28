@@ -58,12 +58,15 @@ $tooltipClasses = 'tooltip-label fixed left-16 ml-3 px-2.5 py-1 bg-[#25302B] tex
         <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0" title="Aktif"></span>
       </div>
       <div class="text-[11px] text-[#E0EEE5] mt-1">
-        <span>Akses Pemilik</span> <span aria-hidden="true">&middot;</span>
-        <?php require __DIR__ . '/../../app/logout-form.php'; ?>
+        <span>Akses Pemilik</span>
       </div>
     </div>
     <div aria-hidden="true" class="<?= $tooltipClasses ?>">
       Pemilik Toko (Online)
     </div>
+  </div>
+  <div class="mt-2 relative has-tooltip">
+    <?php require __DIR__ . '/../../app/logout-form.php'; ?>
+    <div aria-hidden="true" class="<?= $tooltipClasses ?>">Keluar</div>
   </div>
 </div></aside>

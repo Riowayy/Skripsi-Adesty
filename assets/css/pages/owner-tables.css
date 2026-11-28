@@ -23,9 +23,13 @@
 }
 
 #category-filter,
-#type-filter {
-  appearance: none;
-  background-image: none;
+#type-filter,
+#form-category,
+#statusFilter,
+#sortFilter {
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  background-image: none !important;
 }
 
 .history-summary-icon {

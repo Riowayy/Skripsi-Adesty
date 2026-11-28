@@ -171,7 +171,7 @@ berkat-ikhtiar/
 |---|---|---|
 | Auth & RBAC | Login tunggal, session, logout, redirect role, guard endpoint | Pemilik, kasir |
 | Kategori & produk | CRUD/penonaktifan produk, foto, harga, penawaran, kategori | Pemilik |
-| Stok harian | Jumlah awal/sisa menurut tanggal lokal, koreksi terotorisasi, baca publik | Pemilik; baca kasir/publik |
+| Stok harian | Jumlah awal saat produk dibuat, sisa menurut tanggal lokal, pengurangan atomik oleh POS, baca publik | Pemilik membuat stok awal; POS Kasir mengurangi stok |
 | POS | Item, kuantitas, total, pembayaran, kembalian, simpan atomik, riwayat hari ini | Kasir |
 | Pesanan publik | Data pemesan, multi-item, alamat, geotag, jadwal, catatan, metode bayar/penerimaan | Pelanggan |
 | Routing pesanan | Klasifikasi `intraday` vs `scheduled` dari tanggal lokal server | Sistem |
@@ -200,7 +200,7 @@ berkat-ikhtiar/
 | Login sistem internal | Ya | Ya | Ya |
 | Dashboard pemilik | Tidak | **Ya** | Tidak |
 | Tambah/edit/nonaktifkan produk | Tidak | **Ya** | Tidak |
-| Kelola stok awal/koreksi stok | Tidak | **Ya** | Baca stok POS |
+| Isi stok awal saat menambah produk / baca sisa stok | Tidak | **Ya** | Baca stok POS; penjualan mengurangi stok otomatis |
 | Kelola pesanan terjadwal | Tidak | **Ya** | Tidak |
 | Riwayat pesanan terjadwal | Tidak | **Ya** | Tidak |
 | Laporan penjualan dan tautan Sheets | Tidak | **Ya** | Tidak |
@@ -250,12 +250,12 @@ Routing berikut adalah **kontrak teknis awal**, bukan bukti endpoint sudah dibua
 | POST | `/pemilik/produk` | Tambah produk | owner + CSRF |
 | POST | `/pemilik/produk/{id}/ubah` | Edit produk | owner + CSRF |
 | POST | `/pemilik/produk/{id}/nonaktifkan` | Nonaktif/hapus sesuai kebijakan historis | owner + CSRF |
-| POST | `/pemilik/stok-harian` | Atur/koreksi kuantitas harian | owner + CSRF |
 | GET | `/pemilik/pesanan` | Antrean scheduled | owner |
 | GET | `/pemilik/pesanan/{id}` | Detail terjadwal | owner |
 | POST | `/pemilik/pesanan/{id}/status` | Perbarui status sesuai transisi sah | owner + CSRF |
 | POST | `/pemilik/pesanan/{id}/ubah` | Perubahan rincian terotorisasi | owner + CSRF |
 | GET | `/pemilik/riwayat-pesanan` | Hanya pesanan diserahkan/diambil | owner |
+| GET | `/pemilik/riwayat-pesanan/ekspor` | Unduh XLSX riwayat dengan filter bulan/pencarian | owner |
 | GET | `/pemilik/laporan-penjualan` | Tabel, agregasi, filter, grafik horizontal | owner |
 | GET | `/pemilik/transaksi/{id}` | Detail transaksi/struk | owner |
 
@@ -345,7 +345,7 @@ Tidak menyimpan password asli. Data seed user demo **tidak** boleh digunakan pad
 
 #### `daily_product_stocks`
 
-`id`; `product_id` FK; `stock_date DATE`; `quantity_initial INT UNSIGNED`; `quantity_remaining INT UNSIGNED`; `created_at`, `updated_at`; **UNIQUE (`product_id`, `stock_date`)**. Satu baris mewakili stok produk harian **yang tercatat**, bukan ketersediaan fisik terverifikasi otomatis. Koreksi stok harus mempunyai alasan/audit terotorisasi bila diimplementasikan.
+`id`; `product_id` FK; `stock_date DATE`; `quantity_initial INT UNSIGNED`; `quantity_remaining INT UNSIGNED`; `created_at`, `updated_at`; **UNIQUE (`product_id`, `stock_date`)**. Satu baris mewakili stok produk harian yang tercatat, bukan ketersediaan fisik terverifikasi otomatis. Stok awal dibuat bersama produk. Setelah itu sisa stok hanya berubah atomik bersama transaksi POS; tidak ada koreksi manual melalui UI Pemilik.
 
 #### `sales_transactions`
 
@@ -404,7 +404,7 @@ Tidak menyimpan password asli. Data seed user demo **tidak** boleh digunakan pad
 |---|---|---|
 | `order_access_tokens` | REKOMENDASI / D-07 | Token acak **di-hash**, kedaluwarsa/ditukar sesuai skema cek status yang dipilih |
 | `idempotency_requests` | REKOMENDASI | Kunci unik request, jenis operasi, hasil awal, membantu retry aman |
-| `stock_adjustment_logs` | REKOMENDASI jika koreksi aktif | Jejak alasan/perubahan stok oleh petugas berwenang |
+| `stock_adjustment_logs` | Dipakai | Audit jumlah stok awal yang dicatat saat produk dibuat |
 | `sheet_sync_jobs` | P2 / D-09 | Outbox sinkronisasi Sheets dengan jumlah retry dan error |
 | `payment_proofs` | P2 / D-10 | Metadata unggahan bukti bayar (jika disetujui) |
 
@@ -484,7 +484,7 @@ Gunakan parameter PDO terikat; jangan menggabungkan nilai input langsung ke SQL.
 
 ### 7.4 Tunai dan QRIS
 
-- **Tunai:** `change_amount = amount_received - total`; tolak apabila `amount_received < total`; tombol `Uang Pas` mengisi nominal sama dengan total.
+- **Tunai:** kasir mengetik `amount_received`; `change_amount = amount_received - total`; tolak apabila `amount_received < total`.
 - **QRIS statis:** tampilkan gambar QRIS resmi toko dari penyimpanan aman. **Menampilkan QR bukan konfirmasi pembayaran.** Proses pemeriksaan merchant/transaksi oleh petugas mengikuti D-02; jika belum diputuskan, jangan menandai transaksi lunas otomatis.
 - Form `Uang Pembeli` pada mode QRIS pernah disepakati di prototype; semantik jumlah uang yang diterima/kembalian **perlu diselaraskan** dengan prosedur operasional sebelum dianggap valid dalam backend.
 
@@ -842,7 +842,7 @@ SESSION_SECURE_COOKIE=true
 | **0. Konsolidasi** | Finalisasi D-01/D-02/D-03/D-05/D-07 dan daftar data asli; audit desain | Keputusan kritis tertulis dan PRD/TRD konsisten |
 | **1. Fondasi** | Project PHP Native, router, PDO, config, layout, error handling, CSRF/session/RBAC | Login pemilik/kasir dan route guard berjalan |
 | **2. Produk & stok** | Kategori, produk, stok harian, foto, filter owner & publik | CRUD dan jumlah harian konsisten |
-| **3. POS** | Grid, panel item, uang pas, QRIS, simpan atomik, riwayat harian | Transaksi sekali, stok tidak negatif, gagal rollback |
+| **3. POS** | Grid, panel item, input manual nominal tunai, QRIS, simpan atomik, riwayat harian | Transaksi sekali, stok tidak negatif, gagal rollback |
 | **4. Pelanggan** | Beranda, katalog, Kue Hari Ini, form, peta, ringkasan | Pengajuan aman dan menghasilkan kode sesudah commit |
 | **5. Pesanan** | Routing intraday/scheduled, antrean kasir/pemilik, detail, status, log, riwayat | Pemisahan role benar, tidak ada penerimaan otomatis |
 | **6. Ringkasan & laporan** | Dashboard 4 KPI + donut, laporan transaksi, produk terlaris | Data agregat konsisten dengan transaksi |
@@ -904,7 +904,7 @@ Metode evaluasi formal aplikasi mengikuti **Black Box Testing** yang ditetapkan 
 | BB-03 | Login salah/akses URL silang | Ditolak dengan pesan umum/HTTP 403; tanpa kebocoran data |
 | BB-04 | Produk tambah/edit | Tersimpan, harga/satuan/jenis/kategori tepat |
 | BB-05 | POS stok kurang | Simpan ditolak, transaksi tidak terbuat, stok tidak negatif |
-| BB-06 | Tunai/uang pas | Total, nilai diterima, kembalian sesuai |
+| BB-06 | Tunai/input manual | Total, nilai diterima, kembalian sesuai |
 | BB-07 | QRIS statis | QR resmi dapat ditampilkan; tidak otomatis terverifikasi |
 | BB-08 | Simpan POS | Satu transaksi, stok berkurang tepat, laporan berubah |
 | BB-09 | Publik Kue Hari Ini | Jumlah harian valid; stok 0 diberi label Habis |

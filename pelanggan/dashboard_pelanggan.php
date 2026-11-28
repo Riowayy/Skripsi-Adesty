@@ -33,6 +33,7 @@
   </script>
 <!-- Custom Styles for Precise Aesthetics -->
 <link rel="stylesheet" href="../assets/css/pages/pelanggan-beranda.css">
+<?php require __DIR__ . '/partials/customer-motion-assets.php'; ?>
 </head>
 <body class="min-h-screen bg-[#FDFEFE] flex flex-col items-center">
 <!-- BEGIN: MainContainer -->
@@ -42,7 +43,7 @@
 <!-- Ambient Visual Background: Kue Tampah Tradisional & Nature Overlay -->
 <div class="absolute inset-0 z-0 h-[560px] overflow-hidden">
 <!-- Background Image representation matching reference closely -->
-<img alt="Aneka Kue Tradisional Toko Berkat Ikhtiar" class="w-full h-full object-cover object-center filter brightness-[0.82] contrast-[1.08] scale-105" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBW72UgABdTEqR4fcNa5-_Do9N3l_hosJBX5mhGzaGLGd0o1xefZ8mwKRW8YN2Qwqfz1H3L2k9Z-Oh3iMcXDXfxiv7qOTMNQjG9DrI-p4yusKWkP2_98cJL1Q3GagZn4Xfr7pBEvePpzegQfxK8fxe-vFQq-Iyo0SiRONX5rEiN6spNSutLwEhvbIuaPHrEkW5NYjgWLW-QNU0xzp29h5lutlaVnBSG48sbs9UHZYf7">
+<img data-customer-parallax alt="Aneka Kue Tradisional Toko Berkat Ikhtiar" class="w-full h-full object-cover object-center filter brightness-[0.82] contrast-[1.08] scale-105" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBW72UgABdTEqR4fcNa5-_Do9N3l_hosJBX5mhGzaGLGd0o1xefZ8mwKRW8YN2Qwqfz1H3L2k9Z-Oh3iMcXDXfxiv7qOTMNQjG9DrI-p4yusKWkP2_98cJL1Q3GagZn4Xfr7pBEvePpzegQfxK8fxe-vFQq-Iyo0SiRONX5rEiN6spNSutLwEhvbIuaPHrEkW5NYjgWLW-QNU0xzp29h5lutlaVnBSG48sbs9UHZYf7">
 <!-- Atmospheric Vignette Gradient Layer -->
 <div class="absolute inset-0 bg-gradient-to-b from-black/40 via-emerald-950/30 to-[#FDFEFE]"></div>
 </div>

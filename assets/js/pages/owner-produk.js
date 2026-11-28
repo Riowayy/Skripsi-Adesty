@@ -31,6 +31,7 @@ const modal = document.getElementById('product-modal');
 const panel = document.getElementById('modal-panel');
 const backdrop = document.getElementById('modal-backdrop');
 const form = document.getElementById('product-form');
+const initialStockField = document.getElementById('initial-stock-field');
 const preview = document.getElementById('form-preview-img');
 const photoLabel = document.getElementById('form-photo-label');
 const photoInput = document.getElementById('form-photo');
@@ -57,7 +58,10 @@ function openProduct(product) {
   form.elements.name.value = product?.name ?? '';
   form.elements.category.value = product ? product.category : form.elements.category.options[0]?.value ?? '';
   form.elements.price.value = product?.price ?? '';
-  form.elements.unit.value = product?.unit ?? 'pcs';
+  window.moneyInput.format(form.elements.price, true);
+  initialStockField.hidden = editing;
+  form.elements.initial_quantity.value = '';
+  form.elements.initial_quantity.disabled = editing;
   form.elements.description.value = product?.description ?? '';
   form.elements.is_daily_sale.checked = product?.daily ?? false;
   form.elements.is_orderable.checked = product?.orderable ?? false;
@@ -96,15 +100,21 @@ photoInput.addEventListener('change', () => {
   showPhoto(previewObjectUrl || existingPhoto, file?.name ?? (existingPhoto ? 'Foto produk saat ini' : 'Belum ada foto'));
 });
 
+document.getElementById('stock-date-filter').addEventListener('change', () => {
+  document.getElementById('stock-date-form').requestSubmit();
+});
+
 const stockModal = document.getElementById('stock-modal');
 const stockForm = document.getElementById('stock-form');
+document.getElementById('stock-cancel').addEventListener('click', () => stockModal.close());
+
 for (const { row, product } of rows) {
   row.querySelector('.btn-edit-product').addEventListener('click', () => openProduct(product));
   row.querySelector('.btn-stock-product')?.addEventListener('click', () => {
     stockForm.reset();
     stockForm.elements.id.value = product.id;
     stockForm.elements.expected_quantity.value = product.quantity ?? '';
-    stockForm.elements.quantity.value = product.quantity ?? 0;
+    stockForm.elements.quantity.value = product.quantity ?? '';
     document.getElementById('stock-product').textContent = product.name;
     stockModal.showModal();
   });
@@ -112,4 +122,3 @@ for (const { row, product } of rows) {
     if (!window.confirm(`Nonaktifkan ${product.name}?`)) event.preventDefault();
   });
 }
-document.getElementById('stock-cancel').addEventListener('click', () => stockModal.close());

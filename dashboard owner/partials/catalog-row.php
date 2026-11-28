@@ -5,7 +5,8 @@ $details = [
     'id' => $product['id'], 'name' => $product['name'], 'category' => $product['category_id'],
     'price' => $product['price'], 'unit' => $product['unit'], 'description' => $product['description'],
     'daily' => (bool) $product['is_daily_sale'], 'orderable' => (bool) $product['is_orderable'],
-    'active' => (bool) $product['is_active'], 'quantity' => $product['quantity_remaining'],
+    'active' => (bool) $product['is_active'],
+    'quantity' => $product['quantity_remaining'],
     'photo' => $photo,
 ];
 ?>

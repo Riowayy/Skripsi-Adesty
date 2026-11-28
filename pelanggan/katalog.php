@@ -51,6 +51,7 @@ $paginationUrl = static fn (int $number, bool $reverse): string => '?' . http_bu
     }
   </script>
 <link rel="stylesheet" href="../assets/css/pages/pelanggan-katalog.css">
+<?php require __DIR__ . '/partials/customer-motion-assets.php'; ?>
 </head>
 <body class="min-h-screen flex flex-col justify-between selection:bg-[#144133] selection:text-white pb-10">
 <!-- BEGIN: MainHeader -->
@@ -67,7 +68,7 @@ require __DIR__ . '/partials/navbar.php';
 <section class="relative w-full rounded-3xl overflow-hidden shadow-sm bg-[#144133] min-h-[190px] md:min-h-[220px] flex items-center border border-emerald-950/20" data-purpose="hero-banner">
 <!-- Background Platter Graphic / Cover Representation -->
 <div class="absolute inset-0 z-0">
-<img alt="Kue Tradisional Platter" class="w-full h-full object-cover object-right md:object-center opacity-85" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAxG2A9Gq3S60iVCYPMV7fy1IHDJJQ1fxHUm7YAMIzwRj9DT_bvVLhhwMSMa8Xlx0nOAxCCRodpNvm_DVd2UWU0xbekt76Qvp46GhoNrRSr3_XWWJ8dpllIq5YylupvNMnJmsAXFrSngXDZmtG5W4LavFXJO_jndLT291ZI0JHZKa9dM5jB-_FWHUbw9X2yHPrxHQaANbsSDbD1tLeQsVcQDK48Z4y3sJVOpvnoxwbG">
+<img data-customer-parallax alt="Kue Tradisional Platter" class="w-full h-full object-cover object-right md:object-center opacity-85" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAxG2A9Gq3S60iVCYPMV7fy1IHDJJQ1fxHUm7YAMIzwRj9DT_bvVLhhwMSMa8Xlx0nOAxCCRodpNvm_DVd2UWU0xbekt76Qvp46GhoNrRSr3_XWWJ8dpllIq5YylupvNMnJmsAXFrSngXDZmtG5W4LavFXJO_jndLT291ZI0JHZKa9dM5jB-_FWHUbw9X2yHPrxHQaANbsSDbD1tLeQsVcQDK48Z4y3sJVOpvnoxwbG">
 <div class="absolute inset-0 bg-gradient-to-r from-[#144133] via-[#144133]/90 to-transparent w-full md:w-3/4"></div>
 </div>
 <div class="relative z-10 p-6 md:p-10 max-w-2xl text-white">
@@ -100,16 +101,18 @@ require __DIR__ . '/partials/navbar.php';
 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="search" class="lucide lucide-search absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#62706A]"><path d="m21 21-4.34-4.34"></path><circle cx="11" cy="11" r="8"></circle></svg>
 <input class="w-full bg-[#EDEDEA] hover:bg-[#EAEAE6] focus:bg-white text-sm text-[#1C2924] placeholder-[#62706A]/80 pl-10 pr-4 py-2.5 rounded-full border border-transparent focus:border-[#144133]/20 focus:ring-0 transition-all outline-none" placeholder="Cari nama kue..." aria-label="Cari nama kue" name="q" maxlength="160" value="<?= escapeHtml($search) ?>" type="search">
 </form>
-<form method="get" class="flex items-center gap-2 overflow-x-auto pb-1 lg:pb-0 custom-scrollbar text-xs font-semibold" aria-label="Filter kategori">
+<form method="get" class="relative w-full lg:w-64 flex-shrink-0" aria-label="Filter kategori">
 <input type="hidden" name="q" value="<?= escapeHtml($search) ?>">
 <input type="hidden" name="urut" value="<?= $descending ? 'za' : 'az' ?>">
-<?php foreach ([['id' => null, 'name' => 'Semua Kue'], ...$categories] as $category): ?>
-  <?php $selected = $categoryFilter === ($category['id'] === null ? null : (int) $category['id']); ?>
-  <button class="flex items-center gap-2 px-4 py-2.5 rounded-full shadow-sm flex-shrink-0 transition-colors <?= $selected ? 'bg-[#184C3A] text-white' : 'bg-white border border-[#E3E6DF] text-[#1C2924] hover:border-[#144133]' ?>"
-          type="submit" name="kategori" value="<?= (int) $category['id'] ?>" aria-pressed="<?= $selected ? 'true' : 'false' ?>">
-    <?= escapeHtml($category['name']) ?>
-  </button>
+<label class="sr-only" for="catalogCategory">Filter kategori kue</label>
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="list-filter" aria-hidden="true" class="lucide lucide-list-filter pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#62706A]"><path d="M3 6h18"></path><path d="M7 12h10"></path><path d="M10 18h4"></path></svg>
+<select class="w-full appearance-none rounded-full border border-[#E3E6DF] bg-white py-2.5 pl-10 pr-10 text-sm font-semibold text-[#1C2924] shadow-sm transition-colors hover:border-[#144133] focus:border-[#144133] focus:outline-none focus:ring-2 focus:ring-[#144133]/15" id="catalogCategory" name="kategori" data-category-filter>
+<option value="0" <?= $categoryFilter === null ? 'selected' : '' ?>>Semua Kue</option>
+<?php foreach ($categories as $category): ?>
+<option value="<?= (int) $category['id'] ?>" <?= $categoryFilter === (int) $category['id'] ? 'selected' : '' ?>><?= escapeHtml($category['name']) ?></option>
 <?php endforeach; ?>
+</select>
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="chevron-down" aria-hidden="true" class="lucide lucide-chevron-down pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#62706A]"><path d="m6 9 6 6 6-6"></path></svg>
 </form>
 </section>
 <!-- END: FilterAndSearchSection -->

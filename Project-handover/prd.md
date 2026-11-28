@@ -173,7 +173,7 @@ Beranda (navbar horizontal)
 2. Kasir membuka halaman `Penjualan`, mencari produk dan menambah kuantitas ke panel transaksi.
 3. Sistem memvalidasi jumlah terhadap stok tercatat, menghitung subtotal dan total.
 4. Kasir memilih `Tunai` atau `QRIS Statis`.
-5. Kasir dapat mengisi `Uang Pembeli`, menekan `Uang Pas`, atau memilih nominal cepat; sistem menghitung kembalian agar kasir tidak perlu menghitung manual. Penggunaan form serupa pada mode QRIS adalah keputusan UI prototype, **bukan bukti verifikasi pembayaran QRIS**.
+5. Kasir mengetik `Uang Pembeli` secara manual; sistem menghitung kembalian. Penggunaan form serupa pada mode QRIS adalah keputusan UI prototype, **bukan bukti verifikasi pembayaran QRIS**.
 6. Setelah transaksi sah disimpan, sistem menyimpan satu transaksi, detail item dan pembayarannya, serta mengurangi stok produk harian secara atomik.
 7. Transaksi muncul di daftar `Transaksi Hari Ini` dan `Laporan Penjualan`.
 8. Pemilik secara manual membandingkan nilai laporan dengan uang kas/pembayaran nyata. Sistem tidak menyimpan hasil pencocokan.
@@ -215,9 +215,9 @@ Prioritas: **P0** = wajib untuk alur inti; **P1** = penting untuk prototype leng
 | FR-01 | P0 | Internal | Login dengan username dan password; role ditentukan backend, bukan dropdown login. |
 | FR-02 | P0 | Internal | Pemeriksaan session dan role pada setiap endpoint PHP terproteksi; akses tidak sah ditolak pada sisi server. |
 | FR-03 | P0 | Pemilik | Tambah/edit/hapus atau nonaktifkan produk, kategori, harga, satuan, foto, dan jenis penawaran. |
-| FR-04 | P0 | Pemilik/Kasir | Kelola jumlah kue yang tersedia untuk penjualan pada hari tertentu. |
+| FR-04 | P0 | Pemilik/Kasir | Pemilik mencatat stok awal saat produk dibuat; stok tersisa ditampilkan dan berkurang otomatis bersama transaksi POS Kasir. Koreksi manual stok tidak tersedia. |
 | FR-05 | P0 | Kasir | Pilih produk, tambah/kurangi jumlah, hapus item, kosongkan transaksi. |
-| FR-06 | P0 | Kasir | Hitung total otomatis; tunai atau QRIS statis; uang diterima, Uang Pas, pilihan nominal, dan kembalian. |
+| FR-06 | P0 | Kasir | Hitung total otomatis; tunai atau QRIS statis; input manual uang diterima dan perhitungan kembalian. |
 | FR-07 | P0 | Kasir | Simpan transaksi secara atomik dan cegah penyimpanan ganda/stok negatif. |
 | FR-08 | P0 | Kasir | Lihat transaksi harian beserta nomor, waktu WITA, item, metode, total, status. |
 | FR-09 | P0 | Publik | Lihat `Kue Hari Ini`, harga dan jumlah yang tercatat; pencarian; status tersedia/habis. |
@@ -247,7 +247,7 @@ Prioritas: **P0** = wajib untuk alur inti; **P1** = penting untuk prototype leng
 ### 9.2 POS Kasir — Penjualan
 - Header horizontal, grid produk kiri, panel transaksi kanan, daftar transaksi di bawah.
 - Stok pada kartu; jumlah dapat diubah langsung pada panel transaksi dengan `−/+`.
-- Pilihan pembayaran Tunai dan QRIS statis, Uang Pembeli, Uang Pas, nominal cepat, kembalian; tombol `Simpan Transaksi`.
+- Pilihan pembayaran Tunai dan QRIS statis, input manual Uang Pembeli, kembalian; tombol `Simpan Transaksi`.
 - Bottom navigation `Penjualan` **aktif**, `Pesanan` tidak aktif.
 
 ### 9.3 Kasir — Pesanan Hari Ini
@@ -497,7 +497,7 @@ Router PHP boleh memakai pola `routes/web.php` + `public/index.php` dengan Apach
 | BB-03 Login salah/akses lintas role | Ditolak dengan aman; kasir tidak dapat menjalankan endpoint pemilik. |
 | BB-04 Produk baru & edit | Nama, kategori, harga, tipe, dan stok ditampilkan konsisten setelah simpan. |
 | BB-05 Stok tidak cukup | Transaksi tidak tersimpan; stok tidak negatif. |
-| BB-06 Pembayaran tunai | Total dan kembalian benar, termasuk tombol Uang Pas dan input nominal. |
+| BB-06 Pembayaran tunai | Total dan kembalian benar berdasarkan nominal yang diketik kasir. |
 | BB-07 QRIS statis | Gambar QRIS dapat dilihat; transaksi **tidak** otomatis dinyatakan terverifikasi hanya karena QR ditampilkan. |
 | BB-08 Simpan transaksi | Tercatat sekali; stok berkurang sesuai item; tampil pada daftar/laporan. |
 | BB-09 Publik Kue Hari Ini | Menampilkan produk harian dan jumlah tersisa dari data sistem; nol tampil Habis. |

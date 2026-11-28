@@ -6,29 +6,48 @@ document.addEventListener('DOMContentLoaded', () => {
     const statusSelect = query('[data-queue-status]');
     const sort = query('[data-queue-sort]');
     const date = query('[data-queue-date]');
+    const historyExport = query('[data-history-export]');
+    const historyCount = query('#history-total-count');
+    const historyEstimate = query('#history-total-estimate');
+    const historyLastHandover = query('#history-last-handover');
     const modal = query('[data-queue-modal]');
     const error = query('[data-queue-error]');
     const closeButtons = [...modal.querySelectorAll('[data-close-order-detail]')];
     const action = modal.querySelector('[data-order-action]');
     const pay = modal.querySelector('[data-confirm-payment]');
     const actionError = modal.querySelector('[data-order-action-error]');
+    const moneyFormatter = new Intl.NumberFormat('id-ID');
     let status = 'all';
     let openedBy = null;
     let detailRequest;
     let order;
     let saving = false;
 
+    function formatRupiah(cents) {
+        const whole = cents / 100n;
+        const fraction = cents % 100n;
+        return 'Rp' + moneyFormatter.format(whole) + (fraction === 0n ? '' : ',' + String(fraction).padStart(2, '0'));
+    }
+
     function filter() {
         const term = search.value.trim().toLowerCase();
-        let count = 0;
-        for (const row of rows) {
+        const visibleRows = rows.filter(row => {
             row.hidden = !row.dataset.search.toLowerCase().includes(term)
                 || (status !== 'all' && row.dataset.status !== status)
-                || (date && date.value !== 'all' && row.dataset.date !== date.value);
-            if (!row.hidden) count++;
-        }
+                || (date?.value && row.dataset.date.slice(0, 7) !== date.value);
+            return !row.hidden;
+        });
+        const count = visibleRows.length;
         query('[data-queue-empty]').hidden = count > 0;
         query('[data-queue-count]').textContent = count;
+
+        if (historyCount && historyEstimate && historyLastHandover) {
+            const total = visibleRows.reduce((sum, row) => sum + BigInt(row.dataset.totalCents), 0n);
+            const latestDate = visibleRows[0]?.dataset.date;
+            historyCount.textContent = count;
+            historyEstimate.textContent = formatRupiah(total);
+            historyLastHandover.textContent = latestDate ? latestDate.split('-').reverse().join('/') : '—';
+        }
     }
 
     function selectStatus(next) {
@@ -49,8 +68,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
     search.addEventListener('input', filter);
     date?.addEventListener('change', filter);
+    historyExport?.addEventListener('click', () => {
+        const url = new URL('export-riwayat.php', location.href);
+        if (date?.value) url.searchParams.set('bulan', date.value);
+        if (search.value.trim()) url.searchParams.set('cari', search.value.trim());
+        historyExport.href = url;
+    });
     query('[data-queue-reset]')?.addEventListener('click', () => {
-        date.value = 'all';
+        if (date) date.value = '';
         search.value = '';
         filter();
     });

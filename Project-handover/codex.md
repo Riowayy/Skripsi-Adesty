@@ -106,7 +106,7 @@ Laporan Penjualan: total/jumlah transaksi, grafik **horizontal produk terjual te
 ### Karyawan/Kasir — login
 
 **Tanpa sidebar**. Header ringkas dan **bottom navigation hanya 2 menu**:
-- `Penjualan` — active pada POS, grid produk, keranjang/kontrol jumlah, tunai dan QRIS statis, uang pembeli, Uang Pas/nominal cepat, kembalian, simpan transaksi dan daftar transaksi hari ini.
+- `Penjualan` — active pada POS, grid produk, keranjang/kontrol jumlah, tunai dan QRIS statis, input manual uang pembeli, kembalian, simpan transaksi dan daftar transaksi hari ini.
 - `Pesanan` — active pada daftar Pesanan Hari Ini (Intraday), pencarian/filter hari, daftar/detail, status menurut kebijakan yang telah disetujui.
 
 ### Pelanggan — tanpa login

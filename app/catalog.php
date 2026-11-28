@@ -8,10 +8,19 @@ const MONEY_MAX_CENTS = 99999999999999;
 
 function moneyCents(string $amount): ?int
 {
-    if (!preg_match('/\A([0-9]{1,12})(?:\.([0-9]{1,2}))?\z/', $amount, $parts)) {
+    if (preg_match('/\A([0-9]{1,12})(?:\.([0-9]{1,2}))?\z/', $amount, $parts)) {
+        $whole = $parts[1];
+        $fraction = $parts[2] ?? '';
+    } elseif (preg_match('/\A((?:[0-9]{1,3}(?:\.[0-9]{3})+)|[0-9]{1,12})(?:,([0-9]{1,2}))?\z/', $amount, $parts)) {
+        $whole = str_replace('.', '', $parts[1]);
+        $fraction = $parts[2] ?? '';
+    } else {
         return null;
     }
-    return (int) $parts[1] * 100 + (int) str_pad($parts[2] ?? '', 2, '0');
+    if (strlen($whole) > 12) {
+        return null;
+    }
+    return (int) $whole * 100 + (int) str_pad($fraction, 2, '0');
 }
 
 function decimalMoney(int $cents): string

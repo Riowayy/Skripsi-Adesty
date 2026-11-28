@@ -58,7 +58,7 @@ $totalOrders = array_sum($counts);
 
 <link rel="stylesheet" href="../assets/css/pages/owner-dashboard.css">
 <link rel="stylesheet" href="../assets/css/components/owner-sidebar.css">
-<script src="../assets/js/components/owner-sidebar.js" defer></script>
+<script src="../assets/js/components/owner-sidebar.js"></script>
 
 </head>
 <body class="bg-brand-bg text-brand-text font-sans antialiased h-screen overflow-hidden flex">

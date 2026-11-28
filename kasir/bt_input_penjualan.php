@@ -214,37 +214,38 @@ $sales = posSalesToday($pdo, $date);
 </div>
 <!-- Area Khusus QRIS Statis (Ditampilkan jika QRIS aktif) -->
 <div class="hidden p-3 bg-[#FCFBF7] border border-[#E4E5DF] rounded-lg flex flex-col items-center text-center gap-2" id="qrisSection">
-<div class="w-32 h-32 bg-white border border-[#E4E5DF] rounded-md flex flex-col items-center justify-center gap-1 text-[#184C3A] shadow-xs">
-<span aria-hidden="true" class="material-symbols-outlined text-4xl">qr_code_2</span>
-<span class="text-[11px] font-semibold">QRIS resmi toko</span>
-</div>
+<button class="group w-full max-w-[240px] overflow-hidden rounded-lg border border-[#E4E5DF] bg-white text-[#184C3A] transition-colors hover:border-[#184C3A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#184C3A]" id="qrisPreview" type="button" aria-label="Perbesar QRIS resmi toko">
+<img class="h-40 w-full object-contain p-2" src="../assets/img/qris.jpeg" alt="QRIS resmi Toko Berkat Ikhtiar">
+<span class="block pb-2 text-[11px] font-semibold">Tekan untuk perbesar</span>
+</button>
 <p class="text-[11px] text-[#5D6660] leading-snug">Gunakan QRIS resmi yang tersedia di toko dan periksa nominal yang diterima.</p>
 <label class="flex items-center gap-2 text-left text-xs font-semibold text-[#1C201D]">
 <input class="rounded border-[#E4E5DF] text-[#184C3A] focus:ring-[#184C3A]" id="qrisConfirmed" type="checkbox">
 Saya sudah memeriksa dan menerima pembayaran QRIS.
 </label>
 </div>
+<dialog class="m-0 h-dvh w-screen max-h-none max-w-none border-0 bg-transparent p-0 text-white backdrop:bg-black/90" id="qrisDialog" aria-label="QRIS resmi Toko Berkat Ikhtiar">
+<div class="relative flex h-full w-full items-center justify-center bg-black/90 p-4">
+<button class="absolute right-4 top-4 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-white/15 text-white transition-colors hover:bg-white/25 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white" id="qrisClose" type="button" aria-label="Tutup QRIS">
+<span aria-hidden="true" class="material-symbols-outlined">close</span>
+</button>
+<img class="max-h-[88vh] max-w-[92vw] rounded-lg bg-white object-contain shadow-2xl" src="../assets/img/qris.jpeg" alt="QRIS resmi Toko Berkat Ikhtiar untuk dipindai">
+</div>
+</dialog>
 <!-- Formulir Pembayaran (Uang Pembeli & Kembalian) -->
 <div class="flex flex-col gap-2">
 <label class="text-xs font-semibold text-[#1C201D]" for="buyerCashInput" id="cashInputLabel">Uang Pembeli (Rp)</label>
 <div class="relative">
 <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-[#5D6660]">Rp</span>
-<input class="w-full pl-9 pr-3 py-2 bg-[#FCFBF7] border border-[#E4E5DF] rounded-lg text-sm font-bold text-[#1C201D] focus:outline-none focus:border-[#184C3A] focus:ring-1 focus:ring-[#184C3A] transition-all" id="buyerCashInput" min="0" max="999999999999.99" step="0.01" type="number" inputmode="decimal">
-</div>
-<!-- 4 Tombol Cepat -->
-<div class="grid grid-cols-4 gap-1.5 pt-0.5" id="quickCash">
-<button class="py-1 px-1 bg-[#FCFBF7] hover:bg-[#F1EFE9] border border-[#E4E5DF] rounded text-[11px] font-semibold text-[#1C201D] transition-all" data-cash="exact" type="button">Uang Pas</button>
-<button class="py-1 px-1 bg-[#FCFBF7] hover:bg-[#F1EFE9] border border-[#E4E5DF] rounded text-[11px] font-semibold text-[#1C201D] transition-all" data-cash="20000" type="button">Rp20.000</button>
-<button class="py-1 px-1 bg-[#FCFBF7] hover:bg-[#F1EFE9] border border-[#E4E5DF] rounded text-[11px] font-semibold text-[#1C201D] transition-all" data-cash="50000" type="button">Rp50.000</button>
-<button class="py-1 px-1 bg-[#FCFBF7] hover:bg-[#F1EFE9] border border-[#E4E5DF] rounded text-[11px] font-semibold text-[#1C201D] transition-all" data-cash="100000" type="button">Rp100.000</button>
+<input class="w-full pl-9 pr-3 py-2 bg-[#FCFBF7] border border-[#E4E5DF] rounded-lg text-sm font-bold text-[#1C201D] focus:outline-none focus:border-[#184C3A] focus:ring-1 focus:ring-[#184C3A] transition-all" id="buyerCashInput" maxlength="18" type="text" inputmode="decimal" data-money-input>
 </div>
 <!-- Baris Kembalian -->
 <div class="p-2.5 bg-[#FCFBF7] border border-[#E4E5DF] rounded-lg flex flex-col gap-0.5 mt-1">
 <div class="flex items-center justify-between text-xs">
-<span class="font-medium text-[#5D6660]">Kembalian:</span>
+<span class="font-medium text-[#5D6660]" id="changeLabel">Kembalian:</span>
 <span class="font-bold text-sm text-[#C47A35]" id="displayChange">Rp0</span>
 </div>
-<span class="text-[11px] text-[#184C3A] font-medium" id="changeNote"></span>
+<span class="text-[11px] text-[#184C3A] font-medium" id="changeNote" aria-live="polite"></span>
 </div>
 </div>
 </div>
@@ -304,7 +305,8 @@ $time = (new DateTimeImmutable($sale['sold_at'], new DateTimeZone('UTC')))
 </section>
 </main>
 <!-- LOGIC SCRIPT -->
-<script src="../assets/js/pages/kasir-penjualan.js"></script>
+<script src="../assets/js/components/money-input.js?v=<?= filemtime(__DIR__ . '/../assets/js/components/money-input.js') ?>"></script>
+<script src="../assets/js/pages/kasir-penjualan.js?v=<?= filemtime(__DIR__ . '/../assets/js/pages/kasir-penjualan.js') ?>"></script>
 
 <?php
 $activePage = 'penjualan';

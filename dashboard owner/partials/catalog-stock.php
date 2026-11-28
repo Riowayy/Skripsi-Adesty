@@ -1,7 +1,7 @@
-<dialog id="stock-modal" class="m-auto w-full max-w-md rounded-2xl bg-surface-container-lowest p-6 text-on-surface shadow-2xl backdrop:bg-black/50" aria-labelledby="stock-title">
-  <h2 class="text-lg font-bold text-primary" id="stock-title">Atur Stok Harian</h2>
-  <p class="mt-1 text-sm text-on-surface-variant" id="stock-product"></p>
-  <form method="post" class="grid gap-3 mt-4" id="stock-form">
+<dialog class="rounded-2xl p-5 shadow-xl w-full max-w-sm bg-surface-container-lowest text-on-surface" id="stock-modal" aria-labelledby="stock-title">
+  <h2 class="font-bold text-primary" id="stock-title">Atur Stok Harian</h2>
+  <p class="mt-1 text-sm font-semibold" id="stock-product"></p>
+  <form method="post" action="kelola_produk.php?tanggal=<?= escapeHtml($stockDate) ?>" class="grid gap-3 mt-4" id="stock-form">
     <input type="hidden" name="csrf_token" value="<?= escapeHtml($catalogToken) ?>">
     <input type="hidden" name="action" value="stock_save">
     <input type="hidden" name="id">
@@ -10,7 +10,7 @@
     <p class="text-sm">Tanggal stok <?= escapeHtml($stockDate) ?> (WITA)</p>
     <label class="grid gap-1">
       Jumlah stok tersisa
-      <input class="rounded-lg bg-surface-container border-0" type="number" name="quantity" min="0" max="4294967295" required>
+      <input class="rounded-lg bg-surface-container border-0" type="number" name="quantity" min="0" max="<?= STOCK_MAX_QUANTITY ?>" step="1" required autofocus>
     </label>
     <label class="grid gap-1">
       Alasan pencatatan atau koreksi
