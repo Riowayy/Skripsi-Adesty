@@ -58,12 +58,11 @@ require __DIR__ . '/partials/navbar.php';
 <!-- END: TopNavbar -->
 <!-- BEGIN: HeroBanner -->
 <!-- Panoramic container with left content & right authentic food photography -->
-<section class="relative w-full h-[220px] rounded-2xl overflow-hidden mb-7 bg-[#0B3D2B] shadow-sm" data-purpose="hero-banner"><!-- Background Image Container -->
-<div class="absolute inset-0 w-full h-full overflow-hidden pointer-events-none">
-  <img data-customer-parallax alt="Aneka Kue Tradisional Jajanan Pasar di Atas Tampah Bambu" class="w-full h-full object-cover object-right" src="https://lh3.googleusercontent.com/aida/ALJJyrAvPofCYzcZI8deIkx2yXZyTE7sFBpkfReM-jnSEVL_Zl866VsGttiOwTaU9d4DIfSJxTT8LSi53y6xMaPfe2ltYe_H4w6OTRr3k76uQ4hNvjV_b2jcMrY8xoQ_I_lJJ_Ktvn1ozJ0DIGxt4mbR9ZZmWpzdwmfJF_DqjKnQO_EyNEi9N1rDkBXlkMZ8gZvsu8K6F-6ZRf5xOitjzsBX8xNtY">
-</div>
-<!-- Horizontal Gradient Overlay: Solid forest green on left blending smoothly into transparent on right -->
-<div class="absolute inset-0 pointer-events-none hero-gradient-overlay"></div>
+<section class="relative w-full h-[220px] rounded-2xl overflow-hidden mb-7 bg-[#0B3D2B] shadow-sm" data-purpose="hero-banner">
+<?php
+$heroImage = 'hero-kue-hari-ini.webp';
+require __DIR__ . '/partials/hero-kue.php';
+?>
 <!-- Hero Text Content -->
 <div class="relative z-10 h-full flex flex-col justify-center px-10 text-white max-w-xl">
   <!-- Breadcrumb Navigation -->

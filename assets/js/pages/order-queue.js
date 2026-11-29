@@ -15,6 +15,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const closeButtons = [...modal.querySelectorAll('[data-close-order-detail]')];
     const action = modal.querySelector('[data-order-action]');
     const pay = modal.querySelector('[data-confirm-payment]');
+    const mapLink = modal.querySelector('[data-order-map-link]');
     const actionError = modal.querySelector('[data-order-action-error]');
     const moneyFormatter = new Intl.NumberFormat('id-ID');
     let status = 'all';
@@ -117,6 +118,12 @@ document.addEventListener('DOMContentLoaded', () => {
             for (const field of modal.querySelectorAll('[data-order-field]')) {
                 field.textContent = data[field.dataset.orderField];
             }
+            if (data.directions_url) {
+                mapLink.href = data.directions_url;
+            } else {
+                mapLink.removeAttribute('href');
+            }
+            mapLink.hidden = !data.directions_url;
             const list = modal.querySelector('[data-order-items]');
             const template = modal.querySelector('[data-order-item-template]');
             list.replaceChildren();
@@ -209,7 +216,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!openedBy) return;
         if (event.key === 'Escape') closeDetail();
         if (event.key !== 'Tab') return;
-        const focusable = [...modal.querySelectorAll('button:not([hidden]):not(:disabled)')];
+        const focusable = [...modal.querySelectorAll('button:not([hidden]):not(:disabled), a[href]:not([hidden])')];
         const first = focusable[0];
         const last = focusable.at(-1);
         if (event.shiftKey && document.activeElement === first) {

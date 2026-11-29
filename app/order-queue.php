@@ -191,6 +191,7 @@ function loadOrderQueue(string $kind, ?int $actor = null, bool $history = false)
     if ($fulfillment === 'delivery' && $order['status'] === 'processing' && $next !== null) {
         $next[1] = 'Tandai Siap Diantar';
     }
+    $hasCoordinates = isset($order['latitude'], $order['longitude']);
     header('Content-Type: application/json; charset=utf-8');
     echo json_encode([
         'number' => $order['order_no'],
@@ -204,7 +205,12 @@ function loadOrderQueue(string $kind, ?int $actor = null, bool $history = false)
         'name' => $order['customer_name'],
         'email' => $order['customer_email'],
         'address' => $order['address'],
-        'coordinates' => $order['latitude'] === null ? 'Belum dipilih' : $order['latitude'] . ', ' . $order['longitude'],
+        'coordinates' => $hasCoordinates ? $order['latitude'] . ', ' . $order['longitude'] : 'Belum dipilih',
+        'directions_url' => $hasCoordinates ? 'https://www.google.com/maps/dir/?' . http_build_query([
+            'api' => 1,
+            'destination' => $order['latitude'] . ',' . $order['longitude'],
+            'dir_action' => 'navigate',
+        ]) : null,
         'total' => rupiah($order['estimated_total']),
         'notes' => $order['notes'] ?? 'Tidak ada catatan.',
         'payment' => $order['payment_method'] === 'cash' ? 'Tunai' : 'QRIS',

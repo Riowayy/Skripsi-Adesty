@@ -1,13 +1,23 @@
 # Handoff pengembangan Toko Berkat Ikhtiar
 
-Dokumen ini merangkum pekerjaan sampai Fase 7G dan pembaruan UI pasca-7G per 28 November 2026. Proyek berjalan di `C:/xampp/htdocs/skripsi-adesty` dengan PHP Native, PDO, MariaDB/MySQL InnoDB, HTML, CSS dan JavaScript vanilla. Aturan tanggal bisnis memakai `Asia/Makassar` (WITA).
+Dokumen ini merangkum pekerjaan dan pembaruan aplikasi hingga 29 November 2026. Proyek berjalan di `C:/xampp/htdocs/skripsi-adesty` dengan PHP Native, PDO, MariaDB/MySQL InnoDB, HTML, CSS dan JavaScript vanilla. Aturan tanggal bisnis memakai `Asia/Makassar` (WITA).
 
 ## Mulai sesi berikutnya
 
-1. Baca [AGENTS.md](AGENTS.md), [codex.md](codex.md), [skills.md](skills.md), [PRD](prd.md), dan [TRD](trd.md). Gunakan [DESIGN.md](DESIGN.md) dan halaman yang berjalan sebagai acuan visual.
+1. Baca [AGENTS.md](AGENTS.md), [codex.md](codex.md), [skills.md](skills.md), serta bagian [PRD](prd.md) dan [TRD](trd.md) yang relevan. Gunakan [DESIGN.md](DESIGN.md) dan halaman yang berjalan sebagai acuan visual. Pakai skill lokal yang sesuai, terapkan DRY, KISS, dan YAGNI, lalu lakukan satu pemeriksaan penyederhanaan dan uji terarah.
 2. Jalankan `git status --short` dan `git log --oneline`. Commit `e06ae55` adalah baseline frontend sebelum Fase 7A. Fondasi Fase 7A–7C dan fase integrasi berikutnya dicatat di commit terpisah.
 3. Jalankan Apache dan MariaDB di XAMPP. Buka `http://127.0.0.1/skripsi-adesty/login/login.php`. Pemilik masuk ke Dashboard Pemilik dan Kasir masuk ke Penjualan Harian. Halaman [Beranda Pelanggan](../pelanggan/dashboard_pelanggan.php) tersedia tanpa akun.
-4. Database lokal `berkat_ikhtiar` memakai skema dasar dan migrasi 002–003. Form Tambah Produk Fase 7I-B memerlukan migrasi 004 yang belum diterapkan ke database utama pada sesi ini. Untuk instalasi baru, ikuti [README database](../database/README.md). Buat akun melalui [CLI](../bin/create-user.php) bila diperlukan. Konfigurasi PDO web/CLI dan unggahan foto produk berada di `C:/xampp/berkat-ikhtiar`, di luar document root.
+4. Pemeriksaan skema baca-saja pada 29 November menemukan penanda migrasi 002–005 di database lokal `berkat_ikhtiar`. Untuk instalasi baru, ikuti [README database](../database/README.md). Buat akun melalui [CLI](../bin/create-user.php) bila diperlukan. Konfigurasi PDO web/CLI dan unggahan foto produk berada di `C:/xampp/berkat-ikhtiar`, di luar document root.
+
+## Pembaruan 29 November 2026
+
+- [Dashboard Pemilik](../dashboard%20owner/dashboard.php) menampilkan tooltip **Status Pesanan** saat segmen donut ditunjuk dengan mouse atau difokuskan dengan Tab. Label dan jumlah memakai data yang sama dengan legenda. Tujuh skenario Playwright lulus dengan data uji, termasuk pergantian segmen, fokus keyboard, grafik kosong, dan viewport sempit.
+- Detail di [Kelola Pesanan Pemilik](../dashboard%20owner/kelola_pesanan.php), [Riwayat Pemilik](../dashboard%20owner/riwayat.php), dan [Pesanan Harian Kasir](../kasir/pesanan_harian.php) memakai [tombol Google Maps bersama](../app/order-map-link.php) di bawah geotag. [Respons detail internal](../app/order-queue.php) menyusun URL petunjuk arah dari koordinat tersimpan. Tombol tersembunyi jika geotag kosong. Uji Playwright mencakup tujuan yang tepat, tab baru, keyboard, dan batas akses. JavaScript lama dapat mereproduksi geotag terlihat dengan tombol tersembunyi. Ketiga halaman kini memuat `order-queue.js` dengan versi berdasarkan waktu perubahan berkas. Regresi ini lulus di Apache dengan database terpisah. Navigasi di perangkat fisik belum diuji.
+- Dropdown **Semua Status** di Kelola Pesanan Pemilik memakai satu panah bawah. Dropdown **Jadwal Terdekat/Terjauh** memakai satu ikon panah atas-bawah. Enam pemeriksaan Playwright lulus, termasuk filter, pengurutan, keyboard, dan viewport sempit.
+- Jumlah pada [Form Pesanan Pelanggan](../pelanggan/form_pesanan.php) dan [keranjang POS Kasir](../kasir/bt_input_penjualan.php) bisa diketik atau diubah lewat tombol **+** dan **−**. Form Pelanggan memvalidasi bilangan bulat sesuai batas pengajuan. POS langsung menghitung ulang subtotal dan total saat jumlah valid, serta memblokir penyimpanan jika jumlah di luar batas stok. Tujuh skenario Playwright lulus dengan database terpisah, termasuk transaksi 237 pcs yang menyisakan 13 dari 250 pcs.
+- [Kue Hari Ini](../pelanggan/kue_harian.php) memakai [foto jajanan manis di tampah](../assets/img/hero-kue-hari-ini.webp). **Buat Pesanan Kue** memakai [foto risoles, pastel, dan tahu isi dalam kotak](../assets/img/hero-buat-pesanan-gorengan.webp). Kedua foto dibuat dengan ImageGen dan disajikan sebagai WebP lokal melalui [partial banner](../pelanggan/partials/hero-kue.php). Uji browser mencakup 390 px, 1440 px, reduced motion, dan latar hijau cadangan saat gambar gagal dimuat. [Foto kotak kue manis sebelumnya](../assets/img/hero-buat-pesanan-kue.webp) tersedia sebagai alternatif lokal.
+
+Lint PHP dan JavaScript yang diubah serta `git diff --check` lulus pada pemeriksaan terkait. Perubahan sesi ini tidak memerlukan migrasi. Saat handoff diperbarui, `HEAD` berada di `7615097`, staging kosong, dan perubahan masih tersimpan di working tree.
 
 ## Riwayat perubahan
 
@@ -70,9 +80,9 @@ Dokumen ini merangkum pekerjaan sampai Fase 7G dan pembaruan UI pasca-7G per 28 
 ## Pekerjaan yang masih terbuka
 
 - Pemilik perlu melengkapi katalog, foto produk, dan stok tanggal WITA yang ingin ditawarkan. QRIS resmi toko tersedia di `assets/img/qris.jpeg` dan pembayaran diperiksa manual.
-- Pembatalan, penanganan jadwal yang tidak terpenuhi, pengantaran, cek status publik, dan perubahan rincian menunggu keputusan terkait D-04, D-05, D-07, dan D-08. Pilihan Diantar tetap terlihat pada form dan dinonaktifkan sampai D-05 diputuskan.
+- Pembatalan, penanganan jadwal yang tidak terpenuhi, cek status publik, dan perubahan rincian masih menunggu keputusan terkait D-04, D-07, dan D-08. Pilihan **Diantar ke Alamat** sudah aktif dan petugas dapat membuka petunjuk arah dari geotag pesanan.
 - Tombol Lihat Spreadsheet masih dinonaktifkan sampai integrasi Google Sheets diputuskan pada D-09. Unggahan bukti bayar menunggu D-10.
-- Gambar hero Kue Hari Ini dan Form Pesanan masih menggunakan sumber eksternal yang pada audit Fase 6 mengembalikan HTML; ganti bila aset resmi yang sesuai tersedia. Halaman pelanggan kini juga memuat GSAP, Motion, dan Lenis dari CDN, sehingga animasi bergantung pada koneksi CDN. [Audit Fase 6](../FRONTEND_AUDIT.md) tetap merupakan catatan historis sebelum integrasi backend dan animasi terbaru.
+- Halaman pelanggan memuat GSAP, Motion, dan Lenis dari CDN. [Audit Fase 6](../FRONTEND_AUDIT.md) memuat kondisi sebelum integrasi backend dan pembaruan banner lokal.
 
 ## Verifikasi perubahan setelah Fase 7G
 

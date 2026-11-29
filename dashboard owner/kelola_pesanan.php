@@ -134,23 +134,23 @@ require __DIR__ . '/partials/sidebar.php';
 <div class="flex flex-wrap sm:flex-nowrap items-center gap-3">
 <!-- Dropdown Status (Single Elegant Chevron) -->
 <div class="relative min-w-[170px] w-full sm:w-auto">
-<select class="w-full appearance-none bg-[#FCFBF7] border border-[#E4E5DF] text-[#25302B] text-sm font-medium py-2.5 pl-3.5 pr-9 rounded-xl focus:outline-none focus:border-[#184C3A] focus:ring-1 focus:ring-[#184C3A] cursor-pointer" id="statusFilter" data-queue-status aria-label="Filter status">
+<select class="w-full appearance-none bg-none bg-[#FCFBF7] border border-[#E4E5DF] text-[#25302B] text-sm font-medium py-2.5 pl-3.5 pr-9 rounded-xl focus:outline-none focus:border-[#184C3A] focus:ring-1 focus:ring-[#184C3A] cursor-pointer" id="statusFilter" data-queue-status aria-label="Filter status">
 <option value="all">Semua Status</option>
 <option value="submitted">Menunggu Pemeriksaan</option>
 <option value="processing">Diproses</option>
 <option value="ready">Selesai</option>
 </select>
-<span class="material-symbols-outlined pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[18px] text-gray-500">
+<span aria-hidden="true" class="material-symbols-outlined pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[18px] text-gray-500">
               expand_more
             </span>
 </div>
 <!-- Dropdown Urutan -->
 <div class="relative min-w-[185px] w-full sm:w-auto">
-<select class="w-full appearance-none bg-[#FCFBF7] border border-[#E4E5DF] text-[#25302B] text-sm font-medium py-2.5 pl-3.5 pr-9 rounded-xl focus:outline-none focus:border-[#184C3A] focus:ring-1 focus:ring-[#184C3A] cursor-pointer" id="sortFilter" data-queue-sort aria-label="Urutkan jadwal">
+<select class="w-full appearance-none bg-none bg-[#FCFBF7] border border-[#E4E5DF] text-[#25302B] text-sm font-medium py-2.5 pl-3.5 pr-9 rounded-xl focus:outline-none focus:border-[#184C3A] focus:ring-1 focus:ring-[#184C3A] cursor-pointer" id="sortFilter" data-queue-sort aria-label="Urutkan jadwal">
 <option value="asc">Jadwal Terdekat</option>
 <option value="desc">Jadwal Terjauh</option>
 </select>
-<span class="material-symbols-outlined pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[18px] text-gray-500">
+<span aria-hidden="true" class="material-symbols-outlined pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[18px] text-gray-500">
               swap_vert
             </span>
 </div>
@@ -257,6 +257,7 @@ require __DIR__ . '/partials/sidebar.php';
 <p class="text-xs text-[#25302B] leading-relaxed" id="modalCustomerAddress" data-order-field="address"></p>
 <div class="mt-2.5">
 <span class="text-xs text-[#6B7280]">Geotag</span> <span class="text-xs" data-order-field="coordinates"></span>
+<?php require __DIR__ . '/../app/order-map-link.php'; ?>
 </div>
 </div>
 </div>
@@ -329,7 +330,7 @@ require __DIR__ . '/partials/sidebar.php';
 </div>
 </div>
 </div>
-<script src="../assets/js/pages/order-queue.js"></script>
+<script src="../assets/js/pages/order-queue.js?v=<?= filemtime(__DIR__ . '/../assets/js/pages/order-queue.js') ?>"></script>
 
 
 

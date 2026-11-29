@@ -176,11 +176,11 @@ require __DIR__ . '/partials/sidebar.php';
       <!-- KIRI: Donut Chart Besar (lg:col-span-4) -->
       <div class="lg:col-span-4 flex items-center justify-center">
         <div class="relative w-56 h-56 flex items-center justify-center shrink-0">
-          <svg class="w-full h-full -rotate-90" viewBox="0 0 100 100" aria-hidden="true" data-order-donut>
+          <svg class="w-full h-full -rotate-90" viewBox="0 0 100 100" role="group" aria-label="Diagram status pesanan" data-order-donut>
             <!-- Background Track -->
-            <circle cx="50" cy="50" fill="none" r="38" stroke="#F4F0E8" stroke-width="12"></circle>
+            <circle cx="50" cy="50" fill="none" r="38" stroke="#F4F0E8" stroke-width="12" aria-hidden="true"></circle>
             <?php $offset = 0; ?>
-            <?php foreach ($segments as $state => [, , $color]): ?>
+            <?php foreach ($segments as $state => [$label, , $color]): ?>
             <?php
             $count = (int) ($counts[$state] ?? 0);
             if ($count === 0) {
@@ -189,6 +189,8 @@ require __DIR__ . '/partials/sidebar.php';
             $share = 100 * $count / $totalOrders;
             ?>
             <circle cx="50" cy="50" r="38" pathLength="100" fill="none" stroke="<?= escapeHtml($color) ?>"
+                class="focus:outline-none focus-visible:[stroke-width:14]"
+                role="img" tabindex="0" aria-label="<?= escapeHtml($label) ?> · <?= $count ?> pesanan" data-donut-segment
                 stroke-dasharray="<?= number_format($share, 6, '.', '') ?> 100"
                 stroke-dashoffset="<?= number_format(-$offset, 6, '.', '') ?>" stroke-width="12"></circle>
             <?php $offset += $share; ?>
@@ -199,6 +201,8 @@ require __DIR__ . '/partials/sidebar.php';
             <span class="text-[36px] font-bold text-brand-text leading-none tracking-tight" id="dashboard-orders-total"><?= (int) $totalOrders ?></span>
             <span class="text-[12px] text-brand-muted font-medium mt-1">Total Pesanan</span>
           </div>
+          <div class="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 z-10 whitespace-nowrap rounded-md bg-brand-text px-2.5 py-1 text-[12px] font-medium text-white shadow-md"
+               data-donut-tooltip aria-hidden="true" hidden></div>
         </div>
       </div>
 
@@ -235,4 +239,28 @@ require __DIR__ . '/partials/sidebar.php';
 </section>
 </main>
 </div>
+<script>
+  const donut = document.querySelector('[data-order-donut]');
+  const donutTooltip = document.querySelector('[data-donut-tooltip]');
+  let hoveredSegment = null;
+
+  function updateDonutTooltip(focused = document.activeElement) {
+    const segment = focused?.matches('[data-donut-segment]:focus-visible') ? focused : hoveredSegment;
+    donutTooltip.hidden = segment === null;
+    donutTooltip.textContent = segment?.getAttribute('aria-label') ?? '';
+  }
+
+  donut.querySelectorAll('[data-donut-segment]').forEach(segment => {
+    segment.addEventListener('pointerenter', () => {
+      hoveredSegment = segment;
+      updateDonutTooltip();
+    });
+    segment.addEventListener('pointerleave', () => {
+      hoveredSegment = null;
+      updateDonutTooltip();
+    });
+  });
+  donut.addEventListener('focusin', event => updateDonutTooltip(event.target));
+  donut.addEventListener('focusout', event => updateDonutTooltip(event.relatedTarget));
+</script>
 </body></html>

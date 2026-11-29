@@ -230,6 +230,7 @@ $inProgress = ($counts['submitted'] ?? 0) + ($counts['processing'] ?? 0);
 <div>
 <span class="font-body-sm text-body-sm text-on-surface-variant block">Geotag</span>
 <span class="font-title-md text-title-md text-on-surface" id="modal-order-coordinates" data-order-field="coordinates"></span>
+<?php require __DIR__ . '/../app/order-map-link.php'; ?>
 </div>
 <div>
 <span class="font-body-sm text-body-sm text-on-surface-variant block">Alamat Email</span>
@@ -285,7 +286,7 @@ $inProgress = ($counts['submitted'] ?? 0) + ($counts['processing'] ?? 0);
 </div>
 </div>
 <!-- Interactive JavaScript logic -->
-<script src="../assets/js/pages/order-queue.js"></script>
+<script src="../assets/js/pages/order-queue.js?v=<?= filemtime(__DIR__ . '/../assets/js/pages/order-queue.js') ?>"></script>
 </div></main>
 <?php
 $activePage = 'pesanan';

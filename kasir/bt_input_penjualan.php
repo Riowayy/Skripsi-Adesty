@@ -181,6 +181,7 @@ $qrisProofs = posQrisProofNumbers($pdo, $sales, (int) $cashier['id']);
 <div class="flex flex-col gap-2.5 max-h-[260px] overflow-y-auto pr-0.5" id="cartItemList">
 <p class="p-2.5 text-xs text-[#5D6660]" id="emptyCart">Keranjang masih kosong.</p>
 </div>
+<p class="text-xs text-red-700" id="cartQuantityError" role="status" hidden></p>
 <template id="cartItemTemplate">
 <div class="p-2.5 bg-[#FCFBF7] rounded-lg border border-[#E4E5DF] flex flex-col gap-1.5">
 <div class="flex items-center justify-between">
@@ -193,7 +194,7 @@ $qrisProofs = posQrisProofNumbers($pdo, $sales, (int) $cashier['id']);
 <div class="flex items-center justify-between pt-1">
 <div class="flex items-center border border-[#E4E5DF] rounded bg-white overflow-hidden">
 <button type="button" data-decrease class="w-6 h-6 flex items-center justify-center hover:bg-[#F1EFE9] text-[#1C201D] transition-colors text-xs font-bold leading-none">&minus;</button>
-<span class="w-7 text-center text-xs font-semibold text-[#1C201D]" data-quantity></span>
+<input class="h-6 w-24 border-0 bg-transparent px-1 py-0 text-center text-xs font-semibold text-[#1C201D] focus:ring-inset focus:ring-[#184C3A] invalid:text-red-700" data-quantity type="number" inputmode="numeric" min="1" step="1" required aria-describedby="cartQuantityError">
 <button type="button" data-increase class="w-6 h-6 flex items-center justify-center hover:bg-[#F1EFE9] text-[#1C201D] transition-colors text-xs font-bold leading-none">+</button>
 </div>
 <span class="text-xs font-bold text-[#184C3A]" data-subtotal></span>

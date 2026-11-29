@@ -48,3 +48,55 @@ Sebelum mengubah kode, baca **`codex.md`**, **`skills.md`** (registry skill dan 
 - `skills.md` adalah rekomendasi/registry, **bukan bukti** bahwa suatu skill sudah terpasang atau berjalan. Sebelum mengandalkan skill eksternal, audit folder lokal dan verifikasi nama/isi `SKILL.md`.
 - Aktifkan hanya skill yang relevan untuk tugas dan tidak bertentangan dengan PHP Native, PRD/TRD, atau instruksi terbaru pengguna. Jangan otomatis menginstal/mengaktifkan skill baru tanpa peninjauan.
 - Prioritaskan pemeriksaan reusable/lean code, debugging, keamanan, database, Black Box Testing, fidelity UI, dan bukti verifikasi. Laporkan skill yang benar-benar dipakai, bukan sekadar direkomendasikan.
+
+## Kebijakan Minimal Code Changes & Safe Cleanup
+
+1. Sebelum menulis kode baru, telusuri implementasi dan
+   dependensi yang sudah tersedia. Gunakan kembali fungsi,
+   komponen, query, dan utility yang sesuai.
+
+2. Utamakan perubahan terkecil yang memenuhi kebutuhan.
+   Jangan menulis ulang file, halaman, atau modul yang
+   sudah berfungsi apabila perubahan lokal sudah cukup.
+
+3. Jangan menambah helper, class, wrapper, dependency,
+   migrasi, atau file baru tanpa kebutuhan nyata.
+
+4. Identifikasi kode berulang, kode mati, import tidak
+   digunakan, dan implementasi yang sudah digantikan.
+
+5. Sebelum menghapus kode, periksa seluruh referensi,
+   pemanggil, route, dan kemungkinan penggunaan dinamis.
+
+6. Hapus kode yang terbukti tidak digunakan dan berkaitan
+   langsung dengan perubahan. Jangan melakukan cleanup
+   besar-besaran di luar cakupan tugas.
+
+7. Hindari refactor spekulatif dan abstraksi untuk
+   kebutuhan yang belum ada (YAGNI).
+
+8. Jangan mengorbankan validasi, keamanan, transaksi
+   database, atau keterbacaan demi mengurangi baris kode.
+
+9. Setelah implementasi, lakukan satu lean pass:
+   - Periksa duplikasi baru.
+   - Hapus kode sementara yang tidak diperlukan.
+   - Periksa fungsi yang dapat digunakan kembali.
+   - Pastikan tidak ada perubahan di luar scope.
+
+10. Lakukan pengujian terarah dan laporkan perubahan
+    serta penghapusan kode yang benar-benar dilakukan.
+
+    ## Efisiensi Eksekusi Agent
+
+- Baca hanya dokumentasi dan file yang relevan dengan tugas.
+- Jangan membaca ulang seluruh PRD/TRD jika konteks
+  yang diperlukan sudah tersedia dan belum berubah.
+- Jangan membuat dokumentasi tambahan tanpa diminta.
+- Batasi pengujian pada 5–8 skenario terarah sesuai risiko.
+- Gunakan database pengujian terpisah.
+- Jangan membuat screenshot, video, atau trace otomatis
+  kecuali diminta.
+- Jangan mengulang pengujian yang sudah lulus jika tidak
+  ada perubahan yang memengaruhi area tersebut.
+- Jangan melakukan commit atau push tanpa instruksi.

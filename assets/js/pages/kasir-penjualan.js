@@ -6,6 +6,7 @@
     const confirmed = find('qrisConfirmed');
     const cartList = find('cartItemList');
     const emptyCart = find('emptyCart');
+    const cartQuantityError = find('cartQuantityError');
     const cards = [...document.querySelectorAll('.product-card')];
     const cart = new Map();
     const storageKey = 'berkat-pos:' + location.pathname;
@@ -69,6 +70,11 @@
     }
 
     function updatePayment() {
+        const invalidQuantity = cartList.querySelector('[data-quantity]:invalid');
+        cartQuantityError.hidden = invalidQuantity === null;
+        cartQuantityError.textContent = invalidQuantity
+            ? 'Masukkan jumlah bulat antara 1 dan ' + money.format(Number(invalidQuantity.max)) + ' sesuai stok.'
+            : '';
         const isCash = method === 'cash';
         const received = isCash ? readCash() : null;
         const sufficient = received !== null && received >= total;
@@ -93,7 +99,7 @@
         cashInput.setAttribute('aria-invalid', String(invalidCash || underpaid));
         find('posControls').disabled = !!pending || saving;
         save.disabled = saving || (!pending &&
-            (!cart.size || total > maxCents || (isCash ? !sufficient : !confirmed.checked || !camera.photo)));
+            (!cart.size || invalidQuantity || total > maxCents || (isCash ? !sufficient : !confirmed.checked || !camera.photo)));
         find('saveLabel').textContent = saving ? 'Menyimpan transaksi…' : pending ? 'Periksa transaksi yang sama' : 'Simpan Transaksi';
         for (const card of cards) {
             card.querySelector('[data-add]').disabled = !!pending || (cart.get(card.dataset.id)?.quantity || 0) >= Number(card.dataset.stock);
@@ -104,24 +110,33 @@
         cartList.replaceChildren();
         emptyCart.hidden = cart.size > 0;
         cartList.append(emptyCart);
-        let quantity = 0;
-        total = 0n;
         for (const item of cart.values()) {
-            const subtotal = item.price * BigInt(item.quantity);
-            quantity += item.quantity;
-            total += subtotal;
             const row = find('cartItemTemplate').content.firstElementChild.cloneNode(true);
             row.dataset.id = item.id;
             row.querySelector('[data-name]').textContent = item.name;
             row.querySelector('[data-unit-price]').textContent = rupiah(item.price) + ' / ' + item.unit;
-            row.querySelector('[data-quantity]').textContent = item.quantity;
-            row.querySelector('[data-subtotal]').textContent = rupiah(subtotal);
+            const input = row.querySelector('[data-quantity]');
+            input.value = item.quantity;
+            input.max = item.stock;
+            input.setAttribute('aria-label', 'Jumlah ' + item.name);
             row.querySelector('[data-remove]').setAttribute('aria-label', 'Hapus ' + item.name);
             row.querySelector('[data-decrease]').setAttribute('aria-label', 'Kurangi ' + item.name);
-            const increase = row.querySelector('[data-increase]');
-            increase.setAttribute('aria-label', 'Tambah jumlah ' + item.name);
-            increase.disabled = item.quantity >= item.stock;
+            row.querySelector('[data-increase]').setAttribute('aria-label', 'Tambah jumlah ' + item.name);
             cartList.append(row);
+        }
+        updateCartTotals();
+    }
+
+    function updateCartTotals() {
+        let quantity = 0;
+        total = 0n;
+        for (const row of cartList.querySelectorAll('[data-id]')) {
+            const item = cart.get(row.dataset.id);
+            const subtotal = item.price * BigInt(item.quantity);
+            quantity += item.quantity;
+            total += subtotal;
+            row.querySelector('[data-subtotal]').textContent = rupiah(subtotal);
+            row.querySelector('[data-increase]').disabled = item.quantity >= item.stock;
         }
         find('summaryTotalQty').textContent = money.format(quantity);
         find('summaryTotalPrice').textContent = rupiah(total);
@@ -174,6 +189,20 @@
         if (button.hasAttribute('data-decrease')) item.quantity--;
         if (button.hasAttribute('data-remove') || item.quantity === 0) cart.delete(item.id);
         renderCart();
+    });
+    cartList.addEventListener('input', event => {
+        const input = event.target;
+        if (!input.matches('[data-quantity]') || pending) return;
+        const item = cart.get(input.closest('[data-id]').dataset.id);
+        if (!input.validity.valid || item.quantity === input.valueAsNumber) {
+            updatePayment();
+            return;
+        }
+        item.quantity = input.valueAsNumber;
+        updateCartTotals();
+    });
+    cartList.addEventListener('keydown', event => {
+        if (event.key === 'Enter' && event.target.matches('[data-quantity]')) event.preventDefault();
     });
     find('clearCart').addEventListener('click', () => {
         cart.clear();

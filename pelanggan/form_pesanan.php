@@ -89,12 +89,17 @@ require __DIR__ . '/partials/navbar.php';
 <!-- END: MainHeader -->
 <!-- BEGIN: HeroSection -->
 <section class="max-w-7xl mx-auto px-4 sm:px-8 mt-4" data-purpose="hero-banner">
-<div data-customer-parallax class="hero-banner-bg rounded-3xl min-h-[220px] sm:min-h-[240px] p-6 sm:p-10 flex flex-col justify-center text-white relative shadow-sm overflow-hidden"><div class="relative z-10 max-w-xl"><div class="flex items-start gap-4"><div class="w-1.5 h-12 bg-[#4ade80] rounded-full mt-1 shrink-0"></div><div><h2 class="text-2xl sm:text-4xl lg:text-[42px] font-hero font-bold tracking-tight text-white leading-tight">Buat Pesanan Kue</h2><p class="mt-2 text-xs sm:text-sm text-green-50/90 leading-relaxed font-normal">Lengkapi data pemesan, pilih kue, tentukan jumlah dan jadwal penerimaan, lalu ajukan pesanan Anda.</p></div></div></div></div>
+<div class="bg-[#0B3D2B] rounded-3xl min-h-[220px] sm:min-h-[240px] p-6 sm:p-10 flex flex-col justify-center text-white relative shadow-sm overflow-hidden">
+<?php
+$heroImage = 'hero-buat-pesanan-gorengan.webp';
+require __DIR__ . '/partials/hero-kue.php';
+?>
+<div class="relative z-10 max-w-xl"><div class="flex items-start gap-4"><div class="w-1.5 h-12 bg-[#4ade80] rounded-full mt-1 shrink-0"></div><div><h2 class="text-2xl sm:text-4xl lg:text-[42px] font-hero font-bold tracking-tight text-white leading-tight">Buat Pesanan Kue</h2><p class="mt-2 text-xs sm:text-sm text-green-50/90 leading-relaxed font-normal">Lengkapi data pemesan, pilih kue, tentukan jumlah dan jadwal penerimaan, lalu ajukan pesanan Anda.</p></div></div></div></div>
 </section>
 <!-- END: HeroSection -->
 <!-- BEGIN: MainContentGrid -->
 <main class="max-w-7xl mx-auto px-4 sm:px-8 mt-6">
-<form method="post" action="form_pesanan.php" id="order-form" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start" data-max-quantity="<?= ORDER_MAX_QUANTITY ?>" data-max-items="<?= ORDER_MAX_ITEMS ?>">
+<form method="post" action="form_pesanan.php" id="order-form" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start" data-max-items="<?= ORDER_MAX_ITEMS ?>">
 <input type="hidden" name="csrf_token" value="<?= escapeHtml($csrf) ?>">
 <input type="hidden" name="draft" value="<?= escapeHtml($draftKey) ?>">
 <input type="hidden" name="items" id="order-items" value="<?= $value('items', 8192) ?>">
@@ -224,14 +229,14 @@ Gunakan Lokasi Saya
 </div>
 <!-- Stepper Quantity -->
 <div class="sm:col-span-3">
-<label class="block text-xs font-bold text-gray-700 mb-1.5">
+<label class="block text-xs font-bold text-gray-700 mb-1.5" for="qty-val">
                 Jumlah <span class="text-red-500">*</span>
 </label>
 <div class="flex items-center justify-between border border-[#d8e2dc] rounded-xl bg-white px-2 py-1">
 <button aria-label="Kurangi jumlah" class="w-8 h-8 rounded-lg flex items-center justify-center text-[#184c3a] bg-[#eef6f0] hover:bg-[#dbeee0] font-bold text-base transition-colors" id="btn-minus" type="button">
                   −
                 </button>
-<span class="font-semibold text-gray-800 text-sm px-2" id="qty-val">1</span>
+<input class="min-w-0 flex-1 rounded-md border-0 bg-transparent px-1 py-1 text-center text-sm font-semibold text-gray-800 focus:ring-[#184c3a] [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none" id="qty-val" type="number" inputmode="numeric" min="1" max="<?= ORDER_MAX_QUANTITY ?>" step="1" value="1">
 <button aria-label="Tambah jumlah" class="w-8 h-8 rounded-lg flex items-center justify-center text-[#184c3a] bg-[#eef6f0] hover:bg-[#dbeee0] font-bold text-base transition-colors" id="btn-plus" type="button">
                   +
                 </button>
@@ -472,7 +477,7 @@ Saat Pengajuan
 </main>
 <!-- END: MainContentGrid -->
 <!-- BEGIN: InteractiveScript -->
-<script src="../assets/js/pages/pelanggan-pesanan.js"></script>
+<script src="../assets/js/pages/pelanggan-pesanan.js?v=<?= filemtime(__DIR__ . '/../assets/js/pages/pelanggan-pesanan.js') ?>"></script>
 <script>
 (() => {
     const qrisPanel = document.getElementById('customer-qris-panel');

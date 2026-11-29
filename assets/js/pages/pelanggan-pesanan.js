@@ -5,16 +5,18 @@ document.addEventListener('DOMContentLoaded', () => {
     const summary = find('summary-items-list');
     const empty = find('empty-state-view');
     const hiddenItems = find('order-items');
+    const quantityInput = find('qty-val');
+    const minus = find('btn-minus');
+    const plus = find('btn-plus');
     const error = find('order-error');
     const submit = find('btn-ajukan-pesanan');
     const products = new Map([...select.options].filter(option => option.value).map(option => [
         option.value, {name: option.dataset.name, price: BigInt(option.dataset.price)},
     ]));
     const cart = new Map();
-    const maxQty = Number(form.dataset.maxQuantity);
+    const maxQty = Number(quantityInput.max);
     const maxItems = Number(form.dataset.maxItems);
     const number = new Intl.NumberFormat('id-ID');
-    let quantity = 1;
 
     function formatMoney(cents) {
         const fraction = cents % 100n;
@@ -50,10 +52,13 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function setQuantity(next) {
-        quantity = next;
-        find('qty-val').textContent = quantity;
-        find('btn-minus').disabled = quantity === 1;
-        find('btn-plus').disabled = quantity === maxQty;
+        quantityInput.value = next;
+        updateQuantityButtons();
+    }
+
+    function updateQuantityButtons() {
+        minus.disabled = quantityInput.valueAsNumber === 1;
+        plus.disabled = quantityInput.valueAsNumber === maxQty;
     }
 
     try {
@@ -66,13 +71,30 @@ document.addEventListener('DOMContentLoaded', () => {
         cart.clear();
     }
 
-    find('btn-minus').addEventListener('click', () => setQuantity(Math.max(1, quantity - 1)));
-    find('btn-plus').addEventListener('click', () => setQuantity(Math.min(maxQty, quantity + 1)));
-    find('btn-tambah-kue').addEventListener('click', () => {
+    for (const [button, step] of [[minus, -1], [plus, 1]]) {
+        button.addEventListener('click', () => {
+            const current = Math.trunc(quantityInput.valueAsNumber || 1);
+            setQuantity(Math.max(1, Math.min(maxQty, current + step)));
+        });
+    }
+    quantityInput.addEventListener('input', updateQuantityButtons);
+    const addItem = find('btn-tambah-kue');
+    quantityInput.addEventListener('keydown', event => {
+        if (event.key !== 'Enter') return;
+        event.preventDefault();
+        addItem.click();
+    });
+    addItem.addEventListener('click', () => {
         const id = select.value;
         if (!products.has(id)) {
             showError('Pilih kue yang akan dipesan.');
             select.focus();
+            return;
+        }
+        const quantity = quantityInput.valueAsNumber;
+        if (!Number.isInteger(quantity) || quantity < 1 || quantity > maxQty) {
+            showError('Masukkan jumlah kue antara 1 dan ' + number.format(maxQty) + '.');
+            quantityInput.focus();
             return;
         }
         const count = (cart.get(id) || 0) + quantity;

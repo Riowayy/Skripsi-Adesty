@@ -24,9 +24,7 @@
 
 #category-filter,
 #type-filter,
-#form-category,
-#statusFilter,
-#sortFilter {
+#form-category {
   -webkit-appearance: none !important;
   appearance: none !important;
   background-image: none !important;

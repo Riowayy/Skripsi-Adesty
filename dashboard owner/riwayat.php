@@ -205,6 +205,7 @@ require __DIR__ . '/partials/sidebar.php';
 <div>
 <span class="font-body-sm text-body-sm text-on-surface-variant block">Geotag</span>
 <span class="font-body-md text-body-md text-on-surface font-medium" id="modalCustomerCoordinates" data-order-field="coordinates"></span>
+<?php require __DIR__ . '/../app/order-map-link.php'; ?>
 </div>
 <div>
 <span class="font-body-sm text-body-sm text-on-surface-variant block">Email</span>
@@ -301,5 +302,5 @@ require __DIR__ . '/partials/sidebar.php';
 </div>
 </div>
 <!-- Interactive JavaScript logic -->
-<script src="../assets/js/pages/order-queue.js"></script>
+<script src="../assets/js/pages/order-queue.js?v=<?= filemtime(__DIR__ . '/../assets/js/pages/order-queue.js') ?>"></script>
 </div></main></div></body></html>
