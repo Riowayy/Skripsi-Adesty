@@ -4,15 +4,6 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/google-sheets-sync.php';
 
-function orderPaymentTimingLabel(?string $timing, string $fulfillment = 'pickup'): string
-{
-    return match ($timing) {
-        'submission' => 'Saat Pengajuan',
-        'pickup' => $fulfillment === 'delivery' ? 'Saat Diterima' : 'Saat Pengambilan',
-        default => 'Belum tercatat',
-    };
-}
-
 function canConfirmOrderPayment(array $order): bool
 {
     return in_array($order['fulfillment_method'], ORDER_FULFILLMENT_METHODS, true)

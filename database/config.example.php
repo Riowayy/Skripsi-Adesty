@@ -12,4 +12,16 @@ return [
         'spreadsheet_url' => '',
         'SYNC_TOKEN' => '',
     ],
+    'mail' => [
+        'host' => 'smtp.gmail.com',
+        'port' => 587,
+        'encryption' => 'tls',
+        'username' => '',
+        'password' => '',
+        'from_email' => '',
+        'from_name' => 'Toko Berkat Ikhtiar',
+        'owner_email' => '',
+        'cashier_email' => '',
+        'order_notifications_enabled' => false,
+    ],
 ];

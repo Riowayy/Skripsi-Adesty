@@ -11,6 +11,37 @@ Fase 7A mengaktifkan login dan hak akses. Fase 7B mengintegrasikan katalog dan s
 - Bootstrap mengatur zona waktu PHP ke `Asia/Makassar` dan koneksi basis data ke UTC. Kolom `DATETIME` menggunakan UTC, sementara `stock_date` menggunakan tanggal bisnis WITA.
 - Apache XAMPP memakai `.htaccess` untuk menolak akses HTTP ke `config.php`, skema, CLI, partial, dokumen handover dan metadata Git. Sertakan `.htaccess` ketika membuat ZIP dan pastikan `http://127.0.0.1/skripsi-adesty/config.php` mengembalikan HTTP 403 pada laptop tujuan.
 
+## SMTP (Fase 8A)
+
+- Dari root proyek, jalankan `composer install` dengan PHP XAMPP dan ekstensi OpenSSL aktif. Composer memasang versi PHPMailer yang dikunci di `composer.lock`.
+- Tambahkan blok `mail` dari [config.example.php](config.example.php) ke array dalam `config.php` lokal. Isi akun SMTP dan alamat pengirim yang diizinkan oleh penyedia. `owner_email` dan `cashier_email` disiapkan untuk fase notifikasi.
+- Contoh Gmail memakai `smtp.gmail.com`, port `587`, dan `encryption` bernilai `tls` (STARTTLS). Gunakan alamat Gmail lengkap sebagai `username` dan [App Password Google](https://support.google.com/accounts/answer/185833) jika akun mendukungnya. Untuk penyedia lain, isi host dan port yang sesuai. Gunakan `ssl` untuk TLS implisit jika ditentukan oleh penyedia.
+- Uji dari PowerShell dengan alamat kotak masuk uji yang Anda kendalikan.
+
+  ```powershell
+  & 'C:/xampp/php/php.exe' bin/test-smtp.php inbox-uji@example.com
+  ```
+
+  Setelah server SMTP menerima pesan, periksa kotak masuk dan folder spam. CLI uji memerlukan alamat penerima eksplisit.
+
+## Antrean email (Fase 8B)
+
+- [Migrasi 007](migrations/007_email_outbox.sql) membuat tabel `email_outbox`. Terapkan sekali pada skema aplikasi saat siap mengaktifkan antrean. Akun aplikasi memerlukan `SELECT`, `INSERT`, dan `UPDATE` pada tabel ini.
+- Panggil `queueOrderEmail()` dengan ID pesanan, jenis notifikasi, penerima, dan isi pesan dalam transaksi pesanan. Gunakan ID antrean yang dikembalikan untuk memanggil `syncOrderEmail()` sesudah commit. Untuk identitas yang sama, antrean memakai isi pesan pertama.
+- Jalankan `php bin/sync-email.php` dari root proyek. Satu pemanggilan memproses maksimal 10 event yang jatuh tempo. Event gagal dicoba kembali setelah lima menit, dengan batas lima percobaan total.
+- Jika proses berhenti saat mengirim, event dengan sisa percobaan dapat diproses kembali. Jika server SMTP sudah menerima pesan dan proses berhenti sebelum mencatat status `sent`, retry dapat mengirim salinan.
+
+## Notifikasi pesanan untuk petugas (Fase 8C)
+
+- Terapkan migrasi 007 dan verifikasi bahwa akun aplikasi memiliki `SELECT`, `INSERT`, dan `UPDATE` pada `email_outbox` sebelum aktivasi. Jika antrean aktif dan penulisan event gagal, transaksi pesanan ikut di-rollback.
+- Isi `mail.owner_email` dan `mail.cashier_email` di `config.php` lokal, lalu verifikasi SMTP dengan CLI uji Fase 8A. Atur `mail.order_notifications_enabled` ke `true` setelah migrasi, izin, dan alamat siap. Pesanan terjadwal dikirim ke Pemilik dan pesanan hari yang sama dikirim ke Kasir. Jika alamat tujuan kosong atau tidak valid, pesanan tetap tersimpan dan pengiriman untuk role tersebut dilewati.
+- Kegagalan SMTP setelah commit meninggalkan event di outbox. Jalankan `php bin/sync-email.php` untuk memproses retry yang sudah jatuh tempo.
+
+## Notifikasi pesanan untuk pelanggan (Fase 8D)
+
+- Pengaturan `mail.order_notifications_enabled` yang sama mengaktifkan email penerimaan pengajuan baru dan email saat pesanan beralih dari `processing` ke `ready`. Keduanya menggunakan alamat pelanggan yang tersimpan pada pesanan.
+- Email siap dikirim sesuai metode penerimaan. Saat mengirim atau retry, aplikasi membaca pembayaran yang sudah dikonfirmasi dari transaksi penjualan `completed` yang terhubung ke pesanan.
+
 ## Akun awal
 
 Jalankan dari root proyek. Pilih username dan nama sendiri untuk tiap akun. Ganti `owner` menjadi `cashier` saat membuat akun kasir. Password dipilih saat prompt dan diteruskan ke proses PHP melalui stdin.

@@ -124,12 +124,23 @@ function changeOrderStatus(string $kind, int $actor, array $input): void
             (order_id, actor_user_id, from_status, to_status, reason) VALUES (?, ?, ?, ?, ?)');
         $log->execute([$order['id'], $actor, $from, $to,
             $to === 'handed_over' ? 'Penyerahan kepada pelanggan dikonfirmasi.' : null]);
+        $emailId = null;
+        if ($from === 'processing' && $to === 'ready' && (berkatConfig()['mail']['order_notifications_enabled'] ?? false) === true) {
+            $title = $order['fulfillment_method'] === 'delivery' ? 'Siap Diantar' : 'Siap Diambil';
+            $schedule = orderLocalTime($order['scheduled_at'])->format('d/m/Y H.i') . ' WITA';
+            $text = "Pesanan $number $title.\nJadwal: $schedule";
+            $emailId = queueOrderEmail($pdo, $order['id'], 'customer_order_ready', $order['customer_email'],
+                "$title — $number", '<p>' . nl2br(escapeHtml($text), false) . '</p>', $text);
+        }
         $pdo->commit();
     } catch (Throwable $error) {
         if ($pdo->inTransaction()) {
             $pdo->rollBack();
         }
         throw $error;
+    }
+    if ($emailId !== null) {
+        syncOrderEmail($pdo, $emailId);
     }
 }
 
@@ -179,7 +190,8 @@ function lockQueuedOrder(PDO $pdo, string $kind, string $number): array
 {
     // Keep completed orders available to the payment retry even after their row leaves the queue.
     [$where, $args] = orderQueueScope($kind);
-    $select = $pdo->prepare("SELECT o.id, o.status, o.scheduled_at, o.fulfillment_method, o.payment_method, o.payment_timing, o.estimated_total
+    $select = $pdo->prepare("SELECT o.id, o.status, o.scheduled_at, o.fulfillment_method, o.payment_method, o.payment_timing,
+            o.estimated_total, o.customer_email
         FROM orders o WHERE o.order_no = ? AND $where FOR UPDATE");
     $select->execute([$number, ...$args]);
     $order = $select->fetch();

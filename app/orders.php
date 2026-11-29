@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/catalog.php';
+require_once __DIR__ . '/email-outbox.php';
 
 const ORDER_FULFILLMENT_METHODS = ['pickup', 'delivery'];
 
@@ -118,6 +119,63 @@ function existingOrder(PDO $pdo, array $draft): ?array
     return ['number' => $order['order_no'], 'total' => $order['estimated_total']];
 }
 
+function orderPaymentTimingLabel(?string $timing, string $fulfillment = 'pickup'): string
+{
+    return match ($timing) {
+        'submission' => 'Saat Pengajuan',
+        'pickup' => $fulfillment === 'delivery' ? 'Saat Diterima' : 'Saat Pengambilan',
+        default => 'Belum tercatat',
+    };
+}
+
+function queueNewOrderEmails(
+    PDO $pdo,
+    string $orderId,
+    string $kind,
+    string $number,
+    array $draft,
+    array $items,
+    string $estimatedTotal
+): array {
+    $mail = berkatConfig()['mail'] ?? [];
+    if (($mail['order_notifications_enabled'] ?? false) !== true) {
+        return [];
+    }
+
+    $fields = $draft['fields'];
+    $fulfillment = $fields['fulfillment_method'];
+    $lines = [
+        'Nomor pesanan: ' . $number,
+        'Nama pelanggan: ' . $fields['customer_name'],
+        'Jadwal: ' . $draft['scheduled']->format('d/m/Y H.i') . ' WITA',
+        'Metode penerimaan: ' . ($fulfillment === 'delivery' ? 'Diantar ke Alamat' : 'Diambil di Toko'),
+        'Metode pembayaran: ' . ($fields['payment_method'] === 'qris' ? 'QRIS' : 'Tunai'),
+        'Waktu pembayaran: ' . orderPaymentTimingLabel($fields['payment_timing'], $fulfillment),
+        'Estimasi total: ' . rupiah($estimatedTotal),
+        '',
+        'Rincian kue:',
+    ];
+    foreach ($items as [, $name, $unit, , $quantity]) {
+        $lines[] = '- ' . $name . ' — ' . $quantity . ' ' . $unit;
+    }
+    $text = implode("\n", $lines);
+
+    $ids = [];
+    $staff = $kind === 'intraday' ? 'cashier' : 'owner';
+    $recipient = $mail[$staff . '_email'] ?? null;
+    if (is_string($recipient) && strlen(trim($recipient)) <= 254 && filter_var(trim($recipient), FILTER_VALIDATE_EMAIL)) {
+        $ids[] = queueOrderEmail($pdo, $orderId, $staff . '_new_order', $recipient, 'Pesanan baru ' . $number,
+            '<p>' . nl2br(escapeHtml($text), false) . '</p>', $text);
+    } else {
+        error_log('[Berkat Ikhtiar] Alamat penerima notifikasi petugas belum valid.');
+    }
+
+    $customerText = "Terima kasih atas pengajuan pesanan Anda. Pesanan masih menunggu pemeriksaan toko.\n\n" . $text;
+    $ids[] = queueOrderEmail($pdo, $orderId, 'customer_order_received', $fields['customer_email'],
+        'Pengajuan diterima ' . $number, '<p>' . nl2br(escapeHtml($customerText), false) . '</p>', $customerText);
+    return $ids;
+}
+
 function saveOrder(PDO $pdo, array $draft): array
 {
     $existing = existingOrder($pdo, $draft);
@@ -189,8 +247,8 @@ function saveOrder(PDO $pdo, array $draft): array
         }
         $log = $pdo->prepare("INSERT INTO order_status_logs (order_id, to_status) VALUES (?, 'submitted')");
         $log->execute([$id]);
+        $emailIds = queueNewOrderEmails($pdo, $id, $kind, $number, $draft, $items, $estimatedTotal);
         $pdo->commit();
-        return ['number' => $number, 'total' => $estimatedTotal];
     } catch (Throwable $error) {
         if ($pdo->inTransaction()) {
             $pdo->rollBack();
@@ -204,4 +262,9 @@ function saveOrder(PDO $pdo, array $draft): array
         }
         throw $error;
     }
+
+    foreach ($emailIds as $emailId) {
+        syncOrderEmail($pdo, $emailId);
+    }
+    return ['number' => $number, 'total' => $estimatedTotal];
 }

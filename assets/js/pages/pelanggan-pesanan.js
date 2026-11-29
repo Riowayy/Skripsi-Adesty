@@ -433,3 +433,30 @@ document.addEventListener('DOMContentLoaded', () => {
         document.head.append(css, script);
     });
 });
+
+(() => {
+    const find = id => document.getElementById(id);
+    const form = find('order-form');
+    const qrisPanel = find('customer-qris-panel');
+    const pickupNote = find('customer-qris-pickup');
+    const deliveryNote = find('delivery-note');
+    const receiptLabel = find('payment-receipt-label');
+
+    function updateQrisDisplay() {
+        const delivery = form.elements.metode_pengambilan.value === 'delivery';
+        const isQris = form.elements.metode_pembayaran.value === 'qris';
+        const timing = form.elements.waktu_pembayaran.value;
+        deliveryNote.hidden = !delivery;
+        receiptLabel.textContent = delivery ? 'Saat Diterima' : 'Saat Pengambilan';
+        pickupNote.textContent = delivery
+            ? 'Pembayaran QRIS dilakukan saat pesanan diterima.'
+            : 'Pembayaran QRIS dilakukan di toko saat pengambilan pesanan.';
+        qrisPanel.classList.toggle('hidden', !(isQris && timing === 'submission'));
+        pickupNote.classList.toggle('hidden', !(isQris && timing === 'pickup'));
+    }
+
+    form.querySelectorAll(
+        'input[name="metode_pembayaran"], input[name="waktu_pembayaran"], input[name="metode_pengambilan"]'
+    ).forEach(input => input.addEventListener('change', updateQrisDisplay));
+    updateQrisDisplay();
+})();

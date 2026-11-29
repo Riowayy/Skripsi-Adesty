@@ -57,11 +57,9 @@ $draftKey = is_string($key) && preg_match('/\A[0-9a-f]{64}\z/', $key) ? $key : b
 <meta charset="utf-8">
 <meta content="width=device-width, initial-scale=1.0" name="viewport">
 <title>Toko Berkat Ikhtiar - Buat Pesanan Kue</title>
-<!-- Google Fonts: Plus Jakarta Sans & Playfair Display -->
 <link href="https://fonts.googleapis.com" rel="preconnect">
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
-<!-- Tailwind CSS v3 with Plugins -->
 <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
 <script>
     tailwind.config = {
@@ -115,19 +113,15 @@ require __DIR__ . '/partials/hero-kue.php';
     Pengajuan <strong><?= escapeHtml($receipt['number']) ?></strong> sudah diterima untuk diperiksa oleh toko. Estimasi total <?= rupiah($receipt['total']) ?>. Jadwal dan pembayaran menunggu pemeriksaan.
 </p>
 <?php endif; ?>
-<!-- LEFT COLUMN: Forms Container (~65% width) -->
 <section class="lg:col-span-8 space-y-4" data-purpose="order-form-container">
-<!-- CARD 1: Informasi Pemesan -->
 <article class="bg-white rounded-2xl p-5 sm:p-6 border border-[#e5ebe7] shadow-sm">
 <div class="flex items-center gap-2.5 mb-4 text-[#184c3a]">
-<!-- User Icon -->
 <svg class="w-5 h-5 text-[#184c3a]" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
 <path d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" stroke-linecap="round" stroke-linejoin="round"></path>
 </svg>
 <h3 class="text-base sm:text-lg font-bold text-[#184c3a]">Informasi Pemesan</h3>
 </div>
 <div class="space-y-4">
-<!-- Row 1: Name and Email -->
 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
 <div>
 <label class="block text-xs font-bold text-gray-700 mb-1.5" for="nama_pemesan">
@@ -156,7 +150,6 @@ require __DIR__ . '/partials/hero-kue.php';
 </div>
 </div>
 </div>
-<!-- Row 2: Alamat Lengkap -->
 <div>
 <label class="block text-xs font-bold text-gray-700 mb-1.5" for="alamat_lengkap">
                 Alamat Lengkap <span class="text-red-500">*</span>
@@ -171,7 +164,6 @@ require __DIR__ . '/partials/hero-kue.php';
 <input class="custom-input w-full rounded-xl pl-10 pr-3.5 py-2.5 text-xs sm:text-sm text-gray-700 placeholder-gray-400" id="alamat_lengkap" name="alamat_lengkap" maxlength="1000" value="<?= $value('alamat_lengkap', 1000) ?>" placeholder="Masukkan alamat lengkap (jalan, nomor, kelurahan, kecamatan)" required="" type="text">
 </div>
 </div>
-<!-- Row 3: Titik Lokasi Geotag -->
 <div>
 <label class="block text-xs font-bold text-gray-700 mb-1.5" for="geotag_input">
                 Titik Lokasi (Geotag) <span class="text-red-500">*</span>
@@ -210,10 +202,8 @@ Gunakan Lokasi Saya
 </div>
 </div>
 </article>
-<!-- CARD 2: Jadwal & Penerimaan -->
 <article class="bg-white rounded-2xl p-5 sm:p-6 border border-[#e5ebe7] shadow-sm">
 <div class="flex items-center gap-2.5 mb-4 text-[#184c3a]">
-<!-- Calendar Icon -->
 <svg class="w-5 h-5 text-[#184c3a]" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
 <rect height="18" rx="2" ry="2" width="18" x="3" y="4"></rect>
 <line x1="16" x2="16" y1="2" y2="6"></line>
@@ -223,7 +213,6 @@ Gunakan Lokasi Saya
 <h3 class="text-base sm:text-lg font-bold text-[#184c3a]">Jadwal &amp; Penerimaan</h3>
 </div>
 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-<!-- Tanggal Input -->
 <div>
 <label class="block text-xs font-bold text-gray-700 mb-1.5" for="jadwal-tanggal">
                 Jadwal Pesanan <span class="text-red-500">*</span>
@@ -242,13 +231,11 @@ Gunakan Lokasi Saya
 <input class="custom-input w-full rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-gray-700" id="jadwal-jam" name="jadwal_jam" value="<?= $value('jadwal_jam', 5) ?>" required type="time">
 <p id="schedule-note" class="hidden mt-2 text-xs text-[#8e531e]">Jadwal ini di luar jam operasional biasa 07.00 sampai 13.00 WITA dan perlu diperiksa toko.</p>
 </div>
-<!-- Metode Pengambilan Radios -->
 <div>
 <span class="block text-xs font-bold text-gray-700 mb-1.5">
                 Metode Penerimaan <span class="text-red-500">*</span>
 </span>
 <div class="grid grid-cols-2 gap-2">
-<!-- Option: Diambil di Toko (Active default) -->
 <label class="order-choice flex items-center gap-2 p-2.5 border rounded-xl cursor-pointer text-xs font-medium text-gray-700 border-gray-200 hover:bg-gray-50 transition-all">
 <input <?= ($input['metode_pengambilan'] ?? '') !== 'delivery' ? 'checked' : '' ?> class="text-[#184c3a] focus:ring-[#184c3a]" name="metode_pengambilan" type="radio" value="pickup">
 <svg class="w-4 h-4 shrink-0 text-[#184c3a]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -256,7 +243,6 @@ Gunakan Lokasi Saya
 </svg>
 <span class="truncate">Diambil di Toko</span>
 </label>
-<!-- Option: Diantar ke Alamat -->
 <label class="order-choice flex items-center gap-2 p-2.5 border rounded-xl cursor-pointer text-xs font-medium text-gray-700 border-gray-200 hover:bg-gray-50 transition-all">
 <input <?= ($input['metode_pengambilan'] ?? '') === 'delivery' ? 'checked' : '' ?> class="text-[#184c3a] focus:ring-[#184c3a]" name="metode_pengambilan" type="radio" value="delivery" aria-describedby="delivery-note">
 <svg class="w-4 h-4 shrink-0 text-gray-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -272,17 +258,14 @@ Gunakan Lokasi Saya
 </div>
 </div>
 </article>
-<!-- CARD 3: Rincian Pesanan -->
 <article class="bg-white rounded-2xl p-5 sm:p-6 border border-[#e5ebe7] shadow-sm">
 <div class="flex items-center gap-2.5 mb-4 text-[#184c3a]">
-<!-- Cupcake / Cake Icon -->
 <svg class="w-5 h-5 text-[#184c3a]" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
 <path d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" stroke-linecap="round" stroke-linejoin="round"></path>
 </svg>
 <h3 class="text-base sm:text-lg font-bold text-[#184c3a]">Rincian Pesanan</h3>
 </div>
 <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
-<!-- Dropdown Menu Kue -->
 <div class="sm:col-span-6">
 <label class="block text-xs font-bold text-gray-700 mb-1.5" for="select-kue">
                 Pesanan Kue <span class="text-red-500">*</span>
@@ -294,7 +277,6 @@ Gunakan Lokasi Saya
 <span id="selected-cake-name" class="pointer-events-none absolute inset-y-px left-px right-8 items-center rounded-l-[11px] bg-white pl-3.5 text-xs sm:text-sm text-gray-700 [&:not([hidden])]:flex" aria-hidden="true" hidden><span class="truncate"></span></span>
 </div>
 </div>
-<!-- Stepper Quantity -->
 <div class="sm:col-span-3">
 <label class="block text-xs font-bold text-gray-700 mb-1.5" for="qty-val">
                 Jumlah <span class="text-red-500">*</span>
@@ -309,7 +291,6 @@ Gunakan Lokasi Saya
                 </button>
 </div>
 </div>
-<!-- Add Item Button -->
 <div class="sm:col-span-3">
 <button class="w-full flex items-center justify-center gap-1.5 py-2.5 px-3 border border-[#2d7d5d] text-[#184c3a] font-semibold text-xs sm:text-sm rounded-full bg-[#f4fbf6] hover:bg-[#e7f5ec] transition-all disabled:opacity-50" id="btn-tambah-kue" type="button" disabled>
 <span class="text-base font-bold leading-none">+</span>
@@ -321,10 +302,8 @@ Gunakan Lokasi Saya
 <button id="retry-order-products" class="mt-1 text-xs font-semibold text-[#184c3a] underline" type="button" hidden>Coba perbarui daftar kue</button>
 <p id="order-quantity-status" class="mt-2 text-xs" role="status" hidden></p>
 </article>
-<!-- CARD 4: Catatan Pesanan & Metode Pembayaran -->
 <article class="bg-white rounded-2xl p-5 sm:p-6 border border-[#e5ebe7] shadow-sm">
 <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-<!-- Left Sub-card: Catatan Pesanan -->
 <div>
 <div class="flex items-center gap-2 mb-2 text-gray-700">
 <svg class="w-4 h-4 text-[#184c3a]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -334,26 +313,21 @@ Gunakan Lokasi Saya
 </div>
 <textarea class="custom-input w-full rounded-xl py-2 px-3 text-xs sm:text-sm text-gray-700 placeholder-gray-400 resize-none" id="catatan_pesanan" name="catatan_pesanan" maxlength="1000" placeholder="Tulis catatan untuk pesanan Anda (opsional)" rows="2"><?= $value('catatan_pesanan', 1000) ?></textarea>
 </div>
-<!-- Right Sub-card: Metode Pembayaran -->
 <div>
 <span class="block text-xs font-bold text-gray-700 mb-2">
                 Metode Pembayaran <span class="text-red-500">*</span>
 </span>
 <div class="grid grid-cols-2 gap-2">
-<!-- Option Tunai (Active default) -->
 <label class="order-choice flex items-center gap-2 p-2.5 border rounded-xl cursor-pointer text-xs font-medium text-gray-700 border-gray-200 hover:bg-gray-50 transition-all">
 <input <?= ($input['metode_pembayaran'] ?? 'cash') !== 'qris' ? 'checked' : '' ?> class="text-[#184c3a] focus:ring-[#184c3a]" name="metode_pembayaran" type="radio" value="cash">
-<!-- Wallet icon -->
 <svg class="w-4 h-4 shrink-0 text-[#184c3a]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
 <rect height="14" rx="2" width="20" x="2" y="5"></rect>
 <line x1="2" x2="22" y1="10" y2="10"></line>
 </svg>
 <span class="truncate">Tunai (Cash)</span>
 </label>
-<!-- Option QRIS -->
 <label class="order-choice flex items-center gap-2 p-2.5 border rounded-xl cursor-pointer text-xs font-medium text-gray-700 border-gray-200 hover:bg-gray-50 transition-all">
 <input class="text-[#184c3a] focus:ring-[#184c3a]" name="metode_pembayaran" type="radio" value="qris" <?= ($input['metode_pembayaran'] ?? null) === 'qris' ? 'checked' : '' ?>>
-<!-- QR icon -->
 <svg class="w-4 h-4 shrink-0 text-gray-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
 <rect height="7" width="7" x="3" y="3"></rect>
 <rect height="7" width="7" x="14" y="3"></rect>
@@ -381,7 +355,6 @@ Saat Pengajuan
 </div>
 <p class="mt-2 text-xs text-gray-600">Gunakan sarana pembayaran resmi toko. Petugas akan memeriksa pembayaran Anda secara manual.</p>
 </fieldset>
-<!-- QRIS saat pengajuan -->
 <div id="customer-qris-panel"
      class="hidden mt-3 p-4 rounded-xl border border-green-200 bg-green-50 text-center">
 
@@ -406,7 +379,6 @@ Saat Pengajuan
     </p>
 </div>
 
-<!-- Informasi QRIS saat pengambilan -->
 <p id="customer-qris-pickup"
    class="hidden mt-3 text-xs text-gray-600">
     Pembayaran QRIS dilakukan di toko saat pengambilan pesanan.
@@ -415,23 +387,17 @@ Saat Pengajuan
 </div>
 </article>
 </section>
-<!-- RIGHT COLUMN: Sticky Sidebar Card "Ringkasan Pesanan" (~35% width) -->
 <aside class="lg:col-span-4" data-purpose="order-summary-sidebar">
 <div class="bg-white rounded-2xl shadow-sm border border-[#e5ebe7] overflow-hidden sticky top-6">
-<!-- Green Header Bar -->
 <div class="bg-[#184c3a] px-5 py-4 text-white flex items-center gap-2.5">
 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
 <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" stroke-linecap="round" stroke-linejoin="round"></path>
 </svg>
 <h3 class="font-bold text-base tracking-wide">Ringkasan Pesanan</h3>
 </div>
-<!-- Body Content Area -->
 <div class="p-6">
-<!-- Dynamic Item List Container (Hidden initially when empty) -->
 <div class="hidden mb-4 divide-y divide-gray-100" id="summary-items-list"></div>
-<!-- Empty State Illustration Container (Default state matching reference) -->
 <div class="flex flex-col items-center justify-center text-center py-6" id="empty-state-view">
-<!-- Mint Circular Basket -->
 <div class="w-20 h-20 rounded-full bg-[#e8f5ec] flex items-center justify-center text-[#184c3a] mb-4">
 <svg class="w-10 h-10" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
 <path d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" stroke-linecap="round" stroke-linejoin="round"></path>
@@ -446,7 +412,6 @@ Saat Pengajuan
               </p>
 </div>
 <hr class="border-gray-100 my-4">
-<!-- Subtotal / Estimasi Total Bar -->
 <div class="bg-[#ebf7ed] rounded-xl px-4 py-3 flex items-center justify-between mb-4">
 <span class="font-bold text-xs sm:text-sm text-[#184c3a]">Estimasi Total</span>
 <span class="font-bold text-base sm:text-lg text-[#184c3a]" id="grand-total">Rp0</span>
@@ -462,7 +427,6 @@ Saat Pengajuan
     <p class="mt-1 text-red-700" data-stock-warning hidden></p>
 </div>
 </template>
-<!-- CTA Submit Button -->
 <button class="w-full bg-[#184c3a] hover:bg-[#0b3d2b] active:scale-[0.99] text-white font-bold py-3 px-4 rounded-xl shadow transition flex items-center justify-center gap-2 text-sm sm:text-base disabled:opacity-50" id="btn-ajukan-pesanan" type="submit" disabled>
 <svg class="w-4 h-4 transform rotate-45 mb-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
 <line x1="22" x2="11" y1="2" y2="13"></line>
@@ -470,7 +434,6 @@ Saat Pengajuan
 </svg>
 <span>Pesan Sekarang</span>
 </button>
-<!-- Bottom Disclaimer Box -->
 <div class="mt-4 bg-[#f8faf8] border border-gray-100 rounded-xl p-3 flex items-start gap-2 text-gray-500 text-xs">
 <svg class="w-4 h-4 text-gray-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
 <circle cx="12" cy="12" r="10"></circle>
@@ -487,48 +450,4 @@ Saat Pengajuan
 </form>
 </main>
 <script src="../assets/js/pages/pelanggan-pesanan.js?v=<?= filemtime(__DIR__ . '/../assets/js/pages/pelanggan-pesanan.js') ?>"></script>
-<script>
-(() => {
-    const qrisPanel = document.getElementById('customer-qris-panel');
-    const pickupNote = document.getElementById('customer-qris-pickup');
-
-    function updateQrisDisplay() {
-        const delivery = document.querySelector('input[name="metode_pengambilan"]:checked')?.value === 'delivery';
-        document.getElementById('delivery-note').hidden = !delivery;
-        document.getElementById('payment-receipt-label').textContent = delivery ? 'Saat Diterima' : 'Saat Pengambilan';
-        pickupNote.textContent = delivery
-            ? 'Pembayaran QRIS dilakukan saat pesanan diterima.'
-            : 'Pembayaran QRIS dilakukan di toko saat pengambilan pesanan.';
-        const method = document.querySelector(
-            'input[name="metode_pembayaran"]:checked'
-        )?.value;
-
-        const timing = document.querySelector(
-            'input[name="waktu_pembayaran"]:checked'
-        )?.value;
-
-        qrisPanel.classList.toggle(
-            'hidden',
-            !(method === 'qris' && timing === 'submission')
-        );
-
-        pickupNote.classList.toggle(
-            'hidden',
-            !(method === 'qris' && timing === 'pickup')
-        );
-    }
-
-    document.querySelectorAll(
-        'input[name="metode_pembayaran"], input[name="waktu_pembayaran"], input[name="metode_pengambilan"]'
-    ).forEach(input => {
-        input.addEventListener('change', updateQrisDisplay);
-    });
-
-    updateQrisDisplay();
-})();
-</script>
-
-
-
-
 </body></html>

@@ -1,9 +1,9 @@
 Options -Indexes
 RewriteEngine On
-RewriteRule ^(?:app|database|bin|Project-handover|\.git)(?:/|$) - [F,NC,L]
+RewriteRule ^(?:app|database|bin|vendor|Project-handover|\.git)(?:/|$) - [F,NC,L]
 RewriteRule "^(?:dashboard[ ]owner|kasir|pelanggan)/partials(?:/|$)" - [F,NC,L]
 RewriteRule ^login/login\.html$ login/login.php [END]
 
-<FilesMatch "(?i)^(\..+|config(?:\.local)?\.php|.*\.(md|sql|ini|log|bak))$">
+<FilesMatch "(?i)^(\..+|config(?:\.local)?\.php|composer\.(?:json|lock)|.*\.(md|sql|ini|log|bak))$">
     Require all denied
 </FilesMatch>
