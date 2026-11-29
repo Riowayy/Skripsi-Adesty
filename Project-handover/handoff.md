@@ -7,7 +7,7 @@ Dokumen ini merangkum pekerjaan dan pembaruan aplikasi hingga 29 November 2026. 
 1. Baca [AGENTS.md](AGENTS.md), [codex.md](codex.md), [skills.md](skills.md), serta bagian [PRD](prd.md) dan [TRD](trd.md) yang relevan. Gunakan [DESIGN.md](DESIGN.md) dan halaman yang berjalan sebagai acuan visual. Pakai skill lokal yang sesuai, terapkan DRY, KISS, dan YAGNI, lalu lakukan satu pemeriksaan penyederhanaan dan uji terarah.
 2. Jalankan `git status --short` dan `git log --oneline`. Commit `e06ae55` adalah baseline frontend sebelum Fase 7A. Fondasi Fase 7A–7C dan fase integrasi berikutnya dicatat di commit terpisah.
 3. Jalankan Apache dan MariaDB di XAMPP. Buka `http://127.0.0.1/skripsi-adesty/login/login.php`. Pemilik masuk ke Dashboard Pemilik dan Kasir masuk ke Penjualan Harian. Halaman [Beranda Pelanggan](../pelanggan/dashboard_pelanggan.php) tersedia tanpa akun.
-4. Pemeriksaan skema baca-saja pada 29 November menemukan penanda migrasi 002–005 di database lokal `berkat_ikhtiar`. Untuk instalasi baru, ikuti [README database](../database/README.md). Buat akun melalui [CLI](../bin/create-user.php) bila diperlukan. Konfigurasi PDO web/CLI dan unggahan foto produk berada di `C:/xampp/berkat-ikhtiar`, di luar document root.
+4. Pemeriksaan skema baca-saja pada 29 November menemukan penanda migrasi 002–005 di database lokal `berkat_ikhtiar`. Untuk instalasi baru, ikuti [README database](../database/README.md). Buat akun melalui [CLI](../bin/create-user.php) bila diperlukan. Web dan CLI memakai `config.php` di root proyek. Unggahan foto produk disimpan di `C:/xampp/berkat-ikhtiar/product-images`.
 
 ## Pembaruan 29 November 2026
 
@@ -94,7 +94,7 @@ Lint PHP dan JavaScript yang terdampak serta `git diff --check` lulus pada pemer
 
 - Pemilik perlu melengkapi katalog, foto produk, dan stok tanggal WITA yang ingin ditawarkan. QRIS resmi toko tersedia di `assets/img/qris.jpeg` dan pembayaran diperiksa manual.
 - Penanganan operasional jadwal yang tidak terpenuhi, cek status publik, dan perubahan rincian masih menunggu keputusan terkait D-04, D-07, dan D-08. Pilihan **Diantar ke Alamat** sudah aktif dan petugas dapat membuka petunjuk arah dari geotag pesanan. Pembatalan dan refund ditetapkan di luar cakupan pada Fase 7K-C.
-- Tombol Lihat Spreadsheet masih dinonaktifkan sampai integrasi Google Sheets diputuskan pada D-09. Unggahan bukti bayar menunggu D-10.
+- Tombol Lihat Spreadsheet tersedia bagi Pemilik setelah konfigurasi Fase 7L-B diisi. [Panduan aktivasi](../database/README.md#fase-7l-b) mencakup migrasi 006, konfigurasi privat, dan perintah retry. Bukti QRIS POS mengikuti Fase 7J-A.
 - Halaman pelanggan memuat GSAP, Motion, dan Lenis dari CDN. [Audit Fase 6](FRONTEND_AUDIT.md) memuat kondisi sebelum integrasi backend dan pembaruan banner lokal.
 
 ## Verifikasi perubahan setelah Fase 7G
@@ -191,3 +191,9 @@ Delapan skenario Playwright/HTTP dan SQL lulus pada MariaDB, salinan aplikasi, d
 - Form Pesanan menyediakan **Gunakan Lokasi Saya** untuk mengisi geotag setelah pengguna memberi izin. Tombol sasaran di peta memusatkan tampilan dan menandai titik perangkat. Pemilihan titik di peta serta pengisian koordinat manual tetap tersedia. Di HP, izin lokasi memerlukan HTTPS.
 - **Diantar ke Alamat** aktif dan disimpan bersama alamat serta geotag melalui skema yang ada. Jadwal tetap diperiksa petugas. Pesanan intraday tetap masuk Kasir dan pesanan terjadwal tetap masuk Pemilik. Tahap akhir pengantaran dikonfirmasi setelah serah terima, dan pembayaran tetap tercatat terpisah. Fase ini memakai aturan jadwal dan harga yang sudah ada.
 - Uji Playwright pada MariaDB terpisah memverifikasi lokasi perangkat, pemusatan Leaflet, penolakan izin, pengisian manual, dan pengajuan Diantar dan Diambil. Uji HTTP memverifikasi validasi, pembagian role, status, konfirmasi ulang pembayaran, Riwayat, dan ekspor. Lint PHP/JavaScript dan pemeriksaan diff lulus.
+
+## Fase 7L-B — Google Sheets
+
+[Outbox](../app/google-sheets-sync.php) mencatat satu event per penjualan POS atau pembayaran pesanan pada commit yang sama. Setelah commit, pengiriman memakai snapshot item dan waktu WITA. Kegagalan dapat dicoba ulang melalui [perintah CLI](../bin/sync-google-sheets.php) dengan batas 10 event per pemanggilan. Migrasi 006 juga mengantrekan transaksi historis berstatus `completed`. URL, token, dan langkah aktivasi dijelaskan di [panduan database](../database/README.md#fase-7l-b).
+
+Enam kelompok uji lulus dengan MariaDB sintetis, PHP HTTP lokal, dan implementasi Apps Script yang dijalankan dengan Google Sheets tiruan. Endpoint Google langsung menunggu verifikasi dengan salinan spreadsheet. Database utama belum dimigrasikan.

@@ -31,10 +31,6 @@ if (!supportedPassword($password) || strlen($password) < 6) {
     exit(1);
 }
 
-if (getenv('BERKAT_CONFIG_FILE') === false) {
-    putenv('BERKAT_CONFIG_FILE=' . dirname(__DIR__, 3) . '/berkat-ikhtiar/provision.php');
-}
-
 try {
     $statement = database()->prepare('INSERT INTO users (name, username, password_hash, role)
         VALUES (:name, :username, :password_hash, :role)');

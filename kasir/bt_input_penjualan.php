@@ -29,6 +29,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             throw new DomainException('Data transaksi tidak valid.', 422);
         }
         $response = posSaveSale($pdo, posDraft($data), (int) $cashier['id']);
+    } catch (PosSaleNotSaved $error) {
+        http_response_code($error->getCode());
+        $response = ['outcome' => 'not_saved', 'error' => $error->getMessage()];
     } catch (DomainException $error) {
         http_response_code($error->getCode());
         $response = ['error' => $error->getMessage()];
@@ -165,7 +168,7 @@ $qrisProofs = posQrisProofNumbers($pdo, $sales, (int) $cashier['id']);
 <!-- KOLOM KANAN: PANEL TRANSAKSI (~35%) -->
 <aside class="col-span-12 lg:col-span-5 xl:col-span-4 sticky top-24">
 <form class="bg-white rounded-xl border border-[#E4E5DF] p-5 shadow-[0_1px_4px_rgba(0,0,0,0.03)] flex flex-col gap-4" id="posForm"
-      data-csrf="<?= escapeHtml(csrfToken()) ?>" data-date="<?= escapeHtml($date) ?>" data-key="<?= bin2hex(random_bytes(32)) ?>" novalidate>
+      data-csrf="<?= escapeHtml(csrfToken()) ?>" data-cashier="<?= (int) $cashier['id'] ?>" data-date="<?= escapeHtml($date) ?>" data-key="<?= bin2hex(random_bytes(32)) ?>" novalidate>
 <fieldset class="flex min-w-0 flex-col gap-4" id="posControls">
 <!-- Header Panel Transaksi -->
 <div class="flex items-center justify-between pb-3 border-b border-[#E4E5DF]">

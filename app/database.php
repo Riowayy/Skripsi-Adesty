@@ -2,6 +2,35 @@
 
 declare(strict_types=1);
 
+function berkatConfig(): array
+{
+    static $config = null;
+    if ($config !== null) {
+        return $config;
+    }
+
+    $rootConfig = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'config.php';
+    $configFile = getenv('BERKAT_CONFIG_FILE') ?: $rootConfig;
+    $file = realpath($configFile);
+    if ($file === false || !is_file($file) || !is_readable($file)) {
+        throw new RuntimeException('Konfigurasi database tidak tersedia.');
+    }
+
+    $documentRoot = realpath(($_SERVER['DOCUMENT_ROOT'] ?? '') ?: dirname(__DIR__));
+    if ($file !== $rootConfig && $documentRoot !== false) {
+        $directory = strtolower(str_replace('\\', '/', rtrim($documentRoot, '/\\'))) . '/';
+        if (str_starts_with(strtolower(str_replace('\\', '/', $file)), $directory)) {
+            throw new RuntimeException('Konfigurasi alternatif harus berada di luar document root.');
+        }
+    }
+
+    $settings = require $file;
+    if (!is_array($settings)) {
+        throw new RuntimeException('Konfigurasi database tidak valid.');
+    }
+    return $config = $settings;
+}
+
 function database(): PDO
 {
     static $pdo = null;
@@ -9,25 +38,7 @@ function database(): PDO
         return $pdo;
     }
 
-    $configFile = getenv('BERKAT_CONFIG_FILE') ?: dirname(__DIR__, 3) . '/berkat-ikhtiar/config.php';
-    $file = realpath($configFile);
-    if ($file === false || !is_file($file) || !is_readable($file)) {
-        throw new RuntimeException('Konfigurasi database tidak tersedia.');
-    }
-
-    $documentRoot = realpath(($_SERVER['DOCUMENT_ROOT'] ?? '') ?: dirname(__DIR__));
-    if ($documentRoot !== false) {
-        $directory = strtolower(str_replace('\\', '/', rtrim($documentRoot, '/\\'))) . '/';
-        if (str_starts_with(strtolower(str_replace('\\', '/', $file)), $directory)) {
-            throw new RuntimeException('Konfigurasi database harus berada di luar document root.');
-        }
-    }
-
-    $config = require $file;
-    if (!is_array($config)) {
-        throw new RuntimeException('Konfigurasi database tidak valid.');
-    }
-
+    $config = berkatConfig();
     $host = $config['host'] ?? '';
     $port = filter_var($config['port'] ?? 3306, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 65535]]);
     $name = $config['database'] ?? '';

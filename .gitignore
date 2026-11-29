@@ -1,4 +1,6 @@
 .env
 .env.*
 !.env.example
+/config.php
 /config.local.php
+config.php

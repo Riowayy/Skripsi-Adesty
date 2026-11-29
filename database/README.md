@@ -6,10 +6,10 @@ Fase 7A mengaktifkan login dan hak akses. Fase 7B mengintegrasikan katalog dan s
 
 - Gunakan PHP 8.2+ dengan `pdo_mysql`, InnoDB, dan Apache dengan `mod_rewrite` serta `AllowOverride All` untuk direktori proyek. Kombinasi yang diuji adalah PHP 8.5 dan MariaDB 10.11 bawaan XAMPP. DDL ditulis menggunakan sintaks yang juga tersedia di MySQL 8.0.16+, tetapi server MySQL Oracle belum diuji.
 - Impor [schema.sql](schema.sql) ke database kosong yang sudah dipilih, misalnya `berkat_ikhtiar`. DDL membuat struktur tanpa akun atau seed demo. Gunakan database uji terpisah saat mengulang pengujian atau meninjau perubahan skema.
-- Salin bentuk konfigurasi dari [config.example.php](config.example.php) ke folder privat di luar document root. Lokasi bawaan XAMPP adalah `C:/xampp/berkat-ikhtiar/config.php` untuk web dan `C:/xampp/berkat-ikhtiar/provision.php` untuk CLI. `BERKAT_CONFIG_FILE` dapat menunjuk ke file alternatif pada lingkungan proses terkait. Batasi ACL folder sesuai pengguna sistem yang membutuhkannya.
-- Gunakan akun database terpisah. Web membutuhkan `SELECT` pada `users` serta `SELECT, INSERT, UPDATE` pada `auth_login_attempts`. CLI pembuatan akun membutuhkan `INSERT` pada `users`. Gunakan kredensial lokal unik untuk masing-masing. Konfigurasi contoh tidak menyertakan kredensial.
+- Salin [config.example.php](config.example.php) menjadi `config.php` di root proyek, misalnya `C:/xampp/htdocs/skripsi-adesty/config.php`, lalu isi konfigurasi MySQL lokal. Web dan CLI memakai file ini. Untuk pengujian, `BERKAT_CONFIG_FILE` dapat menunjuk ke file alternatif di luar document root. Jika proyek dipindahkan lewat ZIP, sertakan `config.php` secara lokal karena file ini diabaikan Git.
+- Akun database memerlukan `SELECT` pada `users` dan `SELECT, INSERT, UPDATE` pada `auth_login_attempts` untuk login. Jika memakai CLI pembuatan akun, akun yang dipakai CLI juga memerlukan `INSERT` pada `users`.
 - Bootstrap mengatur zona waktu PHP ke `Asia/Makassar` dan koneksi basis data ke UTC. Kolom `DATETIME` menggunakan UTC, sementara `stock_date` menggunakan tanggal bisnis WITA.
-- Di XAMPP, `.htaccess` membatasi akses HTTP ke konfigurasi internal, skema, CLI, partial, dokumen handover dan metadata Git. Jika deployment dipindah, verifikasi kembali perlindungan direktori dan gunakan HTTPS agar cookie sesi memakai atribut `Secure`.
+- Apache XAMPP memakai `.htaccess` untuk menolak akses HTTP ke `config.php`, skema, CLI, partial, dokumen handover dan metadata Git. Sertakan `.htaccess` ketika membuat ZIP dan pastikan `http://127.0.0.1/skripsi-adesty/config.php` mengembalikan HTTP 403 pada laptop tujuan.
 
 ## Akun awal
 
@@ -47,7 +47,7 @@ Buka `login/login.php`. URL lama `login/login.html` tetap dapat digunakan melalu
 - Fase 7E menerapkan kewenangan D-01 untuk pengambilan di toko. D-04, D-05 dan D-08 masih menentukan penanganan di luar jam operasional, pengantaran, serta perubahan rincian pesanan.
 - QRIS penjualan langsung dan pembayaran pesanan dikonfirmasi manual. D-02/D-03 menetapkan bahwa konfirmasi pembayaran mencatat penjualan pesanan satu kali.
 - D-06 disetujui pada Fase 7B. `is_daily_sale` dan `is_orderable` dapat diaktifkan bersamaan.
-- D-07, D-09, D-10 dan D-12 masih menentukan pelacakan publik, Sheets, bukti bayar, dan aset resmi. Pembuatan tabel untuk integrasi bersyarat mengikuti keputusan tersebut.
+- D-07 dan D-12 masih menentukan pelacakan publik dan aset resmi. Lihat Fase 7J-A untuk bukti QRIS POS dan Fase 7L-B untuk Google Sheets.
 
 Acuan teknis mencakup pengaturan cookie dan sesi PHP, hashing kata sandi, serta constraint MariaDB. [Sesi PHP](https://www.php.net/manual/en/session.security.ini.php) · [Password hashing PHP](https://www.php.net/manual/en/function.password-hash.php) · [Constraint MariaDB](https://mariadb.com/docs/server/reference/sql-statements/data-definition/constraint)
 
@@ -105,3 +105,19 @@ Acuan teknis mencakup pengaturan cookie dan sesi PHP, hashing kata sandi, serta 
 - Impor sekali [migrasi 005](migrations/005_qris_payment_proofs.sql) ke database yang sudah memakai migrasi 002–004. Akun runtime memerlukan izin `SELECT, INSERT` pada `qris_payment_proofs`. Migrasi tidak mengubah transaksi lama. Transaksi QRIS lama tidak memperoleh bukti secara retroaktif.
 - Aktifkan `extension=gd` pada PHP Apache/XAMPP dan pastikan PHP menyediakan `fileinfo` serta dekoder JPG, PNG dan WebP. Batas request harus cukup untuk JSON berisi base64 foto 5 MiB, sekitar 7 MB. Aplikasi memerlukan akses baca/tulis pada `C:/xampp/berkat-ikhtiar/qris-payment-proofs` dan membuat direktori itu bila induknya dapat ditulis. Simpan cadangan direktori privat bersama database.
 - Bukti POS QRIS terikat satu-per-transaksi melalui primary key `sales_transaction_id`, dengan akun Kasir, waktu UTC, nama berkas acak, MIME dan hash. Logika retry membandingkan hash dan mengembalikan transaksi yang sama. Berkas dibersihkan ketika rollback dapat dipastikan. Jika status commit tidak diketahui, berkas dipertahankan agar transaksi yang mungkin sudah tercatat tetap memiliki fotonya.
+
+## Fase 7L-B
+
+1. Saat pencatatan penjualan dijeda, impor sekali [migrasi 006](migrations/006_google_sheets_sync_outbox.sql) setelah migrasi 002–005 dan sebelum menjalankan kode fase ini. Migrasi mengantrekan transaksi lama berstatus `completed`. Berikan akun runtime izin `SELECT, INSERT, UPDATE` pada `google_sheets_sync_outbox`. Gunakan akun dan konfigurasi runtime yang sama untuk perintah sinkronisasi.
+2. Tambahkan bagian `google_sheets` dari [struktur konfigurasi contoh](config.example.php) ke `config.php` di root proyek. Isi `web_app_url` dengan HTTPS Web App `/exec`, `spreadsheet_url` dengan URL dokumen, dan `SYNC_TOKEN` dengan nilai yang sama dengan Script Properties. Pengaturan berbagi spreadsheet sebaiknya **Restricted** dengan akun Pemilik diberi akses. Jalankan `setupLaporan` di Apps Script yang sudah disiapkan jika ketiga tab belum tersedia.
+3. Aktifkan ekstensi PHP `curl` untuk Apache dan CLI, dengan verifikasi sertifikat TLS aktif. Buka Laporan Penjualan sebagai Pemilik dan gunakan **Lihat Spreadsheet**. Verifikasi pengiriman pertama pada salinan spreadsheet dengan database sintetis agar ID dan data uji terpisah dari data toko.
+
+Setiap penjualan baru dicoba segera setelah commit. Satu upaya menghabiskan maksimal sekitar lima detik untuk HTTP. Pengiriman yang gagal dicatat dengan kode singkat dan bisa dicoba lagi setelah satu menit. Transaksi yang tercatat saat konfigurasi belum tersedia tetap mengantre.
+
+Dari root proyek, jalankan perintah berikut untuk mengirim maksimal 10 event yang siap per pemanggilan. Jalankan lagi bila masih ada transaksi lama atau upaya gagal.
+
+```powershell
+& 'C:/xampp/php/php.exe' 'bin/sync-google-sheets.php'
+```
+
+Untuk rollback aplikasi, kembalikan kode pencatatan penjualan ke versi sebelumnya. Simpan tabel outbox agar riwayat upaya tetap tersedia, dan jadwalkan kembali transaksi yang tercatat selama rollback sebelum mengaktifkan versi baru lagi.

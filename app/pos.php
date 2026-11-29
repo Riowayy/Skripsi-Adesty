@@ -4,6 +4,11 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/catalog.php';
 require_once __DIR__ . '/pos-qris-proof.php';
+require_once __DIR__ . '/google-sheets-sync.php';
+
+final class PosSaleNotSaved extends RuntimeException
+{
+}
 
 function posProducts(PDO $pdo, string $date): array
 {
@@ -155,6 +160,7 @@ function posSaveSale(PDO $pdo, array $draft, int $cashier): array
         return $existing;
     }
     $proofPath = null;
+    $writingOutbox = false;
     $committing = false;
     $pdo->beginTransaction();
     try {
@@ -204,23 +210,42 @@ function posSaveSale(PDO $pdo, array $draft, int $cashier): array
                 VALUES (?, ?, ?, ?, ?, UTC_TIMESTAMP())')
                 ->execute([$saleId, $cashier, basename($proofPath), $proof['mime'], $proof['hash']]);
         }
+        $writingOutbox = true;
+        queueGoogleSheetsSale($pdo, $saleId);
         $committing = true;
         $pdo->commit();
-        return ['number' => $number, 'total' => decimalMoney($total), 'change' => $change];
     } catch (Throwable $error) {
         $rolledBack = $pdo->inTransaction() && $pdo->rollBack();
         // If the commit outcome is unknown, keep the file in case the row was committed.
         if ($proofPath !== null && (!$committing || $rolledBack)) {
             removeQrisProofFile($proofPath);
         }
+        $outboxError = $writingOutbox && !$committing && $error instanceof PDOException;
+        if ($outboxError) {
+            error_log('[Berkat Ikhtiar] POS outbox: gagal INSERT google_sheets_sync_outbox; kode MariaDB '
+                . (int) ($error->errorInfo[1] ?? 0) . '.');
+        }
         // Another request may have committed this key while this request waited for locks.
-        if ($error instanceof DomainException
+        if ($outboxError || $error instanceof DomainException
             || ($error instanceof PDOException && in_array((int) ($error->errorInfo[1] ?? 0), [1062, 1205, 1213], true))) {
             $existing = posExistingSale($pdo, $draft, $cashier);
             if ($existing !== null) {
                 return $existing;
             }
         }
+        if (!$committing && $rolledBack) {
+            if ($outboxError) {
+                throw new PosSaleNotSaved(
+                    'Transaksi tidak tersimpan. Pencatatan sinkronisasi belum tersedia. Hubungi Pemilik sebelum mencoba lagi.',
+                    503
+                );
+            }
+            if ($error instanceof DomainException) {
+                throw new PosSaleNotSaved($error->getMessage(), $error->getCode());
+            }
+        }
         throw $error;
     }
+    syncGoogleSheetsSale($pdo, $saleId);
+    return ['number' => $number, 'total' => decimalMoney($total), 'change' => $change];
 }

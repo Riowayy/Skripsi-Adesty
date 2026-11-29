@@ -20,6 +20,7 @@
     const stored = readState();
     const legacyQrisDraft = stored?.pending?.method === 'qris' && !stored.pending.qris_proof;
     let pending = legacyQrisDraft ? null : stored?.pending ?? null;
+    const draftKey = pending?.key ?? stored?.draftKey ?? form.dataset.key;
     let method = 'cash';
     let total = 0n;
     let saving = false;
@@ -28,7 +29,8 @@
     function readState() {
         try {
             const state = JSON.parse(sessionStorage.getItem(storageKey));
-            return state?.session === form.dataset.csrf ? state : null;
+            const sameCashier = state?.cashier && state.cashier === form.dataset.cashier;
+            return sameCashier || state?.session === form.dataset.csrf ? state : null;
         } catch {
             return null;
         }
@@ -37,7 +39,7 @@
     function storeState(state) {
         try {
             if (state) {
-                sessionStorage.setItem(storageKey, JSON.stringify({session: form.dataset.csrf, ...state}));
+                sessionStorage.setItem(storageKey, JSON.stringify({cashier: form.dataset.cashier, session: form.dataset.csrf, ...state}));
             } else {
                 sessionStorage.removeItem(storageKey);
             }
@@ -220,7 +222,7 @@
         event.preventDefault();
         if (save.disabled) return;
         const draft = pending ?? {
-            key: form.dataset.key,
+            key: draftKey,
             date: form.dataset.date,
             method,
             items: [...cart.values()].map(({id, quantity}) => ({id, quantity})),
@@ -229,11 +231,10 @@
             qris_confirmed: confirmed.checked,
             ...(method === 'qris' ? {qris_proof: {capture: 'camera', image: camera.photo}} : {}),
         };
-        if (!pending && draft.method === 'qris' && !storeState({pending: draft})) {
-            notice('Draf QRIS tidak dapat disimpan di tab ini. Coba lagi atau pilih Tunai.');
+        if (!pending && !storeState({pending: draft})) {
+            notice('Draf transaksi tidak dapat disimpan di tab ini. Coba lagi setelah penyimpanan browser tersedia.');
             return;
         }
-        if (draft.method === 'cash') storeState({pending: draft});
         pending = draft;
         saving = true;
         notice('');
@@ -254,19 +255,36 @@
                 camera.reset();
                 const change = result.change === null ? '' : ' Kembalian ' + rupiah(BigInt(result.change.replace('.', ''))) + '.';
                 const message = 'Transaksi ' + result.number + ' tersimpan.' + change;
-                if (storeState({message})) {
-                    location.reload();
-                } else {
-                    notice(message, true);
+                storeState({message});
+                notice(message);
+                location.reload();
+            } else if (result.outcome === 'not_saved') {
+                // Keep this key for edits so an earlier request with a lost response cannot create a second sale.
+                if (!storeState({draftKey})) {
+                    notice(result.error + ' Keranjang terkunci karena draf tidak dapat diperbarui di tab ini.');
                     return;
                 }
-            } else if ([409, 422].includes(response.status)) {
                 pending = null;
-                storeState(null);
-                if (method === 'qris') confirmed.checked = false;
+                if (cart.size === 0) {
+                    const quantities = new Map(draft.items.map(({id, quantity}) => [id, quantity]));
+                    setMethod(draft.method);
+                    for (const card of cards) {
+                        const {id, name, unit, price, stock} = card.dataset;
+                        if (quantities.has(id)) {
+                            cart.set(id, {id, name, unit, price: BigInt(price), stock: Number(stock), quantity: quantities.get(id)});
+                        }
+                    }
+                    if (method === 'cash') {
+                        cashInput.value = draft.received ?? '';
+                        window.moneyInput.format(cashInput, true);
+                    }
+                    renderCart();
+                }
+                confirmed.checked = false;
                 notice(result.error, response.status === 409);
             } else {
-                notice(result.error || 'Status belum pasti. Periksa transaksi yang sama.');
+                const detail = result.error ? ' ' + result.error : '';
+                notice('Hasil pemeriksaan belum pasti.' + detail + ' Gunakan kembali tombol Periksa transaksi yang sama.');
             }
         } catch {
             notice('Status penyimpanan belum diketahui. Periksa transaksi yang sama.');

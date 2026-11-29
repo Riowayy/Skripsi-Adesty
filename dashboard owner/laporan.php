@@ -2,6 +2,7 @@
 require __DIR__ . '/../app/bootstrap.php';
 requireRole('owner');
 require __DIR__ . '/../app/sales-report.php';
+require_once __DIR__ . '/../app/google-sheets-sync.php';
 requireSalesReadMethod();
 
 $pdo = database();
@@ -23,6 +24,7 @@ try {
 $transactionCount = (int) $report['summary']['count'];
 $currentReportPage = $report['page'];
 $pages = $report['pages'];
+$spreadsheetUrl = googleSheetsConfig()['spreadsheet_url'] ?? null;
 $pageUrl = static fn(int $number): string => escapeHtml('laporan.php?' . http_build_query(
     array_replace($filters, ['halaman' => $number])
 ));
@@ -190,11 +192,19 @@ require __DIR__ . '/partials/sidebar.php';
 <section class="bg-surface border border-border rounded-[12px] overflow-hidden">
 <div class="px-6 py-4 border-b border-border flex items-center justify-between gap-4">
   <h2 class="text-[16px] font-bold text-text-main tracking-tight">Daftar Transaksi</h2>
-  <button type="button" class="inline-flex items-center gap-2 h-10 px-4 rounded-lg bg-primary hover:bg-primary-hover text-white text-[14px] font-semibold transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed" disabled title="Integrasi Spreadsheet belum tersedia" aria-label="Lihat Spreadsheet">
-    <span class="material-symbols-outlined text-[18px]">table_chart</span>
+  <?php if ($spreadsheetUrl !== null): ?>
+  <a href="<?= escapeHtml($spreadsheetUrl) ?>" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 h-10 px-4 rounded-lg bg-primary hover:bg-primary-hover text-white text-[14px] font-semibold transition-colors shadow-sm">
+  <?php else: ?>
+  <button type="button" class="inline-flex items-center gap-2 h-10 px-4 rounded-lg bg-primary text-white text-[14px] font-semibold shadow-sm opacity-50 cursor-not-allowed" disabled title="Integrasi Spreadsheet belum dikonfigurasi" aria-label="Lihat Spreadsheet">
+  <?php endif; ?>
+    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">table_chart</span>
     <span>Lihat Spreadsheet</span>
-    <span class="material-symbols-outlined text-[16px] text-white/80">open_in_new</span>
+    <span class="material-symbols-outlined text-[16px] text-white/80" aria-hidden="true">open_in_new</span>
+  <?php if ($spreadsheetUrl !== null): ?>
+  </a>
+  <?php else: ?>
   </button>
+  <?php endif; ?>
 </div>
 <div class="w-full overflow-x-auto">
 <table class="w-full text-left border-collapse">
