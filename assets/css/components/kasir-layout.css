@@ -2,6 +2,14 @@
   display: none;
 }
 
+#order-modal {
+  z-index: 60;
+}
+
+body.kasir-page:has(#order-modal.flex) > .kasir-nav {
+  display: none;
+}
+
 @media (hover: none) and (pointer: coarse) and (orientation: portrait) and (max-width: 600px) {
   body.kasir-page > :is(.kasir-header, .kasir-main, .kasir-nav),
   #qrisDialog[open],
@@ -218,7 +226,6 @@
   }
 
   #order-modal {
-    z-index: 60;
     padding: 0.5rem max(0.5rem, env(safe-area-inset-right))
       max(0.5rem, env(safe-area-inset-bottom)) max(0.5rem, env(safe-area-inset-left));
   }

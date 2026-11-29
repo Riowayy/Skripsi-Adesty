@@ -115,6 +115,9 @@ function changeOrderStatus(string $kind, int $actor, array $input): void
         if ($order['status'] !== $from) {
             throw new DomainException('Status sudah berubah. Tutup detail dan buka kembali daftar.', 409);
         }
+        if ($kind === 'intraday' && $from === 'submitted' && $to === 'processing') {
+            deductIntradayOrderStock($pdo, (int) $order['id'], orderLocalTime($order['scheduled_at']), $actor, $number);
+        }
         $update = $pdo->prepare('UPDATE orders SET status = ? WHERE id = ?');
         $update->execute([$to, $order['id']]);
         $log = $pdo->prepare('INSERT INTO order_status_logs
@@ -130,11 +133,53 @@ function changeOrderStatus(string $kind, int $actor, array $input): void
     }
 }
 
+function deductIntradayOrderStock(PDO $pdo, int $orderId, DateTimeImmutable $scheduled, int $actor, string $number): void
+{
+    $items = $pdo->prepare('SELECT product_id, SUM(quantity) AS quantity,
+        MIN(product_name_snapshot) AS name, MIN(unit_snapshot) AS unit
+        FROM order_items WHERE order_id = ? GROUP BY product_id ORDER BY product_id');
+    $items->execute([$orderId]);
+    $product = $pdo->prepare('SELECT is_daily_sale FROM products WHERE id = ? FOR UPDATE');
+    $decrement = $pdo->prepare('UPDATE daily_product_stocks SET quantity_remaining = quantity_remaining - ?
+        WHERE id = ? AND quantity_remaining >= ?');
+    $stockDate = $scheduled->format('Y-m-d');
+    $reason = 'Konfirmasi pesanan intraday ' . $number . '.';
+
+    // Match POS by locking each product before its stock, in ascending product ID order.
+    foreach ($items->fetchAll() as $item) {
+        $productId = (int) $item['product_id'];
+        $product->execute([$productId]);
+        $daily = $product->fetchColumn();
+        if ($daily === false) {
+            throw new DomainException('Produk ' . $item['name'] . ' tidak ditemukan. Pesanan belum dapat diproses.', 409);
+        }
+        if (!(int) $daily) {
+            continue;
+        }
+        $stock = productDailyStock($pdo, $productId, $stockDate, lock: true);
+        if ($stock === null) {
+            throw new DomainException('Stok ' . $item['name'] . ' untuk jadwal ' . $scheduled->format('d/m/Y')
+                . ' WITA belum tercatat. Pesanan belum dapat diproses.', 409);
+        }
+        $quantity = (int) $item['quantity'];
+        $previous = (int) $stock['quantity_remaining'];
+        if ($previous < $quantity) {
+            throw new DomainException('Stok ' . $item['name'] . ' tidak mencukupi. Tersedia ' . $previous . ' ' . $item['unit']
+                . ', sedangkan pesanan membutuhkan ' . $quantity . ' ' . $item['unit'] . '. Pesanan belum dapat diproses.', 409);
+        }
+        $decrement->execute([$quantity, $stock['id'], $quantity]);
+        if ($decrement->rowCount() !== 1) {
+            throw new DomainException('Stok ' . $item['name'] . ' berubah. Pesanan belum dapat diproses.', 409);
+        }
+        recordStockAdjustment($pdo, $stock['id'], $actor, $previous, $previous - $quantity, $reason);
+    }
+}
+
 function lockQueuedOrder(PDO $pdo, string $kind, string $number): array
 {
     // Keep completed orders available to the payment retry even after their row leaves the queue.
     [$where, $args] = orderQueueScope($kind);
-    $select = $pdo->prepare("SELECT o.id, o.status, o.fulfillment_method, o.payment_method, o.payment_timing, o.estimated_total
+    $select = $pdo->prepare("SELECT o.id, o.status, o.scheduled_at, o.fulfillment_method, o.payment_method, o.payment_timing, o.estimated_total
         FROM orders o WHERE o.order_no = ? AND $where FOR UPDATE");
     $select->execute([$number, ...$args]);
     $order = $select->fetch();

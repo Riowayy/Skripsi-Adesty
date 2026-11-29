@@ -176,16 +176,8 @@ function writeDailyStock(PDO $pdo, int $productId, string $date, int $quantity, 
         $stockId = $stock['id'];
         $pdo->prepare('UPDATE daily_product_stocks SET quantity_remaining = ? WHERE id = ?')->execute([$quantity, $stockId]);
     }
-    $pdo->prepare('INSERT INTO stock_adjustment_logs (stock_id, actor_user_id, previous_quantity, new_quantity, reason)
-                   VALUES (?, ?, ?, ?, ?)')->execute([$stockId, $actor, $stock['quantity_remaining'] ?? null, $quantity, $reason]);
-}
-
-function productDailyStock(PDO $pdo, int $productId, string $date, bool $lock = false): ?array
-{
-    $query = $pdo->prepare('SELECT id, quantity_remaining FROM daily_product_stocks WHERE product_id = ? AND stock_date = ?'
-        . ($lock ? ' FOR UPDATE' : ''));
-    $query->execute([$productId, $date]);
-    return $query->fetch() ?: null;
+    $previous = $stock === null ? null : (int) $stock['quantity_remaining'];
+    recordStockAdjustment($pdo, $stockId, $actor, $previous, $quantity, $reason);
 }
 
 function updateProductStock(PDO $pdo, int $productId, int $actor, bool $eligible): void

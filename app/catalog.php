@@ -40,6 +40,20 @@ function isStockDate(mixed $value): bool
         && checkdate((int) $parts[2], (int) $parts[3], (int) $parts[1]);
 }
 
+function productDailyStock(PDO $pdo, int $productId, string $date, bool $lock = false): ?array
+{
+    $query = $pdo->prepare('SELECT id, quantity_remaining FROM daily_product_stocks WHERE product_id = ? AND stock_date = ?'
+        . ($lock ? ' FOR UPDATE' : ''));
+    $query->execute([$productId, $date]);
+    return $query->fetch() ?: null;
+}
+
+function recordStockAdjustment(PDO $pdo, int|string $stockId, int $actor, ?int $previous, int $quantity, string $reason): void
+{
+    $pdo->prepare('INSERT INTO stock_adjustment_logs (stock_id, actor_user_id, previous_quantity, new_quantity, reason)
+                   VALUES (?, ?, ?, ?, ?)')->execute([$stockId, $actor, $previous, $quantity, $reason]);
+}
+
 function catalogCategories(bool $orderableOnly = false): array
 {
     $filter = $orderableOnly
