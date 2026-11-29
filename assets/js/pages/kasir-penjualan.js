@@ -108,6 +108,11 @@
         }
     }
 
+    function cartItemFromCard(card, quantity) {
+        const {id, name, unit, price, stock} = card.dataset;
+        return {id, name, unit, price: BigInt(price), stock: Number(stock), quantity};
+    }
+
     function renderCart() {
         cartList.replaceChildren();
         emptyCart.hidden = cart.size > 0;
@@ -176,8 +181,9 @@
     find('productGrid').addEventListener('click', (event) => {
         const button = event.target.closest('[data-add]');
         if (!button || pending) return;
-        const {id, name, unit, price, stock} = button.closest('.product-card').dataset;
-        const item = cart.get(id) ?? {id, name, unit, price: BigInt(price), stock: Number(stock), quantity: 0};
+        const card = button.closest('.product-card');
+        const {id} = card.dataset;
+        const item = cart.get(id) ?? cartItemFromCard(card, 0);
         if (item.quantity >= item.stock || (!cart.has(id) && cart.size >= 100)) return;
         item.quantity++;
         cart.set(id, item);
@@ -269,9 +275,9 @@
                     const quantities = new Map(draft.items.map(({id, quantity}) => [id, quantity]));
                     setMethod(draft.method);
                     for (const card of cards) {
-                        const {id, name, unit, price, stock} = card.dataset;
+                        const {id} = card.dataset;
                         if (quantities.has(id)) {
-                            cart.set(id, {id, name, unit, price: BigInt(price), stock: Number(stock), quantity: quantities.get(id)});
+                            cart.set(id, cartItemFromCard(card, quantities.get(id)));
                         }
                     }
                     if (method === 'cash') {

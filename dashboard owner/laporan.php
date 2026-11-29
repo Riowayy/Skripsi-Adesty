@@ -69,14 +69,12 @@ $pageUrl = static fn(int $number): string => escapeHtml('laporan.php?' . http_bu
 
 </head>
 <body class="owner-layout-fixed bg-background text-text-main min-h-screen antialiased selection:bg-primary selection:text-white">
-<!-- SIDEBAR KIRI (Fixed, 240px expanded / 72px collapsed) -->
 
 <?php
 $activePage = 'laporan';
 require __DIR__ . '/partials/sidebar.php';
 ?>
 
-<!-- MAIN WRAPPER -->
 <div class="owner-sidebar-offset flex-1 min-h-screen flex flex-col transition-all duration-300" id="main-wrapper">
 <!-- HEADER HALAMAN -->
 <header class="sticky top-0 z-30 bg-background/90 backdrop-blur-md border-b border-border">
@@ -96,11 +94,9 @@ require __DIR__ . '/partials/sidebar.php';
 </div>
 </div>
 </header>
-<!-- CONTENT BODY -->
 <main class="flex-1 w-full max-w-[1280px] mx-auto px-8 py-6 space-y-6">
 <!-- RINGKASAN UTAMA (2 Kartu) -->
 <section class="grid grid-cols-1 md:grid-cols-2 gap-5">
-<!-- Kartu 1 -->
 <div class="bg-surface border border-border rounded-[12px] px-6 py-5 flex items-center justify-between gap-4">
 <div>
 <p class="text-[12px] font-semibold uppercase tracking-wider text-text-muted">Total Penjualan Tercatat</p>
@@ -111,7 +107,6 @@ require __DIR__ . '/partials/sidebar.php';
 <span class="material-symbols-outlined text-[24px]">account_balance_wallet</span>
 </div>
 </div>
-<!-- Kartu 2 -->
 <div class="bg-surface border border-border rounded-[12px] px-6 py-5 flex items-center justify-between gap-4">
 <div>
 <p class="text-[12px] font-semibold uppercase tracking-wider text-text-muted">Jumlah Transaksi</p>
@@ -149,7 +144,6 @@ require __DIR__ . '/partials/sidebar.php';
 <!-- FILTER LAPORAN -->
 <form method="get" action="laporan.php" id="report-filters" class="bg-surface border border-border rounded-[12px] p-4 flex flex-col gap-3">
 <div class="flex flex-wrap items-center gap-3">
-<!-- Dropdown Periode -->
 <div class="relative flex items-center bg-background border border-border rounded-lg px-3 py-2">
 <span class="material-symbols-outlined text-[18px] text-primary mr-2">date_range</span>
 <select class="bg-transparent border-0 text-[13px] font-semibold text-text-main py-0 pl-0 pr-6 focus:ring-0 cursor-pointer appearance-none" id="filter-periode" name="periode" aria-label="Periode penjualan">
@@ -159,7 +153,6 @@ require __DIR__ . '/partials/sidebar.php';
 <option value="custom" <?= $filters['periode'] === 'custom' ? 'selected' : '' ?>>Rentang Tanggal</option>
 </select>
 <span class="material-symbols-outlined text-[18px] text-text-muted pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2">expand_more</span></div>
-<!-- Dropdown Metode Pembayaran -->
 <div class="relative flex items-center bg-background border border-border rounded-lg px-3 py-2">
 <span class="material-symbols-outlined text-[18px] text-accent mr-2">payments</span>
 <select class="bg-transparent border-0 text-[13px] font-semibold text-text-main py-0 pl-0 pr-6 focus:ring-0 cursor-pointer appearance-none" id="filter-metode" name="metode" aria-label="Metode pembayaran">
@@ -169,7 +162,6 @@ require __DIR__ . '/partials/sidebar.php';
 </select>
 <span class="material-symbols-outlined text-[18px] text-text-muted pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2">expand_more</span></div>
 </div>
-<!-- Rentang Tanggal -->
 <?php if ($filterError !== null): ?>
 <p class="text-sm text-red-700" role="alert"><?= escapeHtml($filterError) ?></p>
 <?php endif; ?>

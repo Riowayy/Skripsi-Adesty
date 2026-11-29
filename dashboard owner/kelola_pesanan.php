@@ -55,16 +55,13 @@ $counts = array_count_values(array_column($orders, 'status'));
   </script>
 </head>
 <body class="owner-layout-fixed bg-[#FCFBF7] text-[#25302B] min-h-screen flex selection:bg-[#184C3A] selection:text-white">
-<!-- SIDEBAR (Fixed, w-60 / 240px expanded) -->
 
 <?php
 $activePage = 'kelola_pesanan';
 require __DIR__ . '/partials/sidebar.php';
 ?>
 
-<!-- MAIN WRAPPER (Offset left 240px) -->
 <div class="owner-sidebar-offset flex-1 min-h-screen flex flex-col transition-all duration-300" id="main-wrapper">
-<!-- HEADER HALAMAN (Sticky, Glassmorphism) -->
 <header class="sticky top-0 z-30 bg-[#FCFBF7]/90 backdrop-blur-md border-b border-[#E4E5DF]">
 <div class="h-20 px-8 flex items-center justify-between">
 <div>
@@ -72,12 +69,10 @@ require __DIR__ . '/partials/sidebar.php';
 <p class="text-xs sm:text-sm text-[#6B7280] font-normal mt-0.5">Pantau pesanan pelanggan dan proses pengerjaannya.</p>
 </div>
 <div class="flex items-center gap-4">
-<!-- Badge Mode Demo -->
 <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FDF4EA] text-[#C47A35] border border-[#F1DFC7] text-xs font-semibold tracking-wide uppercase">
 <span class="w-1.5 h-1.5 rounded-full bg-[#C47A35]"></span>
 
 </div>
-<!-- Avatar User Profile -->
 <div class="flex items-center gap-2.5 pl-3 border-l border-[#E4E5DF]">
 <div class="w-9 h-9 rounded-full bg-[#184C3A] text-white flex items-center justify-center shadow-sm">
 <span class="material-symbols-outlined text-[18px]">person</span>
@@ -90,28 +85,23 @@ require __DIR__ . '/partials/sidebar.php';
 </div>
 </div>
 </header>
-<!-- CONTENT BODY -->
 <main class="flex-1 px-8 py-6 max-w-[1400px] w-full mx-auto space-y-6">
 <!-- QUICK STATUS PILLS / RINGKASAN STATUS MODERN -->
 <section class="flex flex-wrap items-center gap-2.5" id="statusPills">
-<!-- Semua -->
 <button class="status-pill active rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 flex items-center gap-2 bg-[#184C3A] text-white shadow-sm shadow-[#184C3A]/20 px-5 py-2.5" data-queue-tab data-order-status="all" type="button">
 <span>Semua Pesanan</span>
 <span class="px-2 py-0.5 rounded-full text-xs bg-white/20 text-white font-bold"><?= count($orders) ?></span>
 </button>
-<!-- Menunggu Pemeriksaan -->
 <button class="status-pill rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 flex items-center gap-2 bg-white text-[#C47A35] border border-[#E4E5DF] hover:border-[#C47A35]/40 hover:bg-[#FEF7EE] px-5 py-2.5" data-queue-tab data-order-status="submitted" type="button">
 <span class="w-2 h-2 rounded-full bg-[#C47A35]"></span>
 <span>Menunggu Pemeriksaan</span>
 <span class="px-2 py-0.5 rounded-full text-xs bg-[#FEF7EE] text-[#C47A35] font-bold border border-[#F5E2C8]"><?= $counts['submitted'] ?? 0 ?></span>
 </button>
-<!-- Diproses -->
 <button class="status-pill rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 flex items-center gap-2 bg-white text-[#184C3A] border border-[#E4E5DF] hover:border-[#184C3A]/40 hover:bg-[#EBF5F0] px-5 py-2.5" data-queue-tab data-order-status="processing" type="button">
 <span class="w-2 h-2 rounded-full bg-[#184C3A]"></span>
 <span>Diproses</span>
 <span class="px-2 py-0.5 rounded-full text-xs bg-[#EBF5F0] text-[#184C3A] font-bold border border-[#CDE5D9]"><?= $counts['processing'] ?? 0 ?></span>
 </button>
-<!-- Selesai -->
 <button class="status-pill rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 flex items-center gap-2 bg-white text-[#2B6E4F] border border-[#E4E5DF] hover:border-[#2B6E4F]/40 hover:bg-[#E8F5EE] px-5 py-2.5" data-queue-tab data-order-status="ready" type="button">
 <span class="w-2 h-2 rounded-full bg-[#2B6E4F]"></span>
 <span>Selesai</span>
@@ -123,7 +113,6 @@ require __DIR__ . '/partials/sidebar.php';
 </section>
 <!-- TOOLBAR PENCARIAN & FILTER (Clean, Modern, Single Chevron) -->
 <section class="bg-white p-3.5 sm:p-4 rounded-2xl border border-[#E4E5DF] shadow-[0_2px_8px_rgba(0,0,0,0.02)] flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
-<!-- Search Input with minimal icon -->
 <div class="relative flex-1">
 <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
 <span class="material-symbols-outlined text-[20px]">search</span>
@@ -132,7 +121,6 @@ require __DIR__ . '/partials/sidebar.php';
 </div>
 <!-- Filter Dropdowns -->
 <div class="flex flex-wrap sm:flex-nowrap items-center gap-3">
-<!-- Dropdown Status (Single Elegant Chevron) -->
 <div class="relative min-w-[170px] w-full sm:w-auto">
 <select class="w-full appearance-none bg-none bg-[#FCFBF7] border border-[#E4E5DF] text-[#25302B] text-sm font-medium py-2.5 pl-3.5 pr-9 rounded-xl focus:outline-none focus:border-[#184C3A] focus:ring-1 focus:ring-[#184C3A] cursor-pointer" id="statusFilter" data-queue-status aria-label="Filter status">
 <option value="all">Semua Status</option>
@@ -144,7 +132,6 @@ require __DIR__ . '/partials/sidebar.php';
               expand_more
             </span>
 </div>
-<!-- Dropdown Urutan -->
 <div class="relative min-w-[185px] w-full sm:w-auto">
 <select class="w-full appearance-none bg-none bg-[#FCFBF7] border border-[#E4E5DF] text-[#25302B] text-sm font-medium py-2.5 pl-3.5 pr-9 rounded-xl focus:outline-none focus:border-[#184C3A] focus:ring-1 focus:ring-[#184C3A] cursor-pointer" id="sortFilter" data-queue-sort aria-label="Urutkan jadwal">
 <option value="asc">Jadwal Terdekat</option>
@@ -205,9 +192,6 @@ require __DIR__ . '/partials/sidebar.php';
 </section>
 </main>
 </div>
-<!-- ======================================================== -->
-<!-- MODAL DETAIL PESANAN (Baca saja)  -->
-<!-- ======================================================== -->
 <div class="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-[#0F3327]/60 backdrop-blur-sm transition-opacity duration-200 hidden opacity-0 pointer-events-none" id="orderModal" data-queue-modal data-csrf="<?= escapeHtml(csrfToken()) ?>" role="dialog" aria-modal="true" aria-label="Detail pengajuan">
 <div class="bg-white w-full max-w-[680px] rounded-2xl shadow-2xl border border-[#E4E5DF] overflow-hidden flex flex-col max-h-[92vh] transform transition-all duration-200" id="modalContainer">
 <!-- MODAL HEADER -->
@@ -225,7 +209,6 @@ require __DIR__ . '/partials/sidebar.php';
 <p class="text-xs text-[#6B7280]" id="modalSubtitle" data-order-field="placed"></p>
 </div>
 </div>
-<!-- Tombol Tutup (X) -->
 <button aria-label="Tutup Dialog" class="w-8 h-8 rounded-full bg-white hover:bg-gray-100 text-gray-500 hover:text-gray-800 border border-[#E4E5DF] flex items-center justify-center transition-colors" data-close-order-detail type="button">
 <span class="material-symbols-outlined text-[18px]">close</span>
 </button>
@@ -270,7 +253,6 @@ require __DIR__ . '/partials/sidebar.php';
 </div>
 <span class="text-[11px] text-[#6B7280]">Item Pengajuan</span>
 </div>
-<!-- Item List mini -->
 <div class="space-y-2.5 pt-1">
 <div class="space-y-2.5" data-order-items></div>
 <template data-order-item-template><div class="flex items-center justify-between p-2.5 rounded-xl bg-[#FAF9F5] border border-[#E4E5DF]">
@@ -279,7 +261,6 @@ require __DIR__ . '/partials/sidebar.php';
 <div><h4 class="font-bold text-sm text-[#25302B]" data-item-name></h4><span class="text-xs text-[#6B7280]" data-item-detail></span></div></div>
 <span class="font-bold text-sm text-[#184C3A]" data-item-subtotal></span>
 </div></template>
-<!-- Total Bar -->
 <div class="flex items-center justify-between px-3 py-2.5 rounded-xl bg-[#F4F0E8] border border-[#E4E5DF]">
 <span class="font-semibold text-xs uppercase tracking-wide text-[#25302B]">Total Estimasi Pesanan</span>
 <span class="font-extrabold text-base text-[#184C3A]" id="modalTotalAmount" data-order-field="total"></span>
@@ -322,7 +303,6 @@ require __DIR__ . '/partials/sidebar.php';
 <p data-order-action-error role="alert" hidden class="px-6 py-2 text-sm text-red-700"></p>
 <!-- MODAL FOOTER (Status & Actions) -->
 <div class="px-6 py-4 bg-[#FAF9F5] border-t border-[#E4E5DF] flex items-center justify-between gap-3">
-<!-- Tombol Tutup Sekunder -->
 <button class="px-4 py-2 rounded-xl border border-[#E4E5DF] bg-white hover:bg-gray-100 text-[#4B5563] text-xs font-semibold transition-colors" data-close-order-detail type="button">
           Tutup
         </button>

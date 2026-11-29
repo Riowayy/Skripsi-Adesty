@@ -3,7 +3,7 @@ $photo = productPhotoUrl($product, true);
 $labels = array_filter([$product['is_daily_sale'] ? 'Penjualan' : '', $product['is_orderable'] ? 'Pesanan' : '']);
 $details = [
     'id' => $product['id'], 'name' => $product['name'], 'category' => $product['category_id'],
-    'price' => $product['price'], 'unit' => $product['unit'], 'description' => $product['description'],
+    'price' => $product['price'], 'description' => $product['description'],
     'daily' => (bool) $product['is_daily_sale'], 'orderable' => (bool) $product['is_orderable'],
     'active' => (bool) $product['is_active'],
     'quantity' => $product['quantity_remaining'],

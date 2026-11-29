@@ -18,7 +18,6 @@ $inProgress = ($counts['submitted'] ?? 0) + ($counts['processing'] ?? 0);
 </head><body class="kasir-page bg-surface-container-lowest font-body-md text-on-surface antialiased"><header class="kasir-header fixed top-0 left-0 right-0 w-full z-50 bg-surface-container-lowest border-b border-outline-variant/30 shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="h-16 w-full px-gutter-lg flex items-center justify-between"><div class="flex items-center gap-space-md"><div class="w-10 h-10 rounded-lg bg-surface-container-low flex items-center justify-center text-primary-container"><span class="material-symbols-outlined text-2xl">storefront</span></div><div class="flex flex-col"><span class="font-title-md text-title-md text-on-surface leading-tight">Toko Berkat Ikhtiar</span><span class="font-body-sm text-body-sm text-on-surface-variant">Kasir — Pesanan Hari Ini</span></div></div><div class="flex items-center gap-space-lg"><div class="hidden sm:flex items-center gap-space-xs text-on-surface-variant font-label-md text-label-md bg-surface-container-low px-space-md py-space-xs rounded-lg"><span class="material-symbols-outlined text-[16px]">schedule</span><span><?= date('H.i') ?> WITA &middot; <?= date('d/m/Y') ?></span></div><div class="flex items-center gap-space-sm pl-space-sm"><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div><span class="font-label-lg text-label-lg text-on-surface hidden md:inline-block">Kasir Operasional</span></div>
 <?php require __DIR__ . '/../app/logout-form.php'; ?></div></div></header><main class="kasir-main w-full pt-16 pb-28 bg-[#FCFBF7] min-h-screen"><div class="flex flex-col w-full">
 <div class="kasir-orders-content w-full max-w-[1380px] mx-auto px-margin-lg py-space-xl flex flex-col gap-space-xl">
-<!-- 1. Header Section -->
 <div class="flex flex-col md:flex-row md:items-end justify-between gap-space-md">
 <div class="flex flex-col gap-space-xs">
 <div class="flex items-center gap-space-sm flex-wrap">
@@ -39,9 +38,7 @@ $inProgress = ($counts['submitted'] ?? 0) + ($counts['processing'] ?? 0);
 </div>
 </div>
 </div>
-<!-- 2. 4 Horizontal Summary Cards -->
 <div class="kasir-orders-summary grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-space-md">
-<!-- Total Pesanan -->
 <div class="bg-surface-container-lowest p-space-lg rounded-2xl shadow-sm flex flex-col justify-between gap-space-md">
 <div class="flex items-center justify-between">
 <span class="font-label-lg text-label-lg text-on-surface-variant">Total Antrean</span>
@@ -54,7 +51,6 @@ $inProgress = ($counts['submitted'] ?? 0) + ($counts['processing'] ?? 0);
 <p class="font-body-sm text-body-sm text-on-surface-variant mt-space-xs">Hari ini dan pesanan tertunda</p>
 </div>
 </div>
-<!-- Menunggu Pemeriksaan -->
 <div class="bg-surface-container-lowest p-space-lg rounded-2xl shadow-sm flex flex-col justify-between gap-space-md">
 <div class="flex items-center justify-between">
 <span class="font-label-lg text-label-lg text-on-surface-variant">Menunggu / Diproses</span>
@@ -67,7 +63,6 @@ $inProgress = ($counts['submitted'] ?? 0) + ($counts['processing'] ?? 0);
 <p class="font-body-sm text-body-sm text-on-surface-variant mt-space-xs">Perlu diperiksa kasir</p>
 </div>
 </div>
-<!-- Siap Diambil -->
 <div class="bg-surface-container-lowest p-space-lg rounded-2xl shadow-sm flex flex-col justify-between gap-space-md">
 <div class="flex items-center justify-between">
 <span class="font-label-lg text-label-lg text-on-surface-variant">Siap Diserahkan</span>
@@ -80,7 +75,6 @@ $inProgress = ($counts['submitted'] ?? 0) + ($counts['processing'] ?? 0);
 <p class="font-body-sm text-body-sm text-on-surface-variant mt-space-xs">Menunggu serah terima</p>
 </div>
 </div>
-<!-- Selesai Diambil -->
 <div class="bg-surface-container-lowest p-space-lg rounded-2xl shadow-sm flex flex-col justify-between gap-space-md">
 <div class="flex items-center justify-between">
 <span class="font-label-lg text-label-lg text-on-surface-variant">Selesai Diserahkan</span>
@@ -94,20 +88,17 @@ $inProgress = ($counts['submitted'] ?? 0) + ($counts['processing'] ?? 0);
 </div>
 </div>
 </div>
-<!-- 3. Search & Filter Bar -->
 <div class="kasir-orders-filter bg-surface-container-lowest p-space-md rounded-2xl shadow-sm flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-space-md">
-<!-- Search Field -->
 <div class="relative w-full lg:w-[380px]">
 <span class="material-symbols-outlined absolute left-space-md top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px]">search</span>
 <input class="w-full h-11 pl-11 pr-space-md bg-surface-container-low rounded-xl font-body-md text-body-md text-on-surface placeholder:text-on-surface-variant/70 focus:outline-none focus:bg-surface-container-lowest transition-colors" id="order-search" data-queue-search aria-label="Cari pengajuan" placeholder="Cari nomor pesanan atau nama pemesan..." type="text"/>
 </div>
-<!-- Quick Filter Chips & Date Picker Badge -->
 <div class="flex flex-wrap items-center gap-space-sm justify-between lg:justify-end">
 <div class="inline-flex p-1 bg-surface-container-low rounded-xl overflow-x-auto">
-<button data-queue-tab class="status-tab-btn px-space-md py-1.5 rounded-lg font-label-md text-label-md text-on-primary bg-primary-container shadow-xs transition-all" data-filter="all" aria-pressed="true">Semua (<?= count($orders) ?>)</button>
-<button data-queue-tab class="status-tab-btn px-space-md py-1.5 rounded-lg font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-all" data-filter="waiting" aria-pressed="false">Menunggu / Diproses (<?= $inProgress ?>)</button>
-<button data-queue-tab class="status-tab-btn px-space-md py-1.5 rounded-lg font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-all" data-filter="ready" aria-pressed="false">Siap (<?= $counts['ready'] ?? 0 ?>)</button>
-<button data-queue-tab class="status-tab-btn px-space-md py-1.5 rounded-lg font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-all" data-filter="done" aria-pressed="false">Selesai (<?= $counts['handed_over'] ?? 0 ?>)</button>
+<button data-queue-tab class="px-space-md py-1.5 rounded-lg font-label-md text-label-md text-on-primary bg-primary-container shadow-xs transition-all" data-filter="all" aria-pressed="true">Semua (<?= count($orders) ?>)</button>
+<button data-queue-tab class="px-space-md py-1.5 rounded-lg font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-all" data-filter="waiting" aria-pressed="false">Menunggu / Diproses (<?= $inProgress ?>)</button>
+<button data-queue-tab class="px-space-md py-1.5 rounded-lg font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-all" data-filter="ready" aria-pressed="false">Siap (<?= $counts['ready'] ?? 0 ?>)</button>
+<button data-queue-tab class="px-space-md py-1.5 rounded-lg font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-all" data-filter="done" aria-pressed="false">Selesai (<?= $counts['handed_over'] ?? 0 ?>)</button>
 </div>
 <div class="flex items-center gap-space-xs bg-surface-container-low px-space-md py-2 rounded-xl text-on-surface font-label-md text-label-md shadow-2xs">
 <span class="material-symbols-outlined text-[18px] text-primary-container">calendar_today</span>
@@ -116,7 +107,6 @@ $inProgress = ($counts['submitted'] ?? 0) + ($counts['processing'] ?? 0);
 </div>
 </div>
 </div>
-<!-- 4. Main Order Table -->
 <div class="bg-surface-container-lowest rounded-2xl shadow-sm overflow-hidden flex flex-col">
 <div class="overflow-x-auto">
 <table class="kasir-orders-table w-full text-left border-collapse">
@@ -163,10 +153,8 @@ $inProgress = ($counts['submitted'] ?? 0) + ($counts['processing'] ?? 0);
 <p role="alert" data-queue-error hidden class="p-space-lg text-red-700"></p>
 </div>
 </div>
-<!-- 6. Interactive Modal Pop-Up (Detail Pesanan) -->
 <div class="fixed inset-0 hidden items-center justify-center p-space-md bg-inverse-surface/40 backdrop-blur-xs transition-opacity duration-200" id="order-modal" data-queue-modal data-csrf="<?= escapeHtml(csrfToken()) ?>" role="dialog" aria-modal="true" aria-label="Detail pengajuan">
 <div class="bg-surface-container-lowest w-full max-w-2xl rounded-2xl shadow-xl overflow-hidden flex flex-col max-h-[90vh] animate-in fade-in zoom-in-95 duration-150">
-<!-- Modal Header -->
 <div class="p-space-lg bg-surface-container-low flex items-center justify-between">
 <div class="flex items-center gap-space-sm">
 <h2 class="font-headline-sm text-headline-sm text-on-surface">Detail Pesanan</h2>
@@ -180,7 +168,6 @@ $inProgress = ($counts['submitted'] ?? 0) + ($counts['processing'] ?? 0);
 </div>
 <!-- Modal Body (Scrollable) -->
 <div class="kasir-order-detail-body p-space-lg overflow-y-auto flex flex-col gap-space-lg">
-<!-- Order Meta Banner -->
 <div class="bg-surface-container-lowest p-space-md rounded-xl bg-gradient-to-r from-surface-container-low to-surface-container flex flex-col sm:flex-row sm:items-center justify-between gap-space-md">
 <div class="flex flex-col">
 <span class="font-label-sm text-label-sm text-on-surface-variant uppercase">Nomor Identifikasi</span>
@@ -197,7 +184,6 @@ $inProgress = ($counts['submitted'] ?? 0) + ($counts['processing'] ?? 0);
 </div>
 </div>
 </div>
-<!-- Status & Delivery Method Row -->
 <div class="grid grid-cols-1 sm:grid-cols-2 gap-space-md">
 <div class="p-space-md rounded-xl bg-surface-container-low flex items-center justify-between">
 <div class="flex flex-col">
@@ -286,7 +272,6 @@ $inProgress = ($counts['submitted'] ?? 0) + ($counts['processing'] ?? 0);
 </div>
 </div>
 </div>
-<!-- Interactive JavaScript logic -->
 <script src="../assets/js/pages/order-queue.js?v=<?= filemtime(__DIR__ . '/../assets/js/pages/order-queue.js') ?>"></script>
 </div></main>
 <?php

@@ -83,7 +83,7 @@ function ownerCatalog(string $date): array
 
 function publicCatalog(bool $daily, string $search, ?int $category = null, bool $descending = false, ?int $limit = null): array
 {
-    $sql = 'SELECT p.id, p.name, p.description, p.unit, p.price, p.image_path, p.is_orderable, c.name AS category';
+    $sql = 'SELECT p.id, p.name, p.description, p.unit, p.price, p.image_path, p.is_orderable';
     $args = [];
     if ($daily) {
         $sql .= ', s.quantity_remaining FROM daily_product_stocks s

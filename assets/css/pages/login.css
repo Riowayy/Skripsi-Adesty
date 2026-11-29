@@ -1,4 +1,4 @@
-:root { --pine:#094b32; --dark:#0B3D2B; --ink:#101a18; --cream:#FCFBF7; --mint:#e9f3e6; --border:#cfd2ce; }
+:root { --pine:#094b32; --ink:#101a18; --cream:#FCFBF7; }
     * { box-sizing:border-box; }
     html,body { min-height:100%; margin:0; }
     body { background:var(--cream); color:var(--ink); font-family:'Plus Jakarta Sans',Arial,sans-serif; -webkit-font-smoothing:antialiased; }

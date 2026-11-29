@@ -7,9 +7,8 @@
   gsap.registerPlugin(ScrollTrigger);
   if (SplitText) gsap.registerPlugin(SplitText);
 
-  let lenis;
   if (Lenis && !prefersReducedMotion) {
-    lenis = new Lenis({autoRaf: false, anchors: true});
+    const lenis = new Lenis({autoRaf: false, anchors: true});
     lenis.on('scroll', ScrollTrigger.update);
 
     const syncLenis = (time) => lenis.raf(time * 1000);
@@ -72,7 +71,6 @@
     '[data-purpose="operating-hours"]',
     '[data-purpose="about-store-banner"]',
     '[data-purpose="store-address"]',
-    '[data-purpose="contact-banner"]',
     '[data-purpose="search-and-filters"]',
     '[data-purpose="results-meta"]',
     '[data-purpose="order-form-container"] > article',
@@ -118,21 +116,13 @@
   });
 
   if (!prefersReducedMotion) {
-    document.querySelectorAll('[data-customer-parallax]').forEach((visual) => {
-      if (visual instanceof HTMLImageElement) {
-        gsap.fromTo(visual, {yPercent: -3, scale: 1.08}, {
-          yPercent: 3,
-          scale: 1.08,
-          ease: 'none',
-          scrollTrigger: {trigger: visual.closest('section') || visual.parentElement, start: 'top top', end: 'bottom top', scrub: true},
-        });
-      } else {
-        gsap.fromTo(visual, {backgroundPositionY: '44%'}, {
-          backgroundPositionY: '56%',
-          ease: 'none',
-          scrollTrigger: {trigger: visual.closest('section') || visual, start: 'top top', end: 'bottom top', scrub: true},
-        });
-      }
+    document.querySelectorAll('img[data-customer-parallax]').forEach((image) => {
+      gsap.fromTo(image, {yPercent: -3, scale: 1.08}, {
+        yPercent: 3,
+        scale: 1.08,
+        ease: 'none',
+        scrollTrigger: {trigger: image.closest('section') || image.parentElement, start: 'top top', end: 'bottom top', scrub: true},
+      });
     });
   }
 })();

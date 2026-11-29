@@ -45,9 +45,7 @@ $totalQuantity = array_sum(array_column($allToday, 'quantity_remaining'));
 <?php require __DIR__ . '/partials/customer-motion-assets.php'; ?>
 </head>
 <body class="min-h-screen bg-[#FCFBF7]">
-<!-- BEGIN: MainContainer -->
 <div class="max-w-[1440px] mx-auto px-10 pt-6 pb-16">
-<!-- BEGIN: TopNavbar -->
 <!-- Floating pill rounded navbar -->
 <header class="w-full mb-6">
 <?php
@@ -55,8 +53,6 @@ $activePage = 'kue-hari-ini';
 require __DIR__ . '/partials/navbar.php';
 ?>
 </header>
-<!-- END: TopNavbar -->
-<!-- BEGIN: HeroBanner -->
 <!-- Panoramic container with left content & right authentic food photography -->
 <section class="relative w-full h-[220px] rounded-2xl overflow-hidden mb-7 bg-[#0B3D2B] shadow-sm" data-purpose="hero-banner">
 <?php
@@ -79,8 +75,6 @@ require __DIR__ . '/partials/hero-kue.php';
     Daftar kue yang tersedia dan dapat dipesan hari ini.
   </p>
 </div></section>
-<!-- END: HeroBanner -->
-<!-- BEGIN: SearchAndInfoToolbar -->
 <!-- Action and availability status row -->
 <section class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-7 px-1">
 <!-- Search Input Box -->
@@ -112,8 +106,6 @@ require __DIR__ . '/partials/hero-kue.php';
 </div>
 </div>
 </section>
-<!-- END: SearchAndInfoToolbar -->
-<!-- BEGIN: ProductCatalogGrid -->
 <!-- 4 Columns x 2 Rows = 8 Product Cards Grid -->
 <main class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6" data-purpose="product-catalog-grid">
 <?php if (!$products): ?>
@@ -172,9 +164,7 @@ require __DIR__ . '/partials/hero-kue.php';
 </article>
 <?php endforeach; ?>
 </main>
-<!-- END: ProductCatalogGrid -->
 </div>
-<!-- END: MainContainer -->
 
 
 

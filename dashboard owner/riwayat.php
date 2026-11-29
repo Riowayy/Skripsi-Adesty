@@ -38,7 +38,6 @@ require __DIR__ . '/partials/sidebar.php';
         Lihat riwayat pesanan terjadwal yang telah diserahkan kepada pelanggan secara tepat waktu.
       </p>
 </div>
-<!-- Right Header Quick Controls -->
 <div class="flex items-center gap-space-sm">
 <a class="h-11 px-space-md rounded-xl bg-primary-container text-on-primary font-label-lg text-label-lg shadow-sm hover:opacity-95 transition-all flex items-center gap-space-xs" href="export-riwayat.php" data-history-export>
 <span class="material-symbols-outlined text-[18px]">file_download</span>
@@ -48,7 +47,6 @@ require __DIR__ . '/partials/sidebar.php';
 </div>
 <!-- SUMMARY STATS (3 Minimal Clean Cards) -->
 <div class="grid grid-cols-1 md:grid-cols-3 gap-space-md mb-space-lg">
-<!-- Card 1 -->
 <div class="p-space-lg rounded-xl bg-surface-container-lowest shadow-sm flex items-start justify-between">
 <div class="flex flex-col">
 <span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">Total Pesanan Diserahkan</span>
@@ -65,7 +63,6 @@ require __DIR__ . '/partials/sidebar.php';
 <span class="material-symbols-outlined text-[24px] history-summary-icon">inventory</span>
 </div>
 </div>
-<!-- Card 2 -->
 <div class="p-space-lg rounded-xl bg-surface-container-lowest shadow-sm flex items-start justify-between">
 <div class="flex flex-col">
 <span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">Estimasi Pesanan Diserahkan</span>
@@ -81,7 +78,6 @@ require __DIR__ . '/partials/sidebar.php';
 <span class="material-symbols-outlined text-[24px] history-summary-icon">payments</span>
 </div>
 </div>
-<!-- Card 3 -->
 <div class="p-space-lg rounded-xl bg-surface-container-lowest shadow-sm flex items-start justify-between">
 <div class="flex flex-col">
 <span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">Penyerahan Terakhir</span>
@@ -101,12 +97,10 @@ require __DIR__ . '/partials/sidebar.php';
 <!-- FILTER & SEARCH PANEL -->
 <div class="p-space-md rounded-xl bg-surface-container-lowest shadow-sm mb-space-md">
 <div class="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-space-md">
-<!-- Search Field -->
 <div class="relative flex-1">
 <span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px]">search</span>
 <input class="w-full h-11 pl-11 pr-4 bg-surface-container-low text-on-surface placeholder:text-on-surface-variant rounded-xl font-body-md text-body-md focus:outline-none focus:bg-surface-container-lowest focus:shadow-[0_0_0_2px_#184C3A] transition-all" id="tableSearchInput" data-queue-search aria-label="Cari riwayat" placeholder="Cari nomor pesanan atau nama pemesan..." type="text"/>
 </div>
-<!-- Date Dropdown Filter & Reset -->
 <div class="flex items-center gap-space-sm shrink-0">
 <input class="h-11 w-48 px-3.5 rounded-xl bg-surface-container-low text-on-surface font-label-lg text-label-lg focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer" id="dateRangeFilter" data-queue-date aria-label="Filter bulan penyerahan" type="month">
 <button class="h-11 px-space-md rounded-xl bg-surface-container text-on-surface-variant hover:text-on-surface font-label-lg text-label-lg transition-colors flex items-center gap-1.5" data-queue-reset type="button">
@@ -116,7 +110,6 @@ require __DIR__ . '/partials/sidebar.php';
 </div>
 </div>
 </div>
-<!-- TABLE CONTAINER (Modern Clean Table) -->
 <div class="w-full bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden flex flex-col">
 <div class="overflow-x-auto w-full">
 <table class="w-full text-left" id="orderHistoryTable">
@@ -301,6 +294,5 @@ require __DIR__ . '/partials/sidebar.php';
 </div>
 </div>
 </div>
-<!-- Interactive JavaScript logic -->
 <script src="../assets/js/pages/order-queue.js?v=<?= filemtime(__DIR__ . '/../assets/js/pages/order-queue.js') ?>"></script>
 </div></main></div></body></html>

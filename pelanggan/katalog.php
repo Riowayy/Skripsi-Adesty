@@ -54,17 +54,14 @@ $paginationUrl = static fn (int $number, bool $reverse): string => '?' . http_bu
 <?php require __DIR__ . '/partials/customer-motion-assets.php'; ?>
 </head>
 <body class="min-h-screen flex flex-col justify-between selection:bg-[#144133] selection:text-white pb-10">
-<!-- BEGIN: MainHeader -->
 <header class="w-full pt-4 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto" data-purpose="site-navigation-bar">
 <?php
 $activePage = 'katalog';
 require __DIR__ . '/partials/navbar.php';
 ?>
 </header>
-<!-- END: MainHeader -->
 <!-- Main Content Layout Container -->
 <main class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 space-y-6">
-<!-- BEGIN: HeroSection -->
 <section class="relative w-full rounded-3xl overflow-hidden shadow-sm bg-[#144133] min-h-[190px] md:min-h-[220px] flex items-center border border-emerald-950/20" data-purpose="hero-banner">
 <!-- Background Platter Graphic / Cover Representation -->
 <div class="absolute inset-0 z-0">
@@ -92,8 +89,6 @@ require __DIR__ . '/partials/navbar.php';
         </p>
 </div>
 </section>
-<!-- END: HeroSection -->
-<!-- BEGIN: FilterAndSearchSection -->
 <section class="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 pt-1" data-purpose="search-and-filters">
 <form method="get" class="relative w-full lg:w-72 flex-shrink-0">
 <input type="hidden" name="kategori" value="<?= (int) $categoryFilter ?>">
@@ -115,8 +110,6 @@ require __DIR__ . '/partials/navbar.php';
 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="chevron-down" aria-hidden="true" class="lucide lucide-chevron-down pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#62706A]"><path d="m6 9 6 6 6-6"></path></svg>
 </form>
 </section>
-<!-- END: FilterAndSearchSection -->
-<!-- BEGIN: CatalogMetaBar -->
 <section class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 text-sm text-[#62706A] border-b border-[#E3E6DF] pb-3" data-purpose="results-meta">
 <!-- Left: Total Counter & Description -->
 <div class="flex items-center gap-2.5">
@@ -134,8 +127,6 @@ require __DIR__ . '/partials/navbar.php';
 </a>
 </div>
 </section>
-<!-- END: CatalogMetaBar -->
-<!-- BEGIN: ProductGrid -->
 <section class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5" data-purpose="product-catalog-grid">
 <?php if (!$products): ?>
 <p class="col-span-full py-10 text-center text-sm">Tidak ada produk pesanan yang cocok.</p>
@@ -171,7 +162,6 @@ require __DIR__ . '/partials/navbar.php';
 </article>
 <?php endforeach; ?>
 </section>
-<!-- END: ProductGrid -->
 <?php if ($pageCount > 1): ?>
 <nav class="flex items-center justify-center gap-2 pt-2" aria-label="Halaman katalog">
   <?php if ($page > 1): ?><a class="rounded-full border border-[#E3E6DF] px-3 py-2 text-sm" href="<?= escapeHtml($paginationUrl($page - 1, $descending)) ?>">Sebelumnya</a><?php endif; ?>
@@ -179,7 +169,6 @@ require __DIR__ . '/partials/navbar.php';
   <?php if ($page < $pageCount): ?><a class="rounded-full border border-[#E3E6DF] px-3 py-2 text-sm" href="<?= escapeHtml($paginationUrl($page + 1, $descending)) ?>">Selanjutnya</a><?php endif; ?>
 </nav>
 <?php endif; ?>
-<!-- BEGIN: ContactFooterBanner -->
 <section class="bg-[#184C3A] text-white rounded-2xl md:rounded-3xl p-4 sm:p-5 md:px-8 md:py-5 flex flex-col md:flex-row items-center justify-between gap-4 shadow-sm" data-purpose="whatsapp-contact-cta">
 <!-- Left: WhatsApp & Title Container -->
 <div class="flex items-center gap-3.5 w-full md:w-auto">
@@ -205,11 +194,8 @@ require __DIR__ . '/partials/navbar.php';
 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="arrow-right" class="lucide lucide-arrow-right w-4 h-4 ml-0.5"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
 </a>
 </section>
-<!-- END: ContactFooterBanner -->
 </main>
-<!-- BEGIN: IconInitializerScript -->
 <script src="../assets/js/pages/pelanggan-katalog.js"></script>
-<!-- END: IconInitializerScript -->
 
 
 

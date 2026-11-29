@@ -62,16 +62,13 @@ $totalOrders = array_sum($counts);
 
 </head>
 <body class="bg-brand-bg text-brand-text font-sans antialiased h-screen overflow-hidden flex">
-<!-- COLLAPSIBLE LEFT SIDEBAR (Default Expanded: 240px, Collapsed: 72px) -->
 
 <?php
 $activePage = 'dashboard';
 require __DIR__ . '/partials/sidebar.php';
 ?>
 
-<!-- MAIN WRAPPER: HEADER + DASHBOARD CONTENT -->
 <div class="flex-1 flex flex-col h-full min-w-0 overflow-hidden">
-<!-- COMPACT TOP HEADER (Height: 62px) -->
 <header class="h-[62px] px-6 bg-brand-surface border-b border-brand-border flex items-center justify-between shrink-0">
 <div>
 <h1 class="text-[18px] font-bold text-brand-text tracking-tight leading-tight">Dashboard Pemilik</h1>
@@ -88,11 +85,9 @@ require __DIR__ . '/partials/sidebar.php';
 </div>
 </div>
 </header>
-<!-- SCROLLABLE DASHBOARD VIEWPORT -->
 <main class="flex-1 overflow-y-auto p-6 space-y-5">
 <!-- 1. EMPAT SUMMARY CARDS SEJAJAR (1 BARIS) -->
 <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-<!-- Kartu 1: Penjualan Tercatat -->
 <div class="bg-brand-surface p-4 rounded-xl border border-brand-border flex flex-col justify-between h-[106px] hover:border-brand-primary/30 transition-all shadow-sm">
 <div class="flex items-start justify-between">
 <span class="text-[12px] font-semibold text-brand-muted uppercase tracking-wider">Penjualan Tercatat</span>
@@ -107,7 +102,6 @@ require __DIR__ . '/partials/sidebar.php';
             </p>
 </div>
 </div>
-<!-- Kartu 2: Transaksi Hari Ini -->
 <div class="bg-brand-surface p-4 rounded-xl border border-brand-border flex flex-col justify-between h-[106px] hover:border-brand-primary/30 transition-all shadow-sm">
 <div class="flex items-start justify-between">
 <span class="text-[12px] font-semibold text-brand-muted uppercase tracking-wider">Transaksi Hari Ini</span>
@@ -124,7 +118,6 @@ require __DIR__ . '/partials/sidebar.php';
             </p>
 </div>
 </div>
-<!-- Kartu 3: Menunggu Konfirmasi -->
 <div class="bg-brand-surface p-4 rounded-xl border border-brand-border flex flex-col justify-between h-[106px] hover:border-brand-amber/40 transition-all shadow-sm">
 <div class="flex items-start justify-between">
 <span class="text-[12px] font-semibold text-brand-muted uppercase tracking-wider">Menunggu Konfirmasi</span>
@@ -141,7 +134,6 @@ require __DIR__ . '/partials/sidebar.php';
             </p>
 </div>
 </div>
-<!-- Kartu 4: Pesanan Diproses -->
 <div class="bg-brand-surface p-4 rounded-xl border border-brand-border flex flex-col justify-between h-[106px] hover:border-brand-primary/30 transition-all shadow-sm">
 <div class="flex items-start justify-between">
 <span class="text-[12px] font-semibold text-brand-muted uppercase tracking-wider">Pesanan Diproses</span>
@@ -171,13 +163,11 @@ require __DIR__ . '/partials/sidebar.php';
       <span class="text-[13px] px-3 py-1 rounded-full bg-brand-light text-brand-primary font-bold border border-brand-primary/15"><?= (int) $totalOrders ?> Total</span>
     </div>
 
-    <!-- Layout Horizontal 3 Kolom -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center py-2">
       <!-- KIRI: Donut Chart Besar (lg:col-span-4) -->
       <div class="lg:col-span-4 flex items-center justify-center">
         <div class="relative w-56 h-56 flex items-center justify-center shrink-0">
           <svg class="w-full h-full -rotate-90" viewBox="0 0 100 100" role="group" aria-label="Diagram status pesanan" data-order-donut>
-            <!-- Background Track -->
             <circle cx="50" cy="50" fill="none" r="38" stroke="#F4F0E8" stroke-width="12" aria-hidden="true"></circle>
             <?php $offset = 0; ?>
             <?php foreach ($segments as $state => [$label, , $color]): ?>
@@ -196,7 +186,6 @@ require __DIR__ . '/partials/sidebar.php';
             <?php $offset += $share; ?>
             <?php endforeach; ?>
           </svg>
-          <!-- Donut Center Information -->
           <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center">
             <span class="text-[36px] font-bold text-brand-text leading-none tracking-tight" id="dashboard-orders-total"><?= (int) $totalOrders ?></span>
             <span class="text-[12px] text-brand-muted font-medium mt-1">Total Pesanan</span>

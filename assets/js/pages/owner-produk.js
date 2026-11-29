@@ -31,14 +31,15 @@ const modal = document.getElementById('product-modal');
 const panel = document.getElementById('modal-panel');
 const backdrop = document.getElementById('modal-backdrop');
 const form = document.getElementById('product-form');
+const fields = form.elements;
 const initialStockField = document.getElementById('initial-stock-field');
 const editStockField = document.getElementById('edit-stock-field');
-const stockDate = form.elements.stock_date;
-const stockQuantity = form.elements.stock_quantity;
-const expectedQuantity = form.elements.expected_quantity;
+const stockDate = fields.stock_date;
+const stockQuantity = fields.stock_quantity;
+const expectedQuantity = fields.expected_quantity;
 const stockStatus = document.getElementById('stock-status');
 const stockReasonField = document.getElementById('stock-reason-field');
-const stockReason = form.elements.stock_reason;
+const stockReason = fields.stock_reason;
 const saveProduct = document.getElementById('btn-submit-modal');
 const preview = document.getElementById('form-preview-img');
 const photoLabel = document.getElementById('form-photo-label');
@@ -56,7 +57,7 @@ function updateStockReason() {
 }
 
 function updateStockControls() {
-  const enabled = form.elements.id.value !== '' && form.elements.is_daily_sale.checked && form.elements.is_active.checked;
+  const enabled = fields.id.value !== '' && fields.is_daily_sale.checked && fields.is_active.checked;
   editStockField.hidden = !enabled;
   editStockField.disabled = !enabled;
   saveProduct.disabled = enabled && !stockReady;
@@ -85,7 +86,7 @@ async function loadStock() {
   stockRequest = request;
   showStock(null, 'Memuat stok…');
   const url = new URL(location.pathname, location.origin);
-  url.searchParams.set('stock_product', form.elements.id.value);
+  url.searchParams.set('stock_product', fields.id.value);
   url.searchParams.set('tanggal', stockDate.value);
   try {
     const response = await fetch(url, {signal: request.signal});
@@ -114,18 +115,17 @@ function openProduct(product) {
   form.reset();
   clearPreview();
   const editing = Boolean(product);
-  form.elements.id.value = product?.id ?? '';
-  form.elements.name.value = product?.name ?? '';
-  form.elements.category.value = product ? product.category : form.elements.category.options[0]?.value ?? '';
-  form.elements.price.value = product?.price ?? '';
-  window.moneyInput.format(form.elements.price, true);
+  fields.id.value = product?.id ?? '';
+  fields.name.value = product?.name ?? '';
+  fields.category.value = product ? product.category : fields.category.options[0]?.value ?? '';
+  fields.price.value = product?.price ?? '';
+  window.moneyInput.format(fields.price, true);
   initialStockField.hidden = editing;
-  form.elements.initial_quantity.value = '';
-  form.elements.initial_quantity.disabled = editing;
-  form.elements.description.value = product?.description ?? '';
-  form.elements.is_daily_sale.checked = product?.daily ?? false;
-  form.elements.is_orderable.checked = product?.orderable ?? false;
-  form.elements.is_active.checked = product?.active ?? true;
+  fields.initial_quantity.disabled = editing;
+  fields.description.value = product?.description ?? '';
+  fields.is_daily_sale.checked = product?.daily ?? false;
+  fields.is_orderable.checked = product?.orderable ?? false;
+  fields.is_active.checked = product?.active ?? true;
   showStock(product?.quantity ?? null);
   existingPhoto = product?.photo ?? '';
   showPhoto(existingPhoto, existingPhoto ? 'Foto produk saat ini' : 'Belum ada foto');
@@ -136,7 +136,7 @@ function openProduct(product) {
   modal.classList.add('flex');
   backdrop.classList.remove('opacity-0');
   panel.classList.remove('opacity-0', 'scale-95');
-  form.elements.name.focus();
+  fields.name.focus();
 }
 
 function closeProduct() {
@@ -168,8 +168,9 @@ document.getElementById('stock-date-filter').addEventListener('change', () => {
 
 stockDate.addEventListener('change', loadStock);
 stockQuantity.addEventListener('input', updateStockReason);
-form.elements.is_daily_sale.addEventListener('change', updateStockControls);
-form.elements.is_active.addEventListener('change', updateStockControls);
+for (const field of [fields.is_daily_sale, fields.is_active]) {
+  field.addEventListener('change', updateStockControls);
+}
 
 for (const { row, product } of rows) {
   row.querySelector('.btn-edit-product').addEventListener('click', () => openProduct(product));

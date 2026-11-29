@@ -88,10 +88,8 @@ $qrisProofs = posQrisProofNumbers($pdo, $sales, (int) $cashier['id']);
 <link rel="stylesheet" href="../assets/css/components/kasir-layout.css?v=<?= filemtime(__DIR__ . '/../assets/css/components/kasir-layout.css') ?>">
 </head>
 <body class="kasir-page min-h-screen antialiased flex flex-col items-center">
-<!-- TOP COMPACT HEADER (64px) -->
 <header class="kasir-header w-full bg-white border-b border-[#E4E5DF] sticky top-0 z-30 shadow-[0_1px_3px_rgba(0,0,0,0.03)]">
 <div class="max-w-[1440px] h-16 mx-auto px-6 flex items-center justify-between">
-<!-- Kiri: Logo SVG clean & Nama Toko -->
 <div class="flex items-center gap-3">
 <div class="w-10 h-10 rounded-lg bg-[#184C3A] text-white flex items-center justify-center shadow-sm">
 <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24">
@@ -103,7 +101,6 @@ $qrisProofs = posQrisProofNumbers($pdo, $sales, (int) $cashier['id']);
 <span class="text-xs text-[#5D6660] font-medium leading-tight">Kasir — Penjualan Harian</span>
 </div>
 </div>
-<!-- Kasir Operasional -->
 <div class="flex items-center gap-3">
 
 <div class="h-4 w-px bg-[#E4E5DF]"></div>
@@ -115,19 +112,14 @@ $qrisProofs = posQrisProofNumbers($pdo, $sales, (int) $cashier['id']);
 </div>
 </div>
 </header>
-<!-- MAIN CONTAINER (1440px max width) -->
 <main class="kasir-main w-full max-w-[1440px] px-6 py-6 flex flex-col gap-6 flex-1 pb-28">
-<!-- MAIN WORKSPACE: 2-COLUMN (65% : 35%) -->
 <div class="kasir-pos-workspace grid grid-cols-12 gap-6 items-start">
-<!-- KOLOM KIRI: KATALOG PRODUK (~65%) -->
 <section class="col-span-12 lg:col-span-7 xl:col-span-8 flex flex-col gap-4">
-<!-- Header Katalog & Filter Pencarian -->
 <div class="kasir-pos-search bg-white p-5 rounded-xl border border-[#E4E5DF] shadow-[0_1px_2px_rgba(0,0,0,0.02)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
 <div>
 <h1 class="text-lg font-bold text-[#184C3A] leading-snug">Pilih Produk</h1>
 <p class="text-sm text-[#5D6660]">Pilih kue yang dibeli pelanggan.</p>
 </div>
-<!-- Input Pencarian -->
 <div class="relative w-full sm:w-72">
 <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[#87918A] text-[19px]">search</span>
 <input class="w-full pl-9 pr-3 py-2 bg-[#FCFBF7] border border-[#E4E5DF] rounded-lg text-sm text-[#1C201D] placeholder:text-[#87918A] focus:outline-none focus:border-[#184C3A] focus:ring-1 focus:ring-[#184C3A] transition-all" id="searchProduct" aria-label="Cari nama kue" placeholder="Cari nama kue..." type="text">
@@ -165,12 +157,10 @@ $qrisProofs = posQrisProofNumbers($pdo, $sales, (int) $cashier['id']);
 <p class="col-span-full rounded-xl border border-[#E4E5DF] bg-white p-5 text-sm text-[#5D6660]" id="noProducts" <?= $products ? 'hidden' : '' ?>><?= $products ? 'Produk tidak ditemukan.' : 'Belum ada produk dengan stok tersedia hari ini.' ?></p>
 </div>
 </section>
-<!-- KOLOM KANAN: PANEL TRANSAKSI (~35%) -->
 <aside class="col-span-12 lg:col-span-5 xl:col-span-4 sticky top-24">
 <form class="bg-white rounded-xl border border-[#E4E5DF] p-5 shadow-[0_1px_4px_rgba(0,0,0,0.03)] flex flex-col gap-4" id="posForm"
       data-csrf="<?= escapeHtml(csrfToken()) ?>" data-cashier="<?= (int) $cashier['id'] ?>" data-date="<?= escapeHtml($date) ?>" data-key="<?= bin2hex(random_bytes(32)) ?>" novalidate>
 <fieldset class="flex min-w-0 flex-col gap-4" id="posControls">
-<!-- Header Panel Transaksi -->
 <div class="flex items-center justify-between pb-3 border-b border-[#E4E5DF]">
 <div class="flex items-center gap-2">
 <span class="material-symbols-outlined text-[#184C3A] text-[20px]">shopping_cart</span>
@@ -205,7 +195,6 @@ $qrisProofs = posQrisProofNumbers($pdo, $sales, (int) $cashier['id']);
 </div>
 </div>
 </template>
-<!-- Ringkasan Total -->
 <div class="pt-3 border-t border-[#E4E5DF] flex flex-col gap-1.5">
 <div class="flex items-center justify-between text-xs text-[#5D6660]">
 <span>Jumlah Produk</span>
@@ -264,7 +253,6 @@ Saya sudah memeriksa dan menerima pembayaran QRIS.
 <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-[#5D6660]">Rp</span>
 <input class="w-full pl-9 pr-3 py-2 bg-[#FCFBF7] border border-[#E4E5DF] rounded-lg text-sm font-bold text-[#1C201D] focus:outline-none focus:border-[#184C3A] focus:ring-1 focus:ring-[#184C3A] transition-all" id="buyerCashInput" maxlength="18" type="text" inputmode="decimal" data-money-input>
 </div>
-<!-- Baris Kembalian -->
 <div class="p-2.5 bg-[#FCFBF7] border border-[#E4E5DF] rounded-lg flex flex-col gap-0.5 mt-1">
 <div class="flex items-center justify-between text-xs">
 <span class="font-medium text-[#5D6660]" id="changeLabel">Kembalian:</span>
@@ -277,7 +265,6 @@ Saya sudah memeriksa dan menerima pembayaran QRIS.
 </fieldset>
 <p class="hidden px-3 py-2 rounded-lg border border-[#E4E5DF] bg-[#FCFBF7] text-xs" role="status" id="posNotice"></p>
 <a class="hidden text-xs font-semibold text-[#184C3A] underline" id="posReload" href="bt_input_penjualan.php">Muat ulang penjualan</a>
-<!-- Tombol Aksi Utama -->
 <button class="w-full py-3 bg-[#184C3A] hover:bg-[#0f3327] text-white rounded-xl text-sm font-bold flex items-center justify-center gap-2 shadow-sm active:scale-[0.99] disabled:opacity-50 transition-all" id="saveTransaction" type="submit" disabled>
 <span class="material-symbols-outlined text-[18px]">check_circle</span>
 <span id="saveLabel">Simpan Transaksi</span>
@@ -352,7 +339,6 @@ $time = (new DateTimeImmutable($sale['sold_at'], new DateTimeZone('UTC')))
 </div>
 </div>
 </dialog>
-<!-- LOGIC SCRIPT -->
 <script src="../assets/js/components/money-input.js?v=<?= filemtime(__DIR__ . '/../assets/js/components/money-input.js') ?>"></script>
 <script src="../assets/js/components/pos-qris-camera.js?v=<?= filemtime(__DIR__ . '/../assets/js/components/pos-qris-camera.js') ?>"></script>
 <script src="../assets/js/pages/kasir-penjualan.js?v=<?= filemtime(__DIR__ . '/../assets/js/pages/kasir-penjualan.js') ?>"></script>

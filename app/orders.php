@@ -99,11 +99,6 @@ function orderDraft(array $input, string $sessionToken): array
     ];
 }
 
-function orderReceipt(array $order): array
-{
-    return ['number' => $order['order_no'], 'total' => $order['estimated_total']];
-}
-
 function existingOrder(PDO $pdo, array $draft): ?array
 {
     $stmt = $pdo->prepare('SELECT id, order_no, estimated_total, customer_name, customer_email, address,
@@ -120,7 +115,7 @@ function existingOrder(PDO $pdo, array $draft): ?array
         || array_map('intval', $items->fetchAll(PDO::FETCH_KEY_PAIR)) !== $draft['quantities']) {
         throw new DomainException('Form ini sudah dipakai untuk pengajuan lain. Buka formulir baru.', 409);
     }
-    return orderReceipt($order);
+    return ['number' => $order['order_no'], 'total' => $order['estimated_total']];
 }
 
 function saveOrder(PDO $pdo, array $draft): array
@@ -183,8 +178,9 @@ function saveOrder(PDO $pdo, array $draft): array
         $header = $pdo->prepare("INSERT INTO orders (customer_name, customer_email, address, latitude, longitude,
             scheduled_at, fulfillment_method, payment_method, payment_timing, notes, order_no, order_placed_at, order_kind,
             estimated_total, idempotency_key, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'submitted')");
+        $estimatedTotal = decimalMoney($total);
         $header->execute([...array_values($draft['fields']), $number,
-            $now->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s'), $kind, decimalMoney($total), $draft['key']]);
+            $now->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s'), $kind, $estimatedTotal, $draft['key']]);
         $id = $pdo->lastInsertId();
         $item = $pdo->prepare('INSERT INTO order_items
             (order_id, product_id, product_name_snapshot, unit_snapshot, unit_price, quantity, subtotal) VALUES (?, ?, ?, ?, ?, ?, ?)');
@@ -194,7 +190,7 @@ function saveOrder(PDO $pdo, array $draft): array
         $log = $pdo->prepare("INSERT INTO order_status_logs (order_id, to_status) VALUES (?, 'submitted')");
         $log->execute([$id]);
         $pdo->commit();
-        return ['number' => $number, 'total' => decimalMoney($total)];
+        return ['number' => $number, 'total' => $estimatedTotal];
     } catch (Throwable $error) {
         if ($pdo->inTransaction()) {
             $pdo->rollBack();

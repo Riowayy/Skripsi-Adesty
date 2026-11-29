@@ -56,7 +56,6 @@ require __DIR__ . '/partials/sidebar.php';
 </div>
 <!-- 3 Kartu Ringkasan -->
 <div class="grid grid-cols-1 md:grid-cols-3 gap-space-md my-space-md">
-<!-- Kartu 1: Total Produk -->
 <div class="bg-surface-container-lowest p-space-md rounded-xl shadow-sm flex items-center justify-between">
 <div class="flex flex-col min-w-0">
 <span class="font-label-md text-label-md text-on-surface-variant uppercase">Total Produk</span>
@@ -70,7 +69,6 @@ require __DIR__ . '/partials/sidebar.php';
 <span class="material-symbols-outlined text-primary text-[26px]">inventory_2</span>
 </div>
 </div>
-<!-- Kartu 2: Penjualan -->
 <div class="bg-surface-container-lowest p-space-md rounded-xl shadow-sm flex items-center justify-between">
 <div class="flex flex-col min-w-0">
 <div class="flex items-center gap-2">
@@ -87,7 +85,6 @@ require __DIR__ . '/partials/sidebar.php';
 <span class="material-symbols-outlined text-primary text-[26px]">point_of_sale</span>
 </div>
 </div>
-<!-- Kartu 3: Pesanan -->
 <div class="bg-surface-container-lowest p-space-md rounded-xl shadow-sm flex items-center justify-between">
 <div class="flex flex-col min-w-0">
 <div class="flex items-center gap-2">
@@ -117,12 +114,10 @@ require __DIR__ . '/partials/sidebar.php';
 <!-- Toolbar Filter -->
 <div class="bg-surface-container-lowest p-space-md rounded-xl shadow-sm flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-space-sm my-space-sm">
 <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-space-sm flex-1 min-w-0">
-<!-- Search Input -->
 <div class="relative flex-1 min-w-[220px]">
 <span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-outline text-[20px] pointer-events-none">search</span>
 <input class="w-full h-11 pl-10 pr-4 rounded-lg bg-surface-container border-0 text-on-surface placeholder:text-outline font-body-md text-body-md focus:outline-none focus:ring-2 focus:ring-primary transition-all" id="product-search" placeholder="Cari nama produk..." type="text">
 </div>
-<!-- Dropdown 1: Kategori -->
 <div class="relative shrink-0 min-w-[180px]">
 <select class="w-full h-11 appearance-none px-3.5 pr-9 rounded-lg bg-surface-container border-0 text-on-surface font-label-md text-label-md focus:outline-none focus:ring-2 focus:ring-primary transition-all cursor-pointer" id="category-filter">
 <option value="all">Semua Kategori</option>
@@ -132,7 +127,6 @@ require __DIR__ . '/partials/sidebar.php';
 </select>
 <span class="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-outline text-[18px] pointer-events-none">expand_more</span>
 </div>
-<!-- Dropdown 2: Tipe Produk -->
 <div class="relative shrink-0 min-w-[160px]">
 <select class="w-full h-11 appearance-none px-3.5 pr-9 rounded-lg bg-surface-container border-0 text-on-surface font-label-md text-label-md focus:outline-none focus:ring-2 focus:ring-primary transition-all cursor-pointer" id="type-filter">
 <option value="all">Semua</option>
@@ -142,7 +136,6 @@ require __DIR__ . '/partials/sidebar.php';
 <span class="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-outline text-[18px] pointer-events-none">expand_more</span>
 </div>
 </div>
-<!-- Tombol Tambah Produk -->
 <button class="h-11 px-space-md rounded-lg bg-primary hover:bg-primary-container text-on-primary font-label-lg text-label-lg flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-all shrink-0 cursor-pointer" id="btn-open-add" type="button">
 <span class="material-symbols-outlined text-[20px]">add</span>
 <span>Tambah Produk</span>
@@ -187,7 +180,6 @@ require __DIR__ . '/partials/sidebar.php';
 <div aria-labelledby="modal-title" aria-modal="true" class="fixed inset-0 z-50 items-center justify-center p-4 hidden" id="product-modal" role="dialog">
 <!-- Backdrop overlay -->
 <div class="fixed inset-0 bg-tertiary/45 backdrop-blur-sm transition-opacity opacity-0" id="modal-backdrop"></div>
-<!-- Centered Modal Panel -->
 <div class="relative z-10 w-full max-w-[520px] bg-surface-container-lowest rounded-2xl shadow-2xl transform transition-all duration-200 flex flex-col max-h-[90vh] overflow-hidden opacity-0 scale-95" id="modal-panel">
 <!-- Modal Header -->
 <div class="px-6 py-5 border-b border-surface-container flex items-center justify-between shrink-0">
@@ -204,20 +196,17 @@ require __DIR__ . '/partials/sidebar.php';
 <span class="material-symbols-outlined text-[20px]">close</span>
 </button>
 </div>
-<!-- Modal Body (Form Content) -->
 <form class="flex-1 overflow-y-auto p-6 flex flex-col gap-5" id="product-form" method="post" enctype="multipart/form-data">
 <input type="hidden" name="csrf_token" value="<?= escapeHtml($catalogToken) ?>">
 <input type="hidden" name="action" value="product_save">
 <input type="hidden" name="id">
 <input type="hidden" name="create_request_key" value="<?= bin2hex(random_bytes(32)) ?>">
-<!-- 1. Nama Produk -->
 <div class="flex flex-col gap-1.5">
 <label class="font-label-md text-label-md text-on-surface font-bold" for="form-name">
               Nama Produk <span class="text-error">*</span>
 </label>
 <input class="h-11 px-3.5 rounded-lg bg-surface-container border-0 text-on-surface font-body-md text-body-md focus:outline-none focus:ring-2 focus:ring-primary transition-all" id="form-name" name="name" maxlength="160" placeholder="Contoh: Putu Ayu" required="" type="text">
 </div>
-<!-- 2. Kategori & Harga (2 kolom sejajar untuk efisiensi ruang) -->
 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
 <div class="flex flex-col gap-1.5">
 <label class="font-label-md text-label-md text-on-surface font-bold" for="form-category">
@@ -242,7 +231,6 @@ require __DIR__ . '/partials/sidebar.php';
 </div>
 </div>
 </div>
-<!-- 3. Tipe Produk (Penjualan / Pesanan) -->
 <div class="flex flex-col gap-2">
 <label class="font-label-md text-label-md text-on-surface font-bold">
               Tipe Produk
@@ -305,7 +293,6 @@ require __DIR__ . '/partials/sidebar.php';
     <input class="rounded text-primary" type="checkbox" name="is_active" value="1" checked> Produk aktif
   </label>
 </div>
-<!-- 5. Foto Produk -->
 <div class="flex flex-col gap-1.5">
 <label class="font-label-md text-label-md text-on-surface font-bold">
               Foto Produk

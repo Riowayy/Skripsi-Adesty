@@ -41,9 +41,7 @@ $products = publicCatalog(false, '', limit: 4);
 <?php require __DIR__ . '/partials/customer-motion-assets.php'; ?>
 </head>
 <body class="min-h-screen bg-[#FDFEFE] flex flex-col items-center">
-<!-- BEGIN: MainContainer -->
 <div class="w-full max-w-[1440px] relative overflow-hidden bg-white shadow-xl min-h-screen flex flex-col">
-<!-- BEGIN: HeroAndHeaderWrapper -->
 <div class="relative w-full pb-20">
 <!-- Ambient Visual Background: Kue Tampah Tradisional & Nature Overlay -->
 <div class="absolute inset-0 z-0 h-[560px] overflow-hidden">
@@ -52,15 +50,12 @@ $products = publicCatalog(false, '', limit: 4);
 <!-- Atmospheric Vignette Gradient Layer -->
 <div class="absolute inset-0 bg-gradient-to-b from-black/40 via-emerald-950/30 to-[#FDFEFE]"></div>
 </div>
-<!-- BEGIN: NavigationBar -->
 <header class="relative z-30 pt-6 px-8 max-w-6xl mx-auto" data-purpose="site-navigation">
 <?php
 $activePage = 'beranda';
 require __DIR__ . '/partials/navbar.php';
 ?>
 </header>
-<!-- END: NavigationBar -->
-<!-- BEGIN: HeroContent -->
 <section class="relative z-20 pt-14 pb-16 text-center px-4 max-w-4xl mx-auto" data-purpose="hero-section">
 <!-- Decorative Overline Subheading -->
 <div class="inline-flex items-center justify-center gap-2 mb-2 text-white/90 text-[11px] font-semibold tracking-[0.25em] uppercase">
@@ -96,10 +91,7 @@ require __DIR__ . '/partials/navbar.php';
           </a>
 </div>
 </section>
-<!-- END: HeroContent -->
 </div>
-<!-- END: HeroAndHeaderWrapper -->
-<!-- BEGIN: OperatingHoursFloatingBar -->
 <div class="relative z-30 -mt-16 px-4 w-full max-w-4xl mx-auto" data-purpose="operating-hours">
 <div class="bg-white rounded-full py-3.5 px-6 md:px-8 border border-gray-100 shadow-floating flex flex-wrap items-center justify-between gap-4">
 <!-- Left: Clock Icon with Sunburst Accent -->
@@ -134,10 +126,7 @@ require __DIR__ . '/partials/navbar.php';
 </div>
 </div>
 </div>
-<!-- END: OperatingHoursFloatingBar -->
-<!-- BEGIN: MainContentSection -->
 <main class="flex-grow pt-10 pb-12 px-6 md:px-12 max-w-7xl mx-auto w-full">
-<!-- BEGIN: CatalogHeader -->
 <section class="w-full bg-[#FCFBF7] border border-[#E6E7E2] rounded-2xl p-6 md:p-7 mb-10 shadow-sm relative overflow-hidden flex flex-col lg:flex-row items-center justify-between gap-6" data-purpose="about-store-banner"><div class="flex-1 flex flex-col justify-center z-10"><div class="flex items-center gap-2 mb-2"><span class="w-5 h-[2px] bg-[#184C3A] inline-block"></span><span class="text-xs font-bold text-[#184C3A] tracking-wider uppercase">TENTANG TOKO</span></div><h3 class="text-2xl md:text-3xl lg:text-4xl font-serif font-bold text-[#184C3A] leading-snug mb-3 tracking-tight">Aneka Kue untuk Hari-Hari dan Momen Anda</h3><p class="text-sm text-gray-700 leading-relaxed max-w-xl mb-6 font-normal">Selamat datang di Toko Berkat Ikhtiar. Kami menyediakan aneka kue dan jajanan pasar untuk penjualan harian serta menerima pesanan kue sesuai kebutuhan pelanggan. Melalui website ini, Anda dapat melihat pilihan kue, mengetahui ketersediaan hari ini, dan mengajukan pesanan dengan lebih mudah.</p><div class="flex flex-wrap items-center gap-2.5 sm:gap-3"><div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#EBF7ED] border border-emerald-200/60 text-[#184C3A] text-xs font-semibold shadow-sm"><svg class="w-4 h-4 text-emerald-700 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path></svg><span>Kue Harian</span></div><div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#EBF7ED] border border-emerald-200/60 text-[#184C3A] text-xs font-semibold shadow-sm"><svg class="w-4 h-4 text-emerald-700 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path></svg><span>Pilihan Katalog</span></div><div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#EBF7ED] border border-emerald-200/60 text-[#184C3A] text-xs font-semibold shadow-sm"><svg class="w-4 h-4 text-emerald-700 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path></svg><span>Pengajuan Pesanan</span></div></div></div><div class="relative w-full lg:w-[480px] h-64 sm:h-72 rounded-2xl overflow-hidden flex-shrink-0 shadow-md border border-black/5 group"><img src="https://lh3.googleusercontent.com/aida-public/AB6AXuBuEGfyvklt91Oy_hG7EBIJZ5jGjgj36t0woY4q45S6k5diVLm5AiiaO2eO8JneZEaymtl7Ze1DvZqzXBxvdggW9MH4Nt8NGgOxBjaGA9uBDVnucjoHeJuEd30cnakP_l2ccK35ROZr5KFGAxdZB5w5as2ZPtBoJ6Zh3EcG5oRXY47tIgX2EPQs0XG-908nGI7laHKnzOBNQlPxurh4bg2o64krEqcq7A515CXboGlU" alt="Aneka Kue Tradisional Toko Berkat Ikhtiar di Tampah Bambu" class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500 rounded-2xl"></div></section><div class="flex flex-col md:flex-row md:items-end justify-between mb-8 gap-4" id="katalog">
 <div class="flex items-start gap-3">
 <div class="w-9 h-9 rounded-full bg-emerald-100/80 text-emerald-800 flex items-center justify-center flex-shrink-0 mt-0.5">
@@ -159,8 +148,6 @@ require __DIR__ . '/partials/navbar.php';
 </svg>
 </a>
 </div>
-<!-- END: CatalogHeader -->
-<!-- BEGIN: ProductGrid -->
 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-10" data-purpose="product-list">
 <?php if (!$products): ?>
 <p class="col-span-full py-10 text-center text-sm text-gray-600">Belum ada kue yang dapat dipesan.</p>
@@ -199,8 +186,6 @@ require __DIR__ . '/partials/navbar.php';
 </article>
 <?php endforeach; ?>
 </div>
-<!-- END: ProductGrid -->
-<!-- BEGIN: StoreAddressSection -->
 <section class="bg-[#FBFBFB] border border-gray-100/90 rounded-2xl p-6 md:p-8 mb-6 shadow-sm flex flex-col md:flex-row items-center justify-between gap-6" data-purpose="store-address">
 <!-- Left: Address Details -->
 <div class="flex items-start gap-4 max-w-xl">
@@ -244,11 +229,8 @@ require __DIR__ . '/partials/navbar.php';
 </svg>
 </div>
 </section>
-<!-- END: StoreAddressSection -->
 </main>
-<!-- END: MainContentSection -->
 </div>
-<!-- END: MainContainer -->
 
 
 </body></html>

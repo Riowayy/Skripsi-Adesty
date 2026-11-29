@@ -91,15 +91,12 @@ $draftKey = is_string($key) && preg_match('/\A[0-9a-f]{64}\z/', $key) ? $key : b
 <?php require __DIR__ . '/partials/customer-motion-assets.php'; ?>
 </head>
 <body class="min-h-screen text-[#1e2d27] bg-[#f7f9f7] antialiased pb-16">
-<!-- BEGIN: MainHeader -->
 <header class="w-full pt-4 px-4 sm:px-8 max-w-7xl mx-auto" data-purpose="top-navigation-wrapper">
 <?php
 $activePage = 'pesanan';
 require __DIR__ . '/partials/navbar.php';
 ?>
 </header>
-<!-- END: MainHeader -->
-<!-- BEGIN: HeroSection -->
 <section class="max-w-7xl mx-auto px-4 sm:px-8 mt-4" data-purpose="hero-banner">
 <div class="bg-[#0B3D2B] rounded-3xl min-h-[220px] sm:min-h-[240px] p-6 sm:p-10 flex flex-col justify-center text-white relative shadow-sm overflow-hidden">
 <?php
@@ -108,8 +105,6 @@ require __DIR__ . '/partials/hero-kue.php';
 ?>
 <div class="relative z-10 max-w-xl"><div class="flex items-start gap-4"><div class="w-1.5 h-12 bg-[#4ade80] rounded-full mt-1 shrink-0"></div><div><h2 class="text-2xl sm:text-4xl lg:text-[42px] font-hero font-bold tracking-tight text-white leading-tight">Buat Pesanan Kue</h2><p class="mt-2 text-xs sm:text-sm text-green-50/90 leading-relaxed font-normal">Lengkapi data pemesan, pilih kue, tentukan jumlah dan jadwal penerimaan, lalu ajukan pesanan Anda.</p></div></div></div></div>
 </section>
-<!-- END: HeroSection -->
-<!-- BEGIN: MainContentGrid -->
 <main class="max-w-7xl mx-auto px-4 sm:px-8 mt-6">
 <form method="post" action="form_pesanan.php" id="order-form" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start" data-max-items="<?= ORDER_MAX_ITEMS ?>">
 <input type="hidden" name="csrf_token" value="<?= escapeHtml($csrf) ?>">
@@ -491,8 +486,6 @@ Saat Pengajuan
 </aside>
 </form>
 </main>
-<!-- END: MainContentGrid -->
-<!-- BEGIN: InteractiveScript -->
 <script src="../assets/js/pages/pelanggan-pesanan.js?v=<?= filemtime(__DIR__ . '/../assets/js/pages/pelanggan-pesanan.js') ?>"></script>
 <script>
 (() => {
@@ -534,7 +527,6 @@ Saat Pengajuan
     updateQrisDisplay();
 })();
 </script>
-<!-- END: InteractiveScript -->
 
 
 
