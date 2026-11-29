@@ -102,3 +102,30 @@ function publicSearch(): string
 {
     return is_string($_GET['q'] ?? null) ? mb_substr(trim($_GET['q']), 0, 160) : '';
 }
+
+function orderCatalog(string $date, string $today): array
+{
+    $fields = 'SELECT p.id, p.name, p.unit, p.price, p.is_daily_sale, p.is_orderable';
+    if ($date === $today) {
+        $stmt = database()->prepare($fields . ', s.quantity_remaining
+            FROM products p LEFT JOIN daily_product_stocks s
+                ON s.product_id = p.id AND s.stock_date = ? AND p.is_daily_sale = 1
+            WHERE p.is_active = 1 AND (p.is_orderable = 1 OR s.product_id IS NOT NULL)
+            ORDER BY p.name, p.id');
+        $stmt->execute([$today]);
+    } else {
+        $stmt = database()->query($fields . ', NULL AS quantity_remaining
+            FROM products p WHERE p.is_active = 1 AND p.is_orderable = 1
+            ORDER BY p.name, p.id');
+    }
+
+    return array_map(static fn(array $product): array => [
+        'id' => (string) $product['id'],
+        'name' => $product['name'],
+        'unit' => $product['unit'],
+        'price' => moneyCents($product['price']),
+        'daily' => (bool) $product['is_daily_sale'],
+        'orderable' => (bool) $product['is_orderable'],
+        'stock' => isset($product['quantity_remaining']) ? (int) $product['quantity_remaining'] : null,
+    ], $stmt->fetchAll());
+}

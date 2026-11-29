@@ -7,6 +7,19 @@ if (!in_array($method, ['GET', 'HEAD', 'POST'], true)) {
     header('Allow: GET, HEAD, POST');
     rejectAuthRequest(405, 'Metode permintaan tidak didukung.');
 }
+if ($method !== 'POST' && isset($_GET['products'])) {
+    session_write_close();
+    $date = $_GET['products'];
+    $today = stockDateToday();
+    header('Content-Type: application/json; charset=utf-8');
+    if (!isStockDate($date) || $date < $today) {
+        http_response_code(422);
+        echo json_encode(['today' => $today, 'error' => 'Pilih tanggal hari ini atau setelahnya (WITA).'], JSON_THROW_ON_ERROR);
+        exit;
+    }
+    echo json_encode(['today' => $today, 'products' => orderCatalog($date, $today)], JSON_THROW_ON_ERROR);
+    exit;
+}
 $csrf = csrfToken();
 $errorMessage = null;
 $receipt = null;
@@ -39,7 +52,6 @@ $value = static fn(string $key, int $max): string => is_string($input[$key] ?? n
     : '';
 $key = $input['draft'] ?? null;
 $draftKey = is_string($key) && preg_match('/\A[0-9a-f]{64}\z/', $key) ? $key : bin2hex(random_bytes(32));
-$products = publicCatalog(false, '');
 ?>
 <!DOCTYPE html><html lang="id"><head>
 <meta charset="utf-8">
@@ -203,55 +215,7 @@ Gunakan Lokasi Saya
 </div>
 </div>
 </article>
-<!-- CARD 2: Rincian Pesanan -->
-<article class="bg-white rounded-2xl p-5 sm:p-6 border border-[#e5ebe7] shadow-sm">
-<div class="flex items-center gap-2.5 mb-4 text-[#184c3a]">
-<!-- Cupcake / Cake Icon -->
-<svg class="w-5 h-5 text-[#184c3a]" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-<path d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" stroke-linecap="round" stroke-linejoin="round"></path>
-</svg>
-<h3 class="text-base sm:text-lg font-bold text-[#184c3a]">Rincian Pesanan</h3>
-</div>
-<div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
-<!-- Dropdown Menu Kue -->
-<div class="sm:col-span-6">
-<label class="block text-xs font-bold text-gray-700 mb-1.5" for="select-kue">
-                Pesanan Kue <span class="text-red-500">*</span>
-</label>
-<select class="custom-input w-full rounded-xl py-2.5 px-3.5 text-xs sm:text-sm text-gray-700" id="select-kue">
-<option value=""><?= $products ? 'Pilih kue...' : 'Belum ada kue yang bisa dipesan' ?></option>
-<?php foreach ($products as $product): ?>
-<option data-name="<?= escapeHtml($product['name']) ?>" data-price="<?= moneyCents($product['price']) ?>" value="<?= (int) $product['id'] ?>">
-    <?= escapeHtml($product['name']) ?> - <?= rupiah($product['price']) ?>/<?= escapeHtml($product['unit']) ?>
-</option>
-<?php endforeach; ?>
-</select>
-</div>
-<!-- Stepper Quantity -->
-<div class="sm:col-span-3">
-<label class="block text-xs font-bold text-gray-700 mb-1.5" for="qty-val">
-                Jumlah <span class="text-red-500">*</span>
-</label>
-<div class="flex items-center justify-between border border-[#d8e2dc] rounded-xl bg-white px-2 py-1">
-<button aria-label="Kurangi jumlah" class="w-8 h-8 rounded-lg flex items-center justify-center text-[#184c3a] bg-[#eef6f0] hover:bg-[#dbeee0] font-bold text-base transition-colors" id="btn-minus" type="button">
-                  −
-                </button>
-<input class="min-w-0 flex-1 rounded-md border-0 bg-transparent px-1 py-1 text-center text-sm font-semibold text-gray-800 focus:ring-[#184c3a] [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none" id="qty-val" type="number" inputmode="numeric" min="1" max="<?= ORDER_MAX_QUANTITY ?>" step="1" value="1">
-<button aria-label="Tambah jumlah" class="w-8 h-8 rounded-lg flex items-center justify-center text-[#184c3a] bg-[#eef6f0] hover:bg-[#dbeee0] font-bold text-base transition-colors" id="btn-plus" type="button">
-                  +
-                </button>
-</div>
-</div>
-<!-- Add Item Button -->
-<div class="sm:col-span-3">
-<button class="w-full flex items-center justify-center gap-1.5 py-2.5 px-3 border border-[#2d7d5d] text-[#184c3a] font-semibold text-xs sm:text-sm rounded-full bg-[#f4fbf6] hover:bg-[#e7f5ec] transition-all" id="btn-tambah-kue" type="button">
-<span class="text-base font-bold leading-none">+</span>
-<span>Tambah Kue</span>
-</button>
-</div>
-</div>
-</article>
-<!-- CARD 3: Jadwal & Pengambilan -->
+<!-- CARD 2: Jadwal & Penerimaan -->
 <article class="bg-white rounded-2xl p-5 sm:p-6 border border-[#e5ebe7] shadow-sm">
 <div class="flex items-center gap-2.5 mb-4 text-[#184c3a]">
 <!-- Calendar Icon -->
@@ -312,6 +276,52 @@ Gunakan Lokasi Saya
 <p id="delivery-note" class="mt-2 text-xs text-gray-600" <?= ($input['metode_pengambilan'] ?? '') === 'delivery' ? '' : 'hidden' ?>>Gunakan alamat dan titik tujuan pengantaran. Toko akan memeriksa jadwal sebelum mengonfirmasi pesanan.</p>
 </div>
 </div>
+</article>
+<!-- CARD 3: Rincian Pesanan -->
+<article class="bg-white rounded-2xl p-5 sm:p-6 border border-[#e5ebe7] shadow-sm">
+<div class="flex items-center gap-2.5 mb-4 text-[#184c3a]">
+<!-- Cupcake / Cake Icon -->
+<svg class="w-5 h-5 text-[#184c3a]" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+<path d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+<h3 class="text-base sm:text-lg font-bold text-[#184c3a]">Rincian Pesanan</h3>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+<!-- Dropdown Menu Kue -->
+<div class="sm:col-span-6">
+<label class="block text-xs font-bold text-gray-700 mb-1.5" for="select-kue">
+                Pesanan Kue <span class="text-red-500">*</span>
+</label>
+<select class="custom-input w-full rounded-xl py-2.5 px-3.5 text-xs sm:text-sm text-gray-700" id="select-kue" aria-describedby="order-products-status" disabled>
+<option value="">Pilih tanggal pesanan terlebih dahulu</option>
+</select>
+</div>
+<!-- Stepper Quantity -->
+<div class="sm:col-span-3">
+<label class="block text-xs font-bold text-gray-700 mb-1.5" for="qty-val">
+                Jumlah <span class="text-red-500">*</span>
+</label>
+<div class="flex items-center justify-between border border-[#d8e2dc] rounded-xl bg-white px-2 py-1">
+<button aria-label="Kurangi jumlah" class="w-8 h-8 rounded-lg flex items-center justify-center text-[#184c3a] bg-[#eef6f0] hover:bg-[#dbeee0] font-bold text-base transition-colors" id="btn-minus" type="button">
+                  −
+                </button>
+<input class="min-w-0 flex-1 rounded-md border-0 bg-transparent px-1 py-1 text-center text-sm font-semibold text-gray-800 focus:ring-[#184c3a] [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none" id="qty-val" aria-describedby="order-quantity-status" type="number" inputmode="numeric" min="1" max="<?= ORDER_MAX_QUANTITY ?>" step="1" value="1">
+<button aria-label="Tambah jumlah" class="w-8 h-8 rounded-lg flex items-center justify-center text-[#184c3a] bg-[#eef6f0] hover:bg-[#dbeee0] font-bold text-base transition-colors" id="btn-plus" type="button">
+                  +
+                </button>
+</div>
+</div>
+<!-- Add Item Button -->
+<div class="sm:col-span-3">
+<button class="w-full flex items-center justify-center gap-1.5 py-2.5 px-3 border border-[#2d7d5d] text-[#184c3a] font-semibold text-xs sm:text-sm rounded-full bg-[#f4fbf6] hover:bg-[#e7f5ec] transition-all disabled:opacity-50" id="btn-tambah-kue" type="button" disabled>
+<span class="text-base font-bold leading-none">+</span>
+<span>Tambah Kue</span>
+</button>
+</div>
+</div>
+<p id="order-products-status" class="mt-3 text-xs text-gray-600" role="status">Pilih tanggal pesanan terlebih dahulu untuk melihat kue yang tersedia.</p>
+<button id="retry-order-products" class="mt-1 text-xs font-semibold text-[#184c3a] underline" type="button" hidden>Coba perbarui daftar kue</button>
+<p id="order-quantity-status" class="mt-2 text-xs" role="status" hidden></p>
 </article>
 <!-- CARD 4: Catatan Pesanan & Metode Pembayaran -->
 <article class="bg-white rounded-2xl p-5 sm:p-6 border border-[#e5ebe7] shadow-sm">
@@ -445,14 +455,17 @@ Saat Pengajuan
 </div>
 <p id="order-error" role="alert" class="<?= $errorMessage === null ? 'hidden ' : '' ?>mb-3 text-xs text-red-700" tabindex="-1"><?= escapeHtml($errorMessage ?? '') ?></p>
 <template id="summary-item-template">
-<div class="py-2 flex items-center justify-between text-xs text-gray-700">
-    <div><div class="font-bold text-[#184c3a]" data-name></div><div class="text-[11px] text-gray-500" data-quantity></div></div>
-    <div class="flex items-center gap-2"><span class="font-bold text-gray-800" data-subtotal></span>
-    <button type="button" class="text-red-600 hover:text-red-800 font-bold ml-1" data-remove>&times;</button></div>
+<div class="py-2 text-xs text-gray-700">
+    <div class="flex items-center justify-between gap-2">
+        <div><div class="font-bold text-[#184c3a]" data-name></div><div class="text-[11px] text-gray-500" data-quantity></div></div>
+        <div class="flex items-center gap-2"><span class="font-bold text-gray-800" data-subtotal></span>
+        <button type="button" class="text-red-600 hover:text-red-800 font-bold ml-1" data-remove>&times;</button></div>
+    </div>
+    <p class="mt-1 text-red-700" data-stock-warning hidden></p>
 </div>
 </template>
 <!-- CTA Submit Button -->
-<button class="w-full bg-[#184c3a] hover:bg-[#0b3d2b] active:scale-[0.99] text-white font-bold py-3 px-4 rounded-xl shadow transition flex items-center justify-center gap-2 text-sm sm:text-base" id="btn-ajukan-pesanan" type="submit">
+<button class="w-full bg-[#184c3a] hover:bg-[#0b3d2b] active:scale-[0.99] text-white font-bold py-3 px-4 rounded-xl shadow transition flex items-center justify-center gap-2 text-sm sm:text-base disabled:opacity-50" id="btn-ajukan-pesanan" type="submit" disabled>
 <svg class="w-4 h-4 transform rotate-45 mb-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
 <line x1="22" x2="11" y1="2" y2="13"></line>
 <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>

@@ -1,6 +1,7 @@
 document.addEventListener('DOMContentLoaded', () => {
     const find = id => document.getElementById(id);
     const form = find('order-form');
+    const date = find('jadwal-tanggal');
     const select = find('select-kue');
     const summary = find('summary-items-list');
     const empty = find('empty-state-view');
@@ -8,15 +9,26 @@ document.addEventListener('DOMContentLoaded', () => {
     const quantityInput = find('qty-val');
     const minus = find('btn-minus');
     const plus = find('btn-plus');
+    const addItem = find('btn-tambah-kue');
     const error = find('order-error');
+    const productsStatus = find('order-products-status');
+    const quantityStatus = find('order-quantity-status');
+    const retryProducts = find('retry-order-products');
     const submit = find('btn-ajukan-pesanan');
-    const products = new Map([...select.options].filter(option => option.value).map(option => [
-        option.value, {name: option.dataset.name, price: BigInt(option.dataset.price)},
-    ]));
+    const knownProducts = new Map();
     const cart = new Map();
     const maxQty = Number(quantityInput.max);
     const maxItems = Number(form.dataset.maxItems);
     const number = new Intl.NumberFormat('id-ID');
+    const refreshFailure = 'Daftar kue dan stok gagal diperbarui. Periksa koneksi lalu coba lagi.';
+    let offers = new Map();
+    let loadedDate = '';
+    let catalogSignature = '';
+    let catalogError = '';
+    let request;
+    let quantityTimer;
+    let cartHasIssue = false;
+    let sending = false;
 
     function formatMoney(cents) {
         const fraction = cents % 100n;
@@ -29,41 +41,192 @@ document.addEventListener('DOMContentLoaded', () => {
         if (message) error.focus();
     }
 
+    function usesDailyStock(product) {
+        return date.value === date.min && product.daily;
+    }
+
+    function stockLabel(product) {
+        if (product.stock === null) return 'Stok belum tercatat';
+        if (product.stock === 0) return 'Habis';
+        return 'Sisa ' + number.format(product.stock) + ' ' + product.unit;
+    }
+
+    function stockIssue(product, count) {
+        if (!usesDailyStock(product)) return '';
+        if (product.stock === null) return 'Stok ' + product.name + ' belum tercatat untuk hari ini.';
+        if (count <= product.stock) return '';
+        return 'Stok ' + product.name + ' tidak mencukupi. Tersedia '
+            + number.format(product.stock) + ' ' + product.unit + '. Silakan kurangi jumlah pesanan.';
+    }
+
+    function cartIssue(id, count) {
+        if (loadedDate !== date.value || !loadedDate) return '';
+        const product = offers.get(id);
+        if (product) return stockIssue(product, count);
+        const previous = knownProducts.get(id);
+        if (previous?.daily && !previous.orderable && date.value > date.min) {
+            return previous.name + ' hanya tersedia untuk pemesanan hari ini. Hapus atau ganti produk tersebut.';
+        }
+        return (previous?.name ?? 'Kue ini') + ' tidak tersedia pada tanggal ini. Hapus atau ganti produk tersebut.';
+    }
+
     function renderSummary() {
         let total = 0n;
+        let complete = true;
+        cartHasIssue = false;
         summary.replaceChildren();
         for (const [id, count] of cart) {
-            const product = products.get(id);
-            const subtotal = product.price * BigInt(count);
-            total += subtotal;
+            const product = knownProducts.get(id);
+            const subtotal = product ? product.price * BigInt(count) : null;
+            if (subtotal === null) complete = false;
+            else total += subtotal;
+            const issue = cartIssue(id, count);
+            cartHasIssue ||= issue !== '';
             const row = find('summary-item-template').content.firstElementChild.cloneNode(true);
-            row.querySelector('[data-name]').textContent = product.name;
-            row.querySelector('[data-quantity]').textContent = count + ' × ' + formatMoney(product.price);
-            row.querySelector('[data-subtotal]').textContent = formatMoney(subtotal);
+            const name = product?.name ?? 'Kue #' + id;
+            row.querySelector('[data-name]').textContent = name;
+            row.querySelector('[data-quantity]').textContent = count + (product ? ' × ' + formatMoney(product.price) : '');
+            row.querySelector('[data-subtotal]').textContent = subtotal === null ? '—' : formatMoney(subtotal);
+            const warning = row.querySelector('[data-stock-warning]');
+            warning.textContent = issue;
+            warning.hidden = !issue;
             const remove = row.querySelector('[data-remove]');
             remove.dataset.remove = id;
-            remove.setAttribute('aria-label', 'Hapus ' + product.name);
+            remove.setAttribute('aria-label', 'Hapus ' + name);
             summary.append(row);
         }
         empty.classList.toggle('hidden', cart.size > 0);
         summary.classList.toggle('hidden', cart.size === 0);
-        find('grand-total').textContent = formatMoney(total);
+        find('grand-total').textContent = complete ? formatMoney(total) : '—';
         hiddenItems.value = JSON.stringify([...cart].map(([id, quantity]) => ({id, quantity})));
+        updateControls();
     }
 
-    function setQuantity(next) {
-        quantityInput.value = next;
-        updateQuantityButtons();
+    function renderOptions() {
+        const selected = select.value;
+        const placeholder = date.value
+            ? (loadedDate && !offers.size ? 'Tidak ada kue tersedia' : 'Pilih kue...')
+            : 'Pilih tanggal pesanan terlebih dahulu';
+        select.replaceChildren(new Option(placeholder, ''));
+        for (const product of offers.values()) {
+            const label = usesDailyStock(product)
+                ? 'Dijual Hari Ini — ' + stockLabel(product)
+                : 'Dibuat Sesuai Pesanan';
+            const option = new Option(product.name + ' · ' + label + ' · ' + formatMoney(product.price) + '/' + product.unit, product.id);
+            option.disabled = usesDailyStock(product) && !product.stock;
+            select.add(option);
+        }
+        if (offers.has(selected)) select.value = selected;
     }
 
-    function updateQuantityButtons() {
-        minus.disabled = quantityInput.valueAsNumber === 1;
-        plus.disabled = quantityInput.valueAsNumber === maxQty;
+    function selectionIssue(product, quantity) {
+        if (!Number.isInteger(quantity) || quantity < 1 || quantity > maxQty) {
+            return 'Masukkan jumlah kue antara 1 dan ' + number.format(maxQty) + '.';
+        }
+        const count = (cart.get(product.id) || 0) + quantity;
+        if (count > maxQty || (!cart.has(product.id) && cart.size >= maxItems)) {
+            return 'Jumlah kue atau jenis kue melebihi batas pengajuan.';
+        }
+        return stockIssue(product, count);
+    }
+
+    function updateControls() {
+        const ready = !!loadedDate && loadedDate === date.value && !catalogError;
+        const product = ready ? offers.get(select.value) : null;
+        const quantity = quantityInput.valueAsNumber;
+        const issue = product ? selectionIssue(product, quantity) : '';
+        const stock = product && usesDailyStock(product) ? stockLabel(product) + '.' : '';
+        quantityStatus.textContent = issue || stock;
+        quantityStatus.hidden = !quantityStatus.textContent;
+        quantityStatus.classList.toggle('text-red-700', !!issue);
+        quantityStatus.classList.toggle('text-gray-600', !issue);
+        quantityInput.setAttribute('aria-invalid', String(!!issue));
+        select.disabled = !ready || !offers.size;
+        minus.disabled = quantity === 1;
+        plus.disabled = quantity === maxQty;
+        addItem.disabled = !product || !!issue || !!request;
+        submit.disabled = sending || !ready || !!request || cartHasIssue || !cart.size;
+
+        const message = catalogError || (!date.value ? 'Pilih tanggal pesanan terlebih dahulu untuk melihat kue yang tersedia.'
+            : !ready ? 'Memuat pilihan kue…'
+            : !offers.size ? 'Tidak ada kue yang dapat dipesan pada tanggal ini.' : '');
+        productsStatus.textContent = message;
+        productsStatus.hidden = !message;
+        productsStatus.classList.toggle('text-red-700', !!catalogError);
+        retryProducts.hidden = catalogError !== refreshFailure;
+    }
+
+    async function readProducts(activeRequest) {
+        const timeout = window.setTimeout(() => activeRequest.controller.abort(), 8000);
+        try {
+            const url = new URL(form.action);
+            url.searchParams.set('products', activeRequest.date);
+            const response = await fetch(url, {cache: 'no-store', signal: activeRequest.controller.signal});
+            const data = await response.json();
+            if (request !== activeRequest) return false;
+            if (data.today) date.min = data.today;
+            if (!response.ok) {
+                catalogError = response.status === 422 ? data.error : refreshFailure;
+                return false;
+            }
+            const signature = JSON.stringify(data.products);
+            if (signature !== catalogSignature || loadedDate !== activeRequest.date) {
+                catalogSignature = signature;
+                loadedDate = activeRequest.date;
+                offers = new Map(data.products.map(product => {
+                    const item = {...product, price: BigInt(product.price)};
+                    knownProducts.set(item.id, item);
+                    return [item.id, item];
+                }));
+                renderOptions();
+                renderSummary();
+            }
+            return true;
+        } catch {
+            if (request === activeRequest) catalogError = refreshFailure;
+            return false;
+        } finally {
+            window.clearTimeout(timeout);
+            if (request === activeRequest) {
+                request = null;
+                updateControls();
+            }
+        }
+    }
+
+    function refreshProducts() {
+        window.clearTimeout(quantityTimer);
+        if (request?.date === date.value) return request.promise;
+        request?.controller.abort();
+        request = null;
+        catalogError = '';
+        if (loadedDate !== date.value) {
+            loadedDate = '';
+            offers.clear();
+            renderOptions();
+            renderSummary();
+        }
+        if (!date.value || date.value < date.min) {
+            if (date.value) catalogError = 'Pilih tanggal hari ini atau setelahnya (WITA).';
+            updateControls();
+            return Promise.resolve(false);
+        }
+        request = {date: date.value, controller: new AbortController()};
+        request.promise = readProducts(request);
+        updateControls();
+        return request.promise;
+    }
+
+    function quantityChanged() {
+        updateControls();
+        window.clearTimeout(quantityTimer);
+        quantityTimer = window.setTimeout(refreshProducts, 250);
     }
 
     try {
         for (const {id, quantity} of JSON.parse(hiddenItems.value || '[]')) {
-            if (products.has(id) && Number.isInteger(quantity) && quantity > 0 && quantity <= maxQty && cart.size < maxItems) {
+            if (typeof id === 'string' && /^[1-9]\d{0,18}$/.test(id)
+                && Number.isInteger(quantity) && quantity > 0 && quantity <= maxQty && cart.size < maxItems) {
                 cart.set(id, quantity);
             }
         }
@@ -74,37 +237,30 @@ document.addEventListener('DOMContentLoaded', () => {
     for (const [button, step] of [[minus, -1], [plus, 1]]) {
         button.addEventListener('click', () => {
             const current = Math.trunc(quantityInput.valueAsNumber || 1);
-            setQuantity(Math.max(1, Math.min(maxQty, current + step)));
+            quantityInput.value = Math.max(1, Math.min(maxQty, current + step));
+            quantityChanged();
         });
     }
-    quantityInput.addEventListener('input', updateQuantityButtons);
-    const addItem = find('btn-tambah-kue');
+    quantityInput.addEventListener('input', quantityChanged);
     quantityInput.addEventListener('keydown', event => {
         if (event.key !== 'Enter') return;
         event.preventDefault();
         addItem.click();
     });
-    addItem.addEventListener('click', () => {
+    addItem.addEventListener('click', async () => {
         const id = select.value;
-        if (!products.has(id)) {
-            showError('Pilih kue yang akan dipesan.');
-            select.focus();
-            return;
-        }
         const quantity = quantityInput.valueAsNumber;
-        if (!Number.isInteger(quantity) || quantity < 1 || quantity > maxQty) {
-            showError('Masukkan jumlah kue antara 1 dan ' + number.format(maxQty) + '.');
-            quantityInput.focus();
+        const selectedDate = date.value;
+        if (!await refreshProducts() || selectedDate !== date.value || quantity !== quantityInput.valueAsNumber) return;
+        const product = offers.get(id);
+        if (!product) {
+            showError('Kue yang dipilih sudah tidak tersedia pada tanggal ini.');
             return;
         }
-        const count = (cart.get(id) || 0) + quantity;
-        if (count > maxQty || (!cart.has(id) && cart.size >= maxItems)) {
-            showError('Jumlah kue atau jenis kue melebihi batas pengajuan.');
-            return;
-        }
-        cart.set(id, count);
+        if (select.value !== id || selectionIssue(product, quantity)) return;
+        cart.set(id, (cart.get(id) || 0) + quantity);
         select.selectedIndex = 0;
-        setQuantity(1);
+        quantityInput.value = '1';
         showError('');
         renderSummary();
     });
@@ -112,9 +268,23 @@ document.addEventListener('DOMContentLoaded', () => {
         const button = event.target.closest('[data-remove]');
         if (button) {
             cart.delete(button.dataset.remove);
+            showError('');
             renderSummary();
         }
     });
+
+    date.addEventListener('change', refreshProducts);
+    select.addEventListener('change', () => {
+        updateControls();
+        refreshProducts();
+    });
+    retryProducts.addEventListener('click', refreshProducts);
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) refreshProducts();
+    });
+    window.setInterval(() => {
+        if (!document.hidden && date.value === date.min) refreshProducts();
+    }, 30000);
 
     const schedule = find('jadwal-jam');
     const updateSchedule = () => find('schedule-note').classList.toggle('hidden',
@@ -123,20 +293,21 @@ document.addEventListener('DOMContentLoaded', () => {
     updateSchedule();
 
     form.addEventListener('submit', event => {
-        if (!cart.size) {
+        if (submit.disabled) {
             event.preventDefault();
-            showError('Tambahkan minimal satu jenis kue ke ringkasan pesanan.');
             return;
         }
-        submit.disabled = true;
+        sending = true;
+        updateControls();
         submit.lastElementChild.textContent = 'Mengirim pengajuan…';
     });
     window.addEventListener('pageshow', () => {
-        submit.disabled = false;
+        sending = false;
         submit.lastElementChild.textContent = 'Pesan Sekarang';
+        refreshProducts();
     });
-    setQuantity(1);
     renderSummary();
+    if (date.value) refreshProducts();
     if (!error.classList.contains('hidden')) error.focus();
 
     const toggle = find('toggle-map');

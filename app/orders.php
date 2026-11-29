@@ -134,17 +134,34 @@ function saveOrder(PDO $pdo, array $draft): array
     }
 
     $scheduled = $draft['scheduled'];
+    $date = $scheduled->format('Y-m-d');
+    $today = stockDateToday();
+    $intraday = $date === $today;
     $pdo->beginTransaction();
     try {
-        $products = $pdo->prepare('SELECT name, unit, price FROM products
-            WHERE id = ? AND is_active = 1 AND is_orderable = 1 LOCK IN SHARE MODE');
+        $products = $pdo->prepare('SELECT name, unit, price, is_daily_sale, is_orderable FROM products
+            WHERE id = ? AND is_active = 1 LOCK IN SHARE MODE');
+        $stock = $intraday ? $pdo->prepare('SELECT quantity_remaining FROM daily_product_stocks
+            WHERE product_id = ? AND stock_date = ? LOCK IN SHARE MODE') : null;
         $items = [];
         $total = 0;
+        // Match the product-first, ascending ID lock order used by POS and stock updates.
         foreach ($draft['quantities'] as $id => $quantity) {
             $products->execute([$id]);
             $product = $products->fetch();
-            if (!$product) {
+            if (!$product || (!$product['is_orderable'] && !$product['is_daily_sale'])) {
                 throw new DomainException('Ada kue yang sudah tidak tersedia untuk dipesan. Periksa ringkasan pesanan.', 409);
+            }
+            if (!$intraday && !$product['is_orderable']) {
+                throw new DomainException($product['name'] . ' hanya tersedia untuk pemesanan hari ini.', 409);
+            }
+            if ($stock !== null && $product['is_daily_sale']) {
+                $stock->execute([$id, $today]);
+                $remaining = (int) $stock->fetchColumn();
+                if ($quantity > $remaining) {
+                    throw new DomainException('Stok ' . $product['name'] . ' tidak mencukupi. Tersedia '
+                        . $remaining . ' ' . $product['unit'] . '. Silakan kurangi jumlah pesanan.', 409);
+                }
             }
             $price = moneyCents($product['price']);
             if ($price === null || $price > intdiv(MONEY_MAX_CENTS - $total, $quantity)) {
@@ -158,7 +175,10 @@ function saveOrder(PDO $pdo, array $draft): array
         if ($scheduled < $now) {
             throw new DomainException('Jadwal pesanan tidak boleh sudah lewat (WITA).', 422);
         }
-        $kind = $now->format('Y-m-d') === $scheduled->format('Y-m-d') ? 'intraday' : 'scheduled';
+        if ($intraday !== ($date === $now->format('Y-m-d'))) {
+            throw new DomainException('Tanggal WITA sudah berganti. Periksa kembali jadwal dan stok pesanan.', 409);
+        }
+        $kind = $intraday ? 'intraday' : 'scheduled';
         $number = 'PSN-' . $now->format('Ymd') . '-' . strtoupper(bin2hex(random_bytes(8)));
         $header = $pdo->prepare("INSERT INTO orders (customer_name, customer_email, address, latitude, longitude,
             scheduled_at, fulfillment_method, payment_method, payment_timing, notes, order_no, order_placed_at, order_kind,
@@ -179,7 +199,8 @@ function saveOrder(PDO $pdo, array $draft): array
         if ($pdo->inTransaction()) {
             $pdo->rollBack();
         }
-        if ($error instanceof PDOException && (int) ($error->errorInfo[1] ?? 0) === 1062) {
+        if ($error instanceof DomainException
+            || ($error instanceof PDOException && (int) ($error->errorInfo[1] ?? 0) === 1062)) {
             $existing = existingOrder($pdo, $draft);
             if ($existing !== null) {
                 return $existing;
