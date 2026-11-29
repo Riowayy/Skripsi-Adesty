@@ -3,6 +3,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const form = find('order-form');
     const date = find('jadwal-tanggal');
     const select = find('select-kue');
+    const selectedCakeName = find('selected-cake-name');
     const summary = find('summary-items-list');
     const empty = find('empty-state-view');
     const hiddenItems = find('order-items');
@@ -109,11 +110,14 @@ document.addEventListener('DOMContentLoaded', () => {
             : 'Pilih tanggal pesanan terlebih dahulu';
         select.replaceChildren(new Option(placeholder, ''));
         for (const product of offers.values()) {
-            const label = usesDailyStock(product)
+            const stock = usesDailyStock(product);
+            const description = stock
                 ? 'Dijual Hari Ini — ' + stockLabel(product)
-                : 'Dibuat Sesuai Pesanan';
-            const option = new Option(product.name + ' · ' + label + ' · ' + formatMoney(product.price) + '/' + product.unit, product.id);
-            option.disabled = usesDailyStock(product) && !product.stock;
+                : (date.value === date.min ? 'Dibuat Sesuai Pesanan' : '');
+            const price = formatMoney(product.price) + '/' + product.unit;
+            const label = [product.name, description, price].filter(Boolean).join(' · ');
+            const option = new Option(label, product.id);
+            option.disabled = stock && !product.stock;
             select.add(option);
         }
         if (offers.has(selected)) select.value = selected;
@@ -132,7 +136,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function updateControls() {
         const ready = !!loadedDate && loadedDate === date.value && !catalogError;
-        const product = ready ? offers.get(select.value) : null;
+        const selected = offers.get(select.value);
+        selectedCakeName.firstElementChild.textContent = selected?.name ?? '';
+        selectedCakeName.hidden = !selected;
+        const product = ready ? selected : null;
         const quantity = quantityInput.valueAsNumber;
         const issue = product ? selectionIssue(product, quantity) : '';
         const stock = product && usesDailyStock(product) ? stockLabel(product) + '.' : '';

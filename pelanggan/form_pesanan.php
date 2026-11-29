@@ -292,9 +292,12 @@ Gunakan Lokasi Saya
 <label class="block text-xs font-bold text-gray-700 mb-1.5" for="select-kue">
                 Pesanan Kue <span class="text-red-500">*</span>
 </label>
-<select class="custom-input w-full rounded-xl py-2.5 px-3.5 text-xs sm:text-sm text-gray-700" id="select-kue" aria-describedby="order-products-status" disabled>
+<div class="relative">
+<select class="custom-input w-full rounded-xl py-2.5 pl-3.5 pr-9 text-xs sm:text-sm text-gray-700" id="select-kue" aria-describedby="order-products-status" disabled>
 <option value="">Pilih tanggal pesanan terlebih dahulu</option>
 </select>
+<span id="selected-cake-name" class="pointer-events-none absolute inset-y-px left-px right-8 items-center rounded-l-[11px] bg-white pl-3.5 text-xs sm:text-sm text-gray-700 [&:not([hidden])]:flex" aria-hidden="true" hidden><span class="truncate"></span></span>
+</div>
 </div>
 <!-- Stepper Quantity -->
 <div class="sm:col-span-3">
