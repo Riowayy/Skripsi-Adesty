@@ -2,6 +2,22 @@
   display: none;
 }
 
+.kasir-header .logout-button {
+  min-height: 44px;
+  border-color: #991b1b;
+  background-color: #b91c1c;
+  color: #fff;
+  font-weight: 700;
+}
+
+.kasir-header .logout-button:hover {
+  background-color: #991b1b;
+}
+
+.kasir-header .logout-button:focus-visible {
+  outline-color: #991b1b;
+}
+
 #order-modal {
   z-index: 60;
 }

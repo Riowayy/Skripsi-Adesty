@@ -312,7 +312,7 @@ require __DIR__ . '/partials/sidebar.php';
 </div>
 </div>
 </div>
-<script src="../assets/js/pages/owner-laporan.js"></script>
+<script src="../assets/js/pages/owner-laporan.js?v=<?= filemtime(__DIR__ . '/../assets/js/pages/owner-laporan.js') ?>"></script>
 
 
 

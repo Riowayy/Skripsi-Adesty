@@ -2,6 +2,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const find = id => document.getElementById(id);
     const form = find('report-filters');
     const period = find('filter-periode');
+    const payment = find('filter-metode');
     const dateRange = find('custom-date-container');
     const modal = find('modal-backdrop');
     const error = find('transaction-error');
@@ -18,7 +19,15 @@ document.addEventListener('DOMContentLoaded', () => {
             input.required = custom;
         });
     }
-    period.addEventListener('change', toggleDates);
+    function applyPreset() {
+        if (period.value !== 'custom') form.requestSubmit();
+    }
+
+    period.addEventListener('change', () => {
+        toggleDates();
+        applyPreset();
+    });
+    payment.addEventListener('change', applyPreset);
     find('rows-per-page-select').addEventListener('change', () => form.requestSubmit());
     toggleDates();
 
