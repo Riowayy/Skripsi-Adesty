@@ -52,7 +52,7 @@ $qrisProofs = posQrisProofNumbers($pdo, $sales, (int) $cashier['id']);
 ?>
 <!DOCTYPE html><html lang="id"><head>
 <meta charset="utf-8">
-<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<meta content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" name="viewport">
 <title>Kasir Penjualan Harian — Toko Berkat Ikhtiar</title>
 <link href="https://fonts.googleapis.com" rel="preconnect">
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
@@ -81,11 +81,12 @@ $qrisProofs = posQrisProofNumbers($pdo, $sales, (int) $cashier['id']);
       }
     }
   </script>
-<link rel="stylesheet" href="../assets/css/pages/kasir-penjualan.css">
+<link rel="stylesheet" href="../assets/css/pages/kasir-penjualan.css?v=<?= filemtime(__DIR__ . '/../assets/css/pages/kasir-penjualan.css') ?>">
+<link rel="stylesheet" href="../assets/css/components/kasir-layout.css?v=<?= filemtime(__DIR__ . '/../assets/css/components/kasir-layout.css') ?>">
 </head>
-<body class="min-h-screen antialiased flex flex-col items-center">
+<body class="kasir-page min-h-screen antialiased flex flex-col items-center">
 <!-- TOP COMPACT HEADER (64px) -->
-<header class="w-full bg-white border-b border-[#E4E5DF] sticky top-0 z-30 shadow-[0_1px_3px_rgba(0,0,0,0.03)]">
+<header class="kasir-header w-full bg-white border-b border-[#E4E5DF] sticky top-0 z-30 shadow-[0_1px_3px_rgba(0,0,0,0.03)]">
 <div class="max-w-[1440px] h-16 mx-auto px-6 flex items-center justify-between">
 <!-- Kiri: Logo SVG clean & Nama Toko -->
 <div class="flex items-center gap-3">
@@ -112,13 +113,13 @@ $qrisProofs = posQrisProofNumbers($pdo, $sales, (int) $cashier['id']);
 </div>
 </header>
 <!-- MAIN CONTAINER (1440px max width) -->
-<main class="w-full max-w-[1440px] px-6 py-6 flex flex-col gap-6 flex-1 pb-28">
+<main class="kasir-main w-full max-w-[1440px] px-6 py-6 flex flex-col gap-6 flex-1 pb-28">
 <!-- MAIN WORKSPACE: 2-COLUMN (65% : 35%) -->
-<div class="grid grid-cols-12 gap-6 items-start">
+<div class="kasir-pos-workspace grid grid-cols-12 gap-6 items-start">
 <!-- KOLOM KIRI: KATALOG PRODUK (~65%) -->
 <section class="col-span-12 lg:col-span-7 xl:col-span-8 flex flex-col gap-4">
 <!-- Header Katalog & Filter Pencarian -->
-<div class="bg-white p-5 rounded-xl border border-[#E4E5DF] shadow-[0_1px_2px_rgba(0,0,0,0.02)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+<div class="kasir-pos-search bg-white p-5 rounded-xl border border-[#E4E5DF] shadow-[0_1px_2px_rgba(0,0,0,0.02)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
 <div>
 <h1 class="text-lg font-bold text-[#184C3A] leading-snug">Pilih Produk</h1>
 <p class="text-sm text-[#5D6660]">Pilih kue yang dibeli pelanggan.</p>
@@ -137,7 +138,7 @@ $qrisProofs = posQrisProofNumbers($pdo, $sales, (int) $cashier['id']);
      data-price="<?= posCents($product['price']) ?>" data-unit="<?= escapeHtml($product['unit']) ?>"
      data-stock="<?= (int) $product['quantity_remaining'] ?>">
 <div>
-<div class="relative w-full aspect-[4/3] rounded-lg overflow-hidden bg-[#F1EFE9] mb-3">
+<div class="kasir-pos-photo relative w-full aspect-[4/3] rounded-lg overflow-hidden bg-[#F1EFE9] mb-3">
 <?php if ($photo !== ''): ?>
 <img alt="<?= escapeHtml($product['name']) ?>" class="w-full h-full object-cover" src="../pelanggan/<?= escapeHtml($photo) ?>">
 <?php else: ?>
@@ -234,13 +235,10 @@ $qrisProofs = posQrisProofNumbers($pdo, $sales, (int) $cashier['id']);
 <p class="text-[11px] text-[#5D6660] leading-snug">Gunakan QRIS resmi yang tersedia di toko dan periksa nominal yang diterima.</p>
 <section class="w-full border-t border-[#E4E5DF] pt-3 text-left" aria-labelledby="qrisCameraTitle">
 <h3 id="qrisCameraTitle" class="text-xs font-bold text-[#1C201D]">Foto Bukti Pembayaran</h3>
-<p id="qrisCameraStatus" class="mt-1 text-xs text-[#5D6660]" role="status">Ambil foto bukti dari kamera untuk menyimpan transaksi QRIS.</p>
-<video id="qrisCameraVideo" class="mt-2 w-full max-h-56 rounded-lg bg-[#1C201D] object-contain" autoplay muted playsinline aria-label="Pratinjau kamera" hidden></video>
-<img id="qrisCameraPhoto" class="mt-2 w-full max-h-56 rounded-lg bg-white object-contain" alt="Pratinjau foto bukti QRIS" hidden>
-<div class="mt-2 flex flex-wrap gap-2">
-<button id="qrisCameraStart" class="rounded-lg border border-[#184C3A] px-3 py-2 text-xs font-semibold text-[#184C3A] disabled:opacity-50" type="button">Aktifkan Kamera</button>
-<button id="qrisCameraCapture" class="rounded-lg bg-[#184C3A] px-3 py-2 text-xs font-semibold text-white disabled:opacity-50" type="button" hidden disabled>Ambil Foto</button>
-<button id="qrisCameraRetake" class="rounded-lg border border-[#184C3A] px-3 py-2 text-xs font-semibold text-[#184C3A]" type="button" hidden>Foto Ulang</button>
+<p class="mt-1 text-xs text-[#5D6660]">Ambil foto bukti dari kamera untuk menyimpan transaksi QRIS.</p>
+<div class="mt-2 flex flex-wrap items-center gap-2">
+<img id="qrisCameraPhoto" class="h-16 w-24 rounded-lg border border-[#E4E5DF] bg-white object-contain" alt="Foto bukti QRIS yang dipilih" hidden>
+<button id="qrisCameraStart" class="rounded-lg border border-[#184C3A] px-3 py-2 text-xs font-semibold text-[#184C3A]" type="button">Ambil Foto</button>
 </div>
 </section>
 <label class="flex items-center gap-2 text-left text-xs font-semibold text-[#1C201D]">
@@ -332,6 +330,25 @@ $time = (new DateTimeImmutable($sale['sold_at'], new DateTimeZone('UTC')))
 </div>
 </section>
 </main>
+<dialog class="qris-camera-dialog" id="qrisCameraDialog" aria-label="Kamera bukti pembayaran QRIS">
+<div class="qris-camera-stage" id="qrisCameraStage">
+<video id="qrisCameraVideo" autoplay muted playsinline aria-label="Pratinjau kamera" hidden></video>
+<img id="qrisCameraReview" alt="Hasil jepretan bukti pembayaran QRIS" hidden>
+<div class="qris-camera-header">
+<button class="qris-camera-button" id="qrisCameraCancel" type="button" autofocus>Batal</button>
+<div class="qris-camera-guidance">
+<p id="qrisCameraStatus" role="status"></p>
+<p class="qris-camera-orientation-hint">Putar HP ke posisi vertikal untuk mengambil foto</p>
+</div>
+</div>
+<div class="qris-camera-actions">
+<button class="qris-camera-shutter" id="qrisCameraCapture" type="button" aria-label="Jepret" hidden disabled></button>
+<button class="qris-camera-button" id="qrisCameraRetry" type="button" hidden>Coba Lagi</button>
+<button class="qris-camera-button" id="qrisCameraRetake" type="button" hidden>Foto Ulang</button>
+<button class="qris-camera-button qris-camera-use" id="qrisCameraUse" type="button" hidden>Gunakan Foto</button>
+</div>
+</div>
+</dialog>
 <!-- LOGIC SCRIPT -->
 <script src="../assets/js/components/money-input.js?v=<?= filemtime(__DIR__ . '/../assets/js/components/money-input.js') ?>"></script>
 <script src="../assets/js/components/pos-qris-camera.js?v=<?= filemtime(__DIR__ . '/../assets/js/components/pos-qris-camera.js') ?>"></script>

@@ -11,3 +11,125 @@
     input[type=number] {
       -moz-appearance: textfield;
     }
+
+.qris-camera-dialog {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: #101814;
+  color: #fff;
+}
+
+.qris-camera-dialog::backdrop {
+  background: #101814;
+}
+
+.qris-camera-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: #101814;
+  color: #fff;
+}
+
+.qris-camera-stage > :is(video, img) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.qris-camera-stage > video {
+  object-fit: cover;
+}
+
+.qris-camera-stage > img {
+  object-fit: contain;
+}
+
+.qris-camera-header,
+.qris-camera-actions {
+  position: absolute;
+  inset-inline: max(0.75rem, env(safe-area-inset-left)) max(0.75rem, env(safe-area-inset-right));
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.qris-camera-header {
+  top: max(0.75rem, env(safe-area-inset-top));
+}
+
+.qris-camera-guidance {
+  display: grid;
+  gap: 0.375rem;
+  min-width: 0;
+}
+
+.qris-camera-header p {
+  max-width: 52ch;
+  margin: 0;
+  padding: 0.625rem 0.75rem;
+  border-radius: 0.625rem;
+  background: rgba(16, 24, 20, .9);
+  font-size: 0.875rem;
+}
+
+.qris-camera-actions {
+  bottom: max(0.75rem, env(safe-area-inset-bottom));
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.qris-camera-orientation-hint,
+.qris-camera-dialog[data-closing] :is(.qris-camera-actions, .qris-camera-header button) {
+  display: none;
+}
+
+@media (hover: none) and (pointer: coarse) and (orientation: landscape) {
+  .qris-camera-dialog:not([data-closing]) .qris-camera-orientation-hint {
+    display: block;
+  }
+}
+
+.qris-camera-button {
+  min-height: 44px;
+  flex-shrink: 0;
+  padding: 0.5rem 0.875rem;
+  border: 1px solid #fff;
+  border-radius: 0.625rem;
+  background: #101814;
+  color: #fff;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.qris-camera-use {
+  background: #184C3A;
+}
+
+.qris-camera-shutter {
+  width: 64px;
+  height: 64px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: inset 0 0 0 4px #101814, 0 2px 8px rgba(0, 0, 0, .4);
+}
+
+.qris-camera-shutter:disabled {
+  opacity: .5;
+}
+
+.qris-camera-stage button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
