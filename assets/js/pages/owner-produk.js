@@ -32,14 +32,11 @@ const panel = document.getElementById('modal-panel');
 const backdrop = document.getElementById('modal-backdrop');
 const form = document.getElementById('product-form');
 const fields = form.elements;
-const initialStockField = document.getElementById('initial-stock-field');
-const editStockField = document.getElementById('edit-stock-field');
 const stockDate = fields.stock_date;
-const stockQuantity = fields.stock_quantity;
-const expectedQuantity = fields.expected_quantity;
+const initialQuantity = fields.initial_quantity;
+const expectedQuantity = fields.expected_initial_quantity;
+const remainingStock = document.getElementById('remaining-stock');
 const stockStatus = document.getElementById('stock-status');
-const stockReasonField = document.getElementById('stock-reason-field');
-const stockReason = fields.stock_reason;
 const saveProduct = document.getElementById('btn-submit-modal');
 const preview = document.getElementById('form-preview-img');
 const photoLabel = document.getElementById('form-photo-label');
@@ -49,52 +46,44 @@ let existingPhoto = '';
 let stockRequest;
 let stockReady = false;
 
-function updateStockReason() {
-  const changed = stockReady && stockQuantity.value !== '' && stockQuantity.value !== expectedQuantity.value;
-  stockReasonField.hidden = !changed;
-  stockReason.disabled = !changed;
-  stockReason.required = changed;
-}
-
 function updateStockControls() {
-  const enabled = fields.id.value !== '' && fields.is_daily_sale.checked && fields.is_active.checked;
-  editStockField.hidden = !enabled;
-  editStockField.disabled = !enabled;
-  saveProduct.disabled = enabled && !stockReady;
+  const editing = fields.id.value !== '';
+  const eligible = fields.is_daily_sale.checked && fields.is_active.checked;
+  initialQuantity.disabled = editing && (!eligible || !stockReady);
+  initialQuantity.required = !editing || expectedQuantity.value !== '';
+  expectedQuantity.disabled = !editing || initialQuantity.disabled;
+  saveProduct.disabled = editing && eligible && !stockReady;
 }
 
-function showStock(quantity, pendingMessage = '') {
+function showStock(initial, remaining, pendingMessage = '') {
   stockReady = pendingMessage === '';
-  stockQuantity.value = quantity ?? '';
-  expectedQuantity.value = stockQuantity.value;
-  stockQuantity.disabled = !stockReady;
-  stockQuantity.required = quantity !== null;
-  stockReason.value = '';
-  stockStatus.textContent = pendingMessage || (quantity === null ? 'Belum diatur pada tanggal ini.' : '');
+  initialQuantity.value = initial ?? '';
+  expectedQuantity.value = initialQuantity.value;
+  remainingStock.textContent = remaining ?? '—';
+  stockStatus.textContent = pendingMessage || (fields.id.value !== '' && initial === null ? 'Belum diatur pada tanggal ini.' : '');
   stockStatus.hidden = stockStatus.textContent === '';
-  updateStockReason();
   updateStockControls();
 }
 
-async function loadStock() {
+async function loadStock(knownRemaining = null) {
   stockRequest?.abort();
   if (!stockDate.validity.valid) {
-    showStock(null, 'Pilih tanggal stok WITA yang valid.');
+    showStock(null, null, 'Pilih tanggal stok WITA yang valid.');
     return;
   }
   const request = new AbortController();
   stockRequest = request;
-  showStock(null, 'Memuat stok…');
+  showStock(null, knownRemaining, 'Memuat stok…');
   const url = new URL(location.pathname, location.origin);
   url.searchParams.set('stock_product', fields.id.value);
   url.searchParams.set('tanggal', stockDate.value);
   try {
     const response = await fetch(url, {signal: request.signal});
     if (!response.ok) throw new Error();
-    const {quantity} = await response.json();
-    if (!request.signal.aborted) showStock(quantity);
+    const {initial_quantity: initial, quantity: remaining} = await response.json();
+    if (!request.signal.aborted) showStock(initial, remaining);
   } catch {
-    if (!request.signal.aborted) showStock(null, 'Stok gagal dimuat. Pilih ulang tanggal atau buka kembali Edit Produk.');
+    if (!request.signal.aborted) showStock(null, null, 'Stok gagal dimuat. Pilih ulang tanggal atau buka kembali Edit Produk.');
   }
 }
 
@@ -120,13 +109,12 @@ function openProduct(product) {
   fields.category.value = product ? product.category : fields.category.options[0]?.value ?? '';
   fields.price.value = product?.price ?? '';
   window.moneyInput.format(fields.price, true);
-  initialStockField.hidden = editing;
-  fields.initial_quantity.disabled = editing;
   fields.description.value = product?.description ?? '';
   fields.is_daily_sale.checked = product?.daily ?? false;
   fields.is_orderable.checked = product?.orderable ?? false;
   fields.is_active.checked = product?.active ?? true;
-  showStock(product?.quantity ?? null);
+  if (editing) loadStock(product.quantity);
+  else showStock(null, null);
   existingPhoto = product?.photo ?? '';
   showPhoto(existingPhoto, existingPhoto ? 'Foto produk saat ini' : 'Belum ada foto');
   document.getElementById('modal-title').textContent = editing ? 'Edit Produk' : 'Tambah Produk Baru';
@@ -166,8 +154,9 @@ document.getElementById('stock-date-filter').addEventListener('change', () => {
   document.getElementById('stock-date-form').requestSubmit();
 });
 
-stockDate.addEventListener('change', loadStock);
-stockQuantity.addEventListener('input', updateStockReason);
+stockDate.addEventListener('change', () => {
+  if (fields.id.value !== '') loadStock();
+});
 for (const field of [fields.is_daily_sale, fields.is_active]) {
   field.addEventListener('change', updateStockControls);
 }

@@ -5,3 +5,4 @@
 /config.local.php
 config.php
 /vendor/
+/database/google-sheets-berkat-ikhtiar.gs

@@ -7,6 +7,8 @@ return [
     'database' => 'berkat_ikhtiar',
     'username' => '',
     'password' => '',
+    // URL HTTPS publik root aplikasi, termasuk subfolder jika ada. Nilai kosong menyembunyikan tombol Buka Aplikasi.
+    'public_app_url' => '',
     'google_sheets' => [
         'web_app_url' => '',
         'spreadsheet_url' => '',

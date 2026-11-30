@@ -16,8 +16,8 @@ $counts = array_count_values(array_column($orders, 'status'));
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
 
 <link rel="stylesheet" href="../assets/css/pages/owner-pesanan.css">
-<link rel="stylesheet" href="../assets/css/components/owner-sidebar.css">
-<script src="../assets/js/components/owner-sidebar.js"></script>
+<link rel="stylesheet" href="../assets/css/components/owner-sidebar.css?v=<?= filemtime(__DIR__ . '/../assets/css/components/owner-sidebar.css') ?>">
+<script src="../assets/js/components/owner-sidebar.js?v=<?= filemtime(__DIR__ . '/../assets/js/components/owner-sidebar.js') ?>"></script>
 
 <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
 <script id="tailwind-config">
@@ -61,14 +61,14 @@ $activePage = 'kelola_pesanan';
 require __DIR__ . '/partials/sidebar.php';
 ?>
 
-<div class="owner-sidebar-offset flex-1 min-h-screen flex flex-col transition-all duration-300" id="main-wrapper">
+<div class="owner-page-shell owner-sidebar-offset flex-1 min-h-screen flex flex-col transition-all duration-300" id="main-wrapper">
 <header class="sticky top-0 z-30 bg-[#FCFBF7]/90 backdrop-blur-md border-b border-[#E4E5DF]">
-<div class="h-20 px-8 flex items-center justify-between">
+<div class="owner-header-row h-20 px-8 flex items-center justify-between">
 <div>
 <h1 class="text-2xl font-bold tracking-tight text-[#184C3A]">Kelola Pesanan</h1>
 <p class="text-xs sm:text-sm text-[#6B7280] font-normal mt-0.5">Pantau pesanan pelanggan dan proses pengerjaannya.</p>
 </div>
-<div class="flex items-center gap-4">
+<div class="owner-header-profile flex items-center gap-4">
 <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FDF4EA] text-[#C47A35] border border-[#F1DFC7] text-xs font-semibold tracking-wide uppercase">
 <span class="w-1.5 h-1.5 rounded-full bg-[#C47A35]"></span>
 
@@ -83,9 +83,10 @@ require __DIR__ . '/partials/sidebar.php';
 </div>
 </div>
 </div>
+<?php ownerMobileMenuButton(); ?>
 </div>
 </header>
-<main class="flex-1 px-8 py-6 max-w-[1400px] w-full mx-auto space-y-6">
+<main class="owner-page-content flex-1 px-8 py-6 max-w-[1400px] w-full mx-auto space-y-6">
 <!-- QUICK STATUS PILLS / RINGKASAN STATUS MODERN -->
 <section class="flex flex-wrap items-center gap-2.5" id="statusPills">
 <button class="status-pill active rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 flex items-center gap-2 bg-[#184C3A] text-white shadow-sm shadow-[#184C3A]/20 px-5 py-2.5" data-queue-tab data-order-status="all" type="button">
@@ -113,7 +114,7 @@ require __DIR__ . '/partials/sidebar.php';
 </section>
 <!-- TOOLBAR PENCARIAN & FILTER (Clean, Modern, Single Chevron) -->
 <section class="bg-white p-3.5 sm:p-4 rounded-2xl border border-[#E4E5DF] shadow-[0_2px_8px_rgba(0,0,0,0.02)] flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
-<div class="relative flex-1">
+<div class="relative flex-1 min-w-0">
 <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
 <span class="material-symbols-outlined text-[20px]">search</span>
 </div>

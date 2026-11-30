@@ -64,8 +64,8 @@ $pageUrl = static fn(int $number): string => escapeHtml('laporan.php?' . http_bu
   </script>
 
 <link rel="stylesheet" href="../assets/css/pages/owner-laporan.css">
-<link rel="stylesheet" href="../assets/css/components/owner-sidebar.css">
-<script src="../assets/js/components/owner-sidebar.js"></script>
+<link rel="stylesheet" href="../assets/css/components/owner-sidebar.css?v=<?= filemtime(__DIR__ . '/../assets/css/components/owner-sidebar.css') ?>">
+<script src="../assets/js/components/owner-sidebar.js?v=<?= filemtime(__DIR__ . '/../assets/js/components/owner-sidebar.js') ?>"></script>
 
 </head>
 <body class="owner-layout-fixed bg-background text-text-main min-h-screen antialiased selection:bg-primary selection:text-white">
@@ -75,15 +75,15 @@ $activePage = 'laporan';
 require __DIR__ . '/partials/sidebar.php';
 ?>
 
-<div class="owner-sidebar-offset flex-1 min-h-screen flex flex-col transition-all duration-300" id="main-wrapper">
+<div class="owner-page-shell owner-sidebar-offset flex-1 min-h-screen flex flex-col transition-all duration-300" id="main-wrapper">
 <!-- HEADER HALAMAN -->
 <header class="sticky top-0 z-30 bg-background/90 backdrop-blur-md border-b border-border">
-<div class="max-w-[1280px] mx-auto px-8 py-5 flex items-center justify-between gap-4">
+<div class="owner-header-row max-w-[1280px] mx-auto px-8 py-5 flex items-center justify-between gap-4">
 <div>
 <h1 class="text-[24px] font-bold text-text-main tracking-tight leading-tight">Laporan Penjualan</h1>
 <p class="text-[14px] text-text-muted mt-0.5">Lihat transaksi dan total penjualan yang telah dicatat dalam sistem.</p>
 </div>
-<div class="flex items-center gap-4 shrink-0">
+<div class="owner-header-profile flex items-center gap-4 shrink-0">
 <!-- Identitas Pemilik -->
 <div class="flex items-center gap-2.5 pl-4 border-l border-border">
 <div class="w-9 h-9 rounded-full bg-primary text-white flex items-center justify-center">
@@ -92,9 +92,10 @@ require __DIR__ . '/partials/sidebar.php';
 <span class="text-[14px] font-semibold text-text-main">Pemilik</span>
 </div>
 </div>
+<?php ownerMobileMenuButton(); ?>
 </div>
 </header>
-<main class="flex-1 w-full max-w-[1280px] mx-auto px-8 py-6 space-y-6">
+<main class="owner-page-content flex-1 w-full max-w-[1280px] mx-auto px-8 py-6 space-y-6">
 <!-- RINGKASAN UTAMA (2 Kartu) -->
 <section class="grid grid-cols-1 md:grid-cols-2 gap-5">
 <div class="bg-surface border border-border rounded-[12px] px-6 py-5 flex items-center justify-between gap-4">

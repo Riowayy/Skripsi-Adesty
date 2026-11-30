@@ -145,7 +145,7 @@ require __DIR__ . '/partials/hero-kue.php';
 </div>
 </div>
 <!-- Order Button -->
-<?php if ($product['is_orderable']): ?>
+<?php if ($product['is_orderable'] || (int) $product['quantity_remaining'] > 0): ?>
 <a href="form_pesanan.php" class="w-full bg-brand-dark hover:bg-brand-forest text-white py-2.5 rounded-[10px] font-semibold text-xs flex items-center justify-center space-x-2 transition-colors shadow-sm">
 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
 <path d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" stroke-linecap="round" stroke-linejoin="round"></path>

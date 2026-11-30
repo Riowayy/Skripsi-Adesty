@@ -57,24 +57,24 @@ $totalOrders = array_sum($counts);
   </script>
 
 <link rel="stylesheet" href="../assets/css/pages/owner-dashboard.css">
-<link rel="stylesheet" href="../assets/css/components/owner-sidebar.css">
-<script src="../assets/js/components/owner-sidebar.js"></script>
+<link rel="stylesheet" href="../assets/css/components/owner-sidebar.css?v=<?= filemtime(__DIR__ . '/../assets/css/components/owner-sidebar.css') ?>">
+<script src="../assets/js/components/owner-sidebar.js?v=<?= filemtime(__DIR__ . '/../assets/js/components/owner-sidebar.js') ?>"></script>
 
 </head>
-<body class="bg-brand-bg text-brand-text font-sans antialiased h-screen overflow-hidden flex">
+<body class="owner-dashboard-layout bg-brand-bg text-brand-text font-sans antialiased h-screen overflow-hidden flex">
 
 <?php
 $activePage = 'dashboard';
 require __DIR__ . '/partials/sidebar.php';
 ?>
 
-<div class="flex-1 flex flex-col h-full min-w-0 overflow-hidden">
-<header class="h-[62px] px-6 bg-brand-surface border-b border-brand-border flex items-center justify-between shrink-0">
+<div class="owner-page-shell flex-1 flex flex-col h-full min-w-0 overflow-hidden">
+<header class="owner-header-row h-[62px] px-6 bg-brand-surface border-b border-brand-border flex items-center justify-between shrink-0">
 <div>
 <h1 class="text-[18px] font-bold text-brand-text tracking-tight leading-tight">Dashboard Pemilik</h1>
 <p class="text-[12px] text-brand-muted">Ringkasan penjualan dan pengelolaan pesanan</p>
 </div>
-<div class="flex items-center gap-3">
+<div class="owner-header-profile flex items-center gap-3">
 
 <div class="h-5 w-[1px] bg-brand-border"></div>
 <div class="flex items-center gap-2">
@@ -84,8 +84,9 @@ require __DIR__ . '/partials/sidebar.php';
 <span class="text-[13px] font-semibold text-brand-text hidden sm:inline">Pemilik</span>
 </div>
 </div>
+<?php ownerMobileMenuButton(); ?>
 </header>
-<main class="flex-1 overflow-y-auto p-6 space-y-5">
+<main class="owner-page-content flex-1 overflow-y-auto p-6 space-y-5">
 <!-- 1. EMPAT SUMMARY CARDS SEJAJAR (1 BARIS) -->
 <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
 <div class="bg-brand-surface p-4 rounded-xl border border-brand-border flex flex-col justify-between h-[106px] hover:border-brand-primary/30 transition-all shadow-sm">

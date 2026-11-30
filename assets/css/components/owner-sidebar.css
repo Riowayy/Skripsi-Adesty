@@ -27,12 +27,6 @@ html.owner-sidebar-collapsed {
   font-family: 'Owner Sidebar Jakarta', 'Plus Jakarta Sans', sans-serif;
 }
 
-.owner-layout-fixed #sidebar {
-  position: fixed;
-  inset: 0 auto 0 0;
-  z-index: 41;
-}
-
 .owner-sidebar-offset {
   padding-left: var(--owner-sidebar-width);
   transition: padding-left 300ms ease-in-out;
@@ -43,27 +37,8 @@ html.owner-sidebar-collapsed {
   transition: left 300ms ease-in-out;
 }
 
-.owner-sidebar-collapsed #sidebar .sidebar-text {
-  display: none;
-}
-
-.owner-sidebar-collapsed #sidebar > div:first-child > div:first-child {
-  justify-content: center;
-  padding-left: 0;
-  padding-right: 0;
-}
-
-.owner-sidebar-collapsed #sidebar > div:first-child > div:first-child > div:first-child {
-  display: none;
-}
-
-.owner-sidebar-collapsed #sidebar > div:first-child > div:first-child > button {
-  margin: 0 auto;
-}
-
-.owner-sidebar-collapsed #sidebar > div:last-child > div:first-child {
-  justify-content: center;
-  padding: 0.5rem 0;
+.owner-page-shell {
+  min-width: 0;
 }
 
 #sidebar .material-symbols-outlined {
@@ -75,9 +50,262 @@ html.owner-sidebar-collapsed {
   font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
 }
 
-#sidebar .has-tooltip:hover .tooltip-label,
-.owner-sidebar-collapsed #sidebar .has-tooltip:focus-within .tooltip-label {
-  opacity: 1;
-  visibility: visible;
-  transform: translateX(0);
+.owner-mobile-menu-button,
+.owner-menu-backdrop {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .owner-layout-fixed #sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 41;
+  }
+
+  .owner-sidebar-collapsed #sidebar .sidebar-text,
+  .owner-sidebar-collapsed #sidebar > div:first-child > div:first-child > div:first-child {
+    display: none;
+  }
+
+  .owner-sidebar-collapsed #sidebar > div:first-child > div:first-child {
+    justify-content: center;
+    padding-inline: 0;
+  }
+
+  .owner-sidebar-collapsed #sidebar > div:first-child > div:first-child > button {
+    margin: 0 auto;
+  }
+
+  .owner-sidebar-collapsed #sidebar > div:last-child > div:first-child {
+    justify-content: center;
+    padding: 0.5rem 0;
+  }
+
+  #sidebar .has-tooltip:hover .tooltip-label,
+  .owner-sidebar-collapsed #sidebar .has-tooltip:focus-within .tooltip-label {
+    opacity: 1;
+    visibility: visible;
+    transform: translateX(0);
+  }
+}
+
+@media (max-width: 1023px) {
+  html,
+  html.owner-sidebar-collapsed {
+    --owner-sidebar-width: 0px;
+    --owner-mobile-gutter: clamp(12px, 4vw, 24px);
+  }
+
+  html.owner-menu-open,
+  html.owner-menu-open body {
+    overflow: hidden;
+  }
+
+  .owner-menu-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 99;
+    background: rgba(16,26,24,.32);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 300ms ease, visibility 0s linear 300ms;
+  }
+
+  #sidebar {
+    position: fixed;
+    inset: 0 0 0 auto;
+    z-index: 100;
+    width: 50%;
+    min-width: 0;
+    height: auto;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: #184C3A;
+    border: 0;
+    transform: translateX(100%);
+    visibility: hidden;
+    transition: transform 300ms cubic-bezier(.4,0,.2,1), visibility 0s linear 300ms;
+  }
+
+  .owner-menu-open #sidebar,
+  .owner-menu-open .owner-menu-backdrop {
+    visibility: visible;
+    transition-delay: 0s;
+  }
+
+  .owner-menu-open #sidebar {
+    transform: translateX(0);
+  }
+
+  .owner-menu-open .owner-menu-backdrop {
+    opacity: 1;
+  }
+
+  #sidebar-toggle,
+  #sidebar .tooltip-label,
+  .owner-header-row .owner-header-profile {
+    display: none;
+  }
+
+  #sidebar nav {
+    padding: 16px var(--owner-mobile-gutter);
+  }
+
+  #sidebar nav a {
+    min-height: 48px;
+    font-size: 15px;
+  }
+
+  #sidebar .sidebar-text,
+  #sidebar .owner-sidebar-profile-name {
+    white-space: normal;
+  }
+
+  .owner-mobile-menu-button {
+    display: grid;
+    place-items: center;
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+    margin-left: auto;
+    border-radius: 10px;
+    background: #E8F1EB;
+    color: #184C3A;
+  }
+
+  #owner-menu-close {
+    background: rgba(255,255,255,.12);
+    color: #fff;
+  }
+
+  .owner-mobile-menu-button:focus-visible,
+  #sidebar a:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+
+  #sidebar a:focus-visible {
+    outline-color: #F4F0E8;
+  }
+
+  .owner-menu-icon,
+  #owner-menu-close .owner-menu-icon::after {
+    display: block;
+    width: 19px;
+    height: 2px;
+    border-radius: 2px;
+    background: currentColor;
+  }
+
+  #owner-menu-open .owner-menu-icon {
+    box-shadow: 0 -6px currentColor, 0 6px currentColor;
+  }
+
+  #owner-menu-close .owner-menu-icon {
+    transform: rotate(45deg);
+  }
+
+  #owner-menu-close .owner-menu-icon::after {
+    content: '';
+    transform: rotate(90deg);
+  }
+
+  .owner-page-shell {
+    width: 100%;
+    padding-left: 0;
+    transition: none;
+  }
+
+  .owner-sidebar-header {
+    left: 0;
+  }
+
+  .owner-page-shell .owner-header-row,
+  .owner-page-shell .owner-page-content {
+    min-width: 0;
+    padding-inline: var(--owner-mobile-gutter);
+  }
+
+  .owner-page-shell .owner-header-row {
+    gap: 12px;
+  }
+
+  body.owner-dashboard-layout,
+  .owner-dashboard-layout .owner-page-shell {
+    display: block;
+    height: auto;
+    overflow: visible;
+  }
+
+  .owner-dashboard-layout .owner-header-row {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+  }
+
+  .owner-page-content .overflow-x-auto {
+    max-width: 100%;
+  }
+
+  .owner-page-content .overflow-x-auto > table {
+    min-width: 36rem;
+  }
+
+  #dateRangeFilter {
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  #dashboard-sales-total,
+  #history-total-estimate,
+  #report-total {
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 600px) {
+  .owner-page-content [data-top-product] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    gap: 8px;
+  }
+
+  .owner-page-content [data-top-product] > * {
+    grid-column: auto;
+  }
+
+  .owner-page-content [data-product-name] {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 480px) {
+  #sidebar .owner-sidebar-heading {
+    height: auto;
+    min-height: 64px;
+    gap: 4px;
+    padding: 8px;
+  }
+
+  #sidebar .owner-sidebar-brand-symbol {
+    display: none;
+  }
+
+  #sidebar nav {
+    padding: 12px 8px;
+  }
+
+  #sidebar nav a {
+    gap: 6px;
+    padding-inline: 8px;
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 1023px) and (prefers-reduced-motion: reduce) {
+  #sidebar,
+  .owner-menu-backdrop {
+    transition: none;
+  }
 }

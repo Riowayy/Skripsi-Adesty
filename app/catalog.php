@@ -42,7 +42,7 @@ function isStockDate(mixed $value): bool
 
 function productDailyStock(PDO $pdo, int $productId, string $date, bool $lock = false): ?array
 {
-    $query = $pdo->prepare('SELECT id, quantity_remaining FROM daily_product_stocks WHERE product_id = ? AND stock_date = ?'
+    $query = $pdo->prepare('SELECT id, quantity_initial, quantity_remaining FROM daily_product_stocks WHERE product_id = ? AND stock_date = ?'
         . ($lock ? ' FOR UPDATE' : ''));
     $query->execute([$productId, $date]);
     return $query->fetch() ?: null;

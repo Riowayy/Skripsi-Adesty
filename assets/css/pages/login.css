@@ -5,6 +5,7 @@
     .page { min-height:100svh; min-height:100vh; position:relative; overflow:hidden; display:flex; align-items:center; justify-content:flex-end; background:var(--cream); isolation:isolate; }
     /* Foto dan gradasi dipisah dari ilustrasi halaman: tidak memakai screenshot UI sebagai aset. */
     .photo-scene { position:absolute; width:100%; height:100%; inset:0; z-index:0; pointer-events:none; }
+    .login-banner { display:none; }
     .brand { z-index:2; position:absolute; top:9.9%; left:8.2%; display:flex; gap:17px; align-items:center; color:#fff; }
     .brand-symbol { width:66px; height:66px; display:grid; place-items:center; color:#f8fff7; filter:drop-shadow(0 3px 2px rgba(0,0,0,.12)); }
     .brand-symbol svg { width:100%; height:100%; stroke:#005539; stroke-width:1.5; fill:#fafcf1; }
@@ -44,4 +45,45 @@
     .login-button svg { width:35px;height:35px; }
     .helper-status { min-height:18px; font-size:13px;line-height:1.5; color:#986322; margin:13px 0 0; }
     @media (max-width:1199px) { .brand-message {left:6%; top:29%;width:45%;} .brand{left:6%;} .brand-title{font-size:clamp(33px,4.2vw,52px);white-space:normal;} .brand-text{max-width:350px;} .login-area{width:50%;padding:26px 4% 26px 0;} .login-card{min-height:590px;padding:35px 32px;} .login-description{white-space:normal;} }
-    @media (max-width:760px) { .page{justify-content:center; min-height:100svh; overflow-y:auto; padding:28px 16px;} .photo-scene{opacity:.13;} .brand,.brand-message,.leaves{display:none;} .login-area{min-height:0;width:100%;padding:0;} .login-card{width:min(100%,520px);min-height:0;padding:30px 23px 29px;border-radius:25px;} .login-icon{width:84px;height:84px;} .login-icon svg{width:52px;height:52px;} .login-title{font-size:27px;} .login-description{font-size:14px;margin-bottom:26px;} .field-label{font-size:16px;} .input-wrap{height:55px;} .form-input{font-size:15px;} .field{margin-bottom:19px;} .login-button{height:58px;font-size:19px;} }
+    @media (max-width: 1024px) {
+      .page { display:block; min-height:0; overflow:visible; padding:16px 16px 20px; }
+      .photo-scene, .brand, .brand-message, .leaves { display:none; }
+      .login-banner {
+        display:block;
+        width:100%;
+        aspect-ratio:16 / 10;
+        min-height:190px;
+        max-height:220px;
+        border-radius:22px;
+        object-fit:cover;
+        object-position:center;
+      }
+      .login-area { width:100%; min-height:0; padding:18px 0 0; }
+      .login-card {
+        width:100%;
+        max-width:600px;
+        min-height:0;
+        padding:clamp(20px,4vw,24px);
+        border-radius:24px;
+        background:#fff;
+        box-shadow:0 10px 28px rgba(55,48,29,.09);
+      }
+      .login-icon { width:64px; height:64px; margin-bottom:8px; }
+      .login-icon svg { width:38px; height:38px; }
+      .login-title { font-size:clamp(24px,6vw,26px); letter-spacing:-.6px; margin:0 0 6px; }
+      .login-description { font-size:14px; margin-bottom:15px; }
+      .field { margin-bottom:14px; }
+      .field-label { font-size:15px; margin-bottom:6px; }
+      .input-wrap { height:50px; border-radius:12px; }
+      .field-icon { width:20px; height:20px; margin-left:14px; margin-right:10px; }
+      .form-input { font-size:16px; }
+      .toggle-visibility { width:44px; height:44px; margin-right:2px; }
+      .toggle-visibility svg { width:22px; height:22px; }
+      .login-button { height:50px; gap:8px; margin-top:4px; border-radius:12px; font-size:17px; }
+      .login-button svg { width:23px; height:23px; }
+      .helper-status { min-height:0; margin-top:10px; }
+      .helper-status:empty { display:none; }
+    }
+    @media (min-width: 601px) and (max-width: 1024px) and (min-height: 480px) {
+      .login-banner { min-height:240px; max-height:clamp(240px,31.25vw,300px); }
+    }

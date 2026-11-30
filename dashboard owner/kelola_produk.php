@@ -22,8 +22,12 @@ if (isset($_GET['stock_product']) && $_SERVER['REQUEST_METHOD'] !== 'POST') {
     }
     session_write_close();
     $stock = productDailyStock(database(), $productId, $date);
+    header('Cache-Control: no-store');
     header('Content-Type: application/json; charset=utf-8');
-    echo json_encode(['quantity' => $stock === null ? null : (int) $stock['quantity_remaining']], JSON_THROW_ON_ERROR);
+    echo json_encode([
+        'initial_quantity' => $stock === null ? null : (int) $stock['quantity_initial'],
+        'quantity' => $stock === null ? null : (int) $stock['quantity_remaining'],
+    ], JSON_THROW_ON_ERROR);
     exit;
 }
 $stockDate = isStockDate($_GET['tanggal'] ?? null) ? $_GET['tanggal'] : stockDateToday();
@@ -37,8 +41,8 @@ unset($_SESSION['catalog_flash']);
 <!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta content="width=device-width, initial-scale=1.0" name="viewport"><meta content="web_dashboard" name="shell-type"><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300..800;1,300..800&amp;display=swap" rel="stylesheet"><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../assets/css/pages/owner-tables.css">
-<link rel="stylesheet" href="../assets/css/components/owner-sidebar.css">
-<script src="../assets/js/components/owner-sidebar.js"></script>
+<link rel="stylesheet" href="../assets/css/components/owner-sidebar.css?v=<?= filemtime(__DIR__ . '/../assets/css/components/owner-sidebar.css') ?>">
+<script src="../assets/js/components/owner-sidebar.js?v=<?= filemtime(__DIR__ . '/../assets/js/components/owner-sidebar.js') ?>"></script>
 <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{"colors":{"surface-variant":"#dae5dc","outline-variant":"#c0c9c2","surface-dim":"#d1ddd4","on-primary-fixed-variant":"#1c4f3d","tertiary-container":"#46433b","error-container":"#ffdad6","outline":"#707974","primary-container":"#184c3a","tertiary":"#2f2d25","primary":"#003525","inverse-surface":"#29332c","on-tertiary-fixed-variant":"#49473e","background":"#f1fcf3","surface-container-low":"#ebf7ed","surface-container-highest":"#dae5dc","on-surface":"#141e18","on-primary-container":"#88bba4","secondary-fixed-dim":"#ffb77b","error":"#ba1a1a","secondary":"#8e4e08","surface-bright":"#f1fcf3","on-secondary-container":"#733d00","surface":"#f1fcf3","on-tertiary":"#ffffff","inverse-primary":"#9dd2ba","surface-tint":"#366854","on-error-container":"#93000a","inverse-on-surface":"#e8f4ea","on-tertiary-fixed":"#1d1c14","on-background":"#141e18","on-secondary-fixed-variant":"#6d3a00","on-tertiary-container":"#b5b0a5","on-secondary":"#ffffff","surface-container-lowest":"#ffffff","on-surface-variant":"#404944","on-primary":"#ffffff","surface-container":"#e5f1e7","surface-container-high":"#e0ebe2","on-error":"#ffffff","primary-fixed-dim":"#9dd2ba","secondary-fixed":"#ffdcc2","tertiary-fixed":"#e8e2d6","primary-fixed":"#b8eed5","on-primary-fixed":"#002116","tertiary-fixed-dim":"#cbc6bb","on-secondary-fixed":"#2e1500","secondary-container":"#fca95f"},"borderRadius":{"DEFAULT":"0.25rem","lg":"0.5rem","xl":"0.75rem","full":"9999px"},"spacing":{"space-xs":"0.25rem","space-xl":"2rem","gutter":"1rem","margin":"1rem","space-md":"1rem","space-sm":"0.5rem","gutter-lg":"1.5rem","margin-lg":"2rem","margin-md":"1.5rem","gutter-md":"1.25rem","space-lg":"1.5rem"},"fontFamily":{"label-md":["Plus Jakarta Sans"],"headline-lg":["Plus Jakarta Sans"],"body-md":["Plus Jakarta Sans"],"metric-num":["Plus Jakarta Sans"],"body-sm":["Plus Jakarta Sans"],"headline-md":["Plus Jakarta Sans"],"headline-sm":["Plus Jakarta Sans"],"display-lg-mobile":["Plus Jakarta Sans"],"title-md":["Plus Jakarta Sans"],"body-lg":["Plus Jakarta Sans"],"display-lg":["Plus Jakarta Sans"],"label-sm":["Plus Jakarta Sans"],"headline-lg-mobile":["Plus Jakarta Sans"],"label-lg":["Plus Jakarta Sans"]},"fontSize":{"label-md":["12px",{"lineHeight":"16px","letterSpacing":"0.02em","fontWeight":"600"}],"headline-lg":["32px",{"lineHeight":"40px","letterSpacing":"-0.015em","fontWeight":"600"}],"body-md":["14px",{"lineHeight":"22px","letterSpacing":"0em","fontWeight":"400"}],"metric-num":["28px",{"lineHeight":"34px","letterSpacing":"-0.02em","fontWeight":"700"}],"body-sm":["12px",{"lineHeight":"18px","letterSpacing":"0.01em","fontWeight":"400"}],"headline-md":["22px",{"lineHeight":"30px","letterSpacing":"-0.01em","fontWeight":"600"}],"headline-sm":["18px",{"lineHeight":"26px","letterSpacing":"-0.005em","fontWeight":"600"}],"display-lg-mobile":["30px",{"lineHeight":"38px","letterSpacing":"-0.02em","fontWeight":"700"}],"title-md":["16px",{"lineHeight":"24px","letterSpacing":"0em","fontWeight":"600"}],"body-lg":["16px",{"lineHeight":"26px","letterSpacing":"0em","fontWeight":"400"}],"display-lg":["40px",{"lineHeight":"48px","letterSpacing":"-0.02em","fontWeight":"700"}],"label-sm":["10px",{"lineHeight":"14px","letterSpacing":"0.04em","fontWeight":"700"}],"headline-lg-mobile":["24px",{"lineHeight":"32px","letterSpacing":"-0.01em","fontWeight":"600"}],"label-lg":["14px",{"lineHeight":"20px","letterSpacing":"0.01em","fontWeight":"600"}]}}}}</script>
 <title>Kelola Produk | Toko Berkat Ikhtiar</title>
 </head><body class="owner-layout-fixed bg-surface font-body-md text-on-surface antialiased">
@@ -46,7 +50,7 @@ unset($_SESSION['catalog_flash']);
 $activePage = 'kelola_produk';
 require __DIR__ . '/partials/sidebar.php';
 ?>
-<div class="owner-sidebar-offset flex flex-col min-h-screen transition-all duration-200 ease-in-out" id="main-wrapper"><header class="fixed top-0 right-0 owner-sidebar-header h-16 bg-surface/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40 transition-all duration-200 ease-in-out" id="top-header"><div class="h-16 w-full px-space-lg flex items-center justify-between"><div class="flex flex-col justify-center leading-tight"><div class="font-title-md text-title-md text-on-surface">Toko Berkat Ikhtiar</div><div class="font-body-sm text-body-sm text-on-surface-variant">Sistem Manajemen Toko</div></div><div class="flex items-center gap-space-md"><div class="flex items-center gap-2.5 pl-space-sm border-l border-outline-variant/40"><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div><span class="font-label-md text-label-md text-on-surface font-semibold hidden sm:inline">Pemilik</span></div></div></div></header><main class="w-full pt-16 bg-surface px-space-lg flex-1"><div class="flex flex-col w-full pb-space-xl">
+<div class="owner-page-shell owner-sidebar-offset flex flex-col min-h-screen transition-all duration-200 ease-in-out" id="main-wrapper"><header class="fixed top-0 right-0 owner-sidebar-header h-16 bg-surface/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40 transition-all duration-200 ease-in-out" id="top-header"><div class="owner-header-row h-16 w-full px-space-lg flex items-center justify-between"><div class="flex flex-col justify-center leading-tight"><div class="font-title-md text-title-md text-on-surface">Toko Berkat Ikhtiar</div><div class="font-body-sm text-body-sm text-on-surface-variant">Sistem Manajemen Toko</div></div><div class="owner-header-profile flex items-center gap-space-md"><div class="flex items-center gap-2.5 pl-space-sm border-l border-outline-variant/40"><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div><span class="font-label-md text-label-md text-on-surface font-semibold hidden sm:inline">Pemilik</span></div></div><?php ownerMobileMenuButton(); ?></div></header><main class="owner-page-content w-full pt-16 bg-surface px-space-lg flex-1"><div class="flex flex-col w-full pb-space-xl">
 <!-- Header Halaman -->
 <div class="flex flex-col md:flex-row md:items-center justify-between gap-space-sm py-space-md">
 <div class="flex flex-col">
@@ -259,33 +263,22 @@ require __DIR__ . '/partials/sidebar.php';
 </div>
 </div>
 <div class="grid gap-3">
-  <label class="grid gap-1.5 text-sm font-semibold" id="initial-stock-field" for="initial-quantity">
-    Jumlah
-    <span class="flex h-11 items-center rounded-lg bg-surface-container focus-within:ring-2 focus-within:ring-primary">
-      <input class="h-full min-w-0 flex-1 rounded-lg bg-transparent px-3.5 text-on-surface focus:outline-none" id="initial-quantity" name="initial_quantity" type="number" min="0" max="<?= STOCK_MAX_QUANTITY ?>" step="1" required>
-      <span class="border-l border-outline-variant px-3.5 text-sm font-medium text-on-surface-variant">pcs</span>
-    </span>
+  <input type="hidden" name="expected_initial_quantity" disabled>
+  <label class="grid gap-1.5 text-sm font-semibold">
+    Tanggal stok (WITA)
+    <input class="h-11 rounded-lg bg-surface-container border-0 focus:ring-primary text-sm" name="stock_date" type="date" min="1000-01-01" max="9999-12-31" value="<?= escapeHtml($stockDate) ?>" required>
   </label>
-  <fieldset id="edit-stock-field" hidden disabled>
-    <input type="hidden" name="expected_quantity">
-    <div class="grid gap-3">
-      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <label class="grid gap-1.5 text-sm font-semibold">
-          Tanggal stok (WITA)
-          <input class="h-11 rounded-lg bg-surface-container border-0 focus:ring-primary text-sm" name="stock_date" type="date" min="1000-01-01" max="9999-12-31" value="<?= escapeHtml($stockDate) ?>" required>
-        </label>
-        <label class="grid gap-1.5 text-sm font-semibold">
-          Jumlah Stok Tersisa
-          <input class="h-11 rounded-lg bg-surface-container border-0 focus:ring-primary text-sm" name="stock_quantity" type="number" min="0" max="<?= STOCK_MAX_QUANTITY ?>" step="1" aria-describedby="stock-status">
-        </label>
-      </div>
-      <p class="text-sm text-on-surface-variant" id="stock-status" role="status" hidden></p>
-      <label class="text-sm font-semibold" id="stock-reason-field" hidden>
-        Alasan pencatatan atau koreksi
-        <input class="mt-1.5 w-full rounded-lg bg-surface-container border-0 focus:ring-primary" name="stock_reason" maxlength="255" disabled>
-      </label>
-    </div>
-  </fieldset>
+  <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+    <label class="grid gap-1.5 text-sm font-semibold">
+      Jumlah (pcs)
+      <input class="h-11 rounded-lg bg-surface-container border-0 focus:ring-primary text-sm" name="initial_quantity" type="number" min="0" max="<?= STOCK_MAX_QUANTITY ?>" step="1" aria-describedby="stock-status" required>
+    </label>
+    <p class="grid gap-1.5 text-sm font-semibold">
+      <span>Stok Tersisa</span>
+      <span class="flex h-11 items-center rounded-lg bg-surface-container-low px-3 text-on-surface select-none" id="remaining-stock">—</span>
+    </p>
+  </div>
+  <p class="text-sm text-on-surface-variant" id="stock-status" role="status" hidden></p>
   <label class="grid gap-1 text-sm font-semibold">Deskripsi
     <textarea class="rounded-lg bg-surface-container border-0" name="description" maxlength="2000" rows="2"></textarea>
   </label>
@@ -326,7 +319,7 @@ require __DIR__ . '/partials/sidebar.php';
 </div>
 </div>
 <script src="../assets/js/components/money-input.js"></script>
-<script src="../assets/js/pages/owner-produk.js"></script></main></div>
+<script src="../assets/js/pages/owner-produk.js?v=<?= filemtime(__DIR__ . '/../assets/js/pages/owner-produk.js') ?>"></script></main></div>
 
 
 

@@ -128,6 +128,49 @@ function orderPaymentTimingLabel(?string $timing, string $fulfillment = 'pickup'
     };
 }
 
+function orderEmailDetails(array $order, DateTimeImmutable $schedule): array
+{
+    $fulfillment = $order['fulfillment_method'];
+    return [
+        'Nomor pesanan' => $order['order_no'],
+        'Nama pelanggan' => $order['customer_name'],
+        'Jadwal' => $schedule->format('d/m/Y H.i') . ' WITA',
+        'Metode penerimaan' => $fulfillment === 'delivery' ? 'Diantar ke Alamat' : 'Diambil di Toko',
+        'Metode pembayaran' => $order['payment_method'] === 'qris' ? 'QRIS' : 'Tunai',
+        'Waktu pembayaran' => orderPaymentTimingLabel($order['payment_timing'], $fulfillment),
+        'Estimasi total' => rupiah($order['estimated_total']),
+    ];
+}
+
+function staffOrderEmailActions(string $kind, array $order, mixed $publicUrl): array
+{
+    $actions = [];
+    if (is_string($publicUrl) && filter_var($publicUrl = trim($publicUrl), FILTER_VALIDATE_URL)) {
+        $parts = parse_url($publicUrl);
+        $host = strtolower(rtrim($parts['host'] ?? '', '.'));
+        if (strtolower($parts['scheme'] ?? '') === 'https'
+            && preg_match('/\.[a-z][a-z0-9-]*\z/', $host)
+            && !preg_match('/\.(?:localhost|local|internal|lan|test|invalid|example|onion)\z/', $host)
+            && !isset($parts['user']) && !isset($parts['pass']) && !isset($parts['query']) && !isset($parts['fragment'])) {
+            $route = $kind === 'intraday' ? 'kasir/pesanan_harian.php' : 'dashboard%20owner/kelola_pesanan.php';
+            $actions['Buka Aplikasi'] = rtrim($publicUrl, '/') . '/' . $route;
+        }
+    }
+
+    try {
+        [$latitude, $longitude] = orderCoordinates(($order['latitude'] ?? '') . ',' . ($order['longitude'] ?? ''));
+        $actions['Lihat Google Maps'] = 'https://www.google.com/maps/dir/?' . http_build_query([
+            'api' => 1,
+            'destination' => "$latitude,$longitude",
+            'dir_action' => 'navigate',
+        ]);
+    } catch (DomainException) {
+        // A missing or invalid geotag has no usable destination.
+    }
+
+    return $actions;
+}
+
 function queueNewOrderEmails(
     PDO $pdo,
     string $orderId,
@@ -137,42 +180,35 @@ function queueNewOrderEmails(
     array $items,
     string $estimatedTotal
 ): array {
-    $mail = berkatConfig()['mail'] ?? [];
+    $config = berkatConfig();
+    $mail = $config['mail'] ?? [];
     if (($mail['order_notifications_enabled'] ?? false) !== true) {
         return [];
     }
 
     $fields = $draft['fields'];
-    $fulfillment = $fields['fulfillment_method'];
-    $lines = [
-        'Nomor pesanan: ' . $number,
-        'Nama pelanggan: ' . $fields['customer_name'],
-        'Jadwal: ' . $draft['scheduled']->format('d/m/Y H.i') . ' WITA',
-        'Metode penerimaan: ' . ($fulfillment === 'delivery' ? 'Diantar ke Alamat' : 'Diambil di Toko'),
-        'Metode pembayaran: ' . ($fields['payment_method'] === 'qris' ? 'QRIS' : 'Tunai'),
-        'Waktu pembayaran: ' . orderPaymentTimingLabel($fields['payment_timing'], $fulfillment),
-        'Estimasi total: ' . rupiah($estimatedTotal),
-        '',
-        'Rincian kue:',
-    ];
-    foreach ($items as [, $name, $unit, , $quantity]) {
-        $lines[] = '- ' . $name . ' — ' . $quantity . ' ' . $unit;
-    }
-    $text = implode("\n", $lines);
+    $details = orderEmailDetails($fields + ['order_no' => $number, 'estimated_total' => $estimatedTotal], $draft['scheduled']);
+    $items = array_map(static fn (array $item): array => [
+        'name' => $item[1], 'unit' => $item[2], 'quantity' => $item[4],
+    ], $items);
 
     $ids = [];
     $staff = $kind === 'intraday' ? 'cashier' : 'owner';
     $recipient = $mail[$staff . '_email'] ?? null;
     if (is_string($recipient) && strlen(trim($recipient)) <= 254 && filter_var(trim($recipient), FILTER_VALIDATE_EMAIL)) {
+        $title = $kind === 'intraday' ? 'Pesanan intraday baru' : 'Pesanan terjadwal baru';
+        [$html, $text] = renderOrderEmail($title, 'Pesanan baru menunggu pemeriksaan toko.', $details, $items,
+            staffOrderEmailActions($kind, $fields, $config['public_app_url'] ?? null));
         $ids[] = queueOrderEmail($pdo, $orderId, $staff . '_new_order', $recipient, 'Pesanan baru ' . $number,
-            '<p>' . nl2br(escapeHtml($text), false) . '</p>', $text);
+            $html, $text);
     } else {
         error_log('[Berkat Ikhtiar] Alamat penerima notifikasi petugas belum valid.');
     }
 
-    $customerText = "Terima kasih atas pengajuan pesanan Anda. Pesanan masih menunggu pemeriksaan toko.\n\n" . $text;
+    [$html, $text] = renderOrderEmail('Pengajuan diterima',
+        'Terima kasih atas pengajuan pesanan Anda. Pesanan masih menunggu pemeriksaan toko.', $details, $items);
     $ids[] = queueOrderEmail($pdo, $orderId, 'customer_order_received', $fields['customer_email'],
-        'Pengajuan diterima ' . $number, '<p>' . nl2br(escapeHtml($customerText), false) . '</p>', $customerText);
+        'Pengajuan diterima ' . $number, $html, $text);
     return $ids;
 }
 

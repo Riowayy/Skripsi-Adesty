@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/mail.php';
+require_once __DIR__ . '/order-email-template.php';
 
 const EMAIL_OUTBOX_MAX_ATTEMPTS = 5;
 const EMAIL_OUTBOX_RETRY_MINUTES = 5;
@@ -89,7 +90,7 @@ function syncOrderEmail(PDO $pdo, int|string $id): ?bool
                 $note = $details['confirmed_sale_id'] !== null
                     ? 'Pembayaran telah dikonfirmasi oleh toko.'
                     : "Pembayaran belum dikonfirmasi. Jika belum membayar, silakan selesaikan pembayaran dengan metode $method sesuai kesepakatan.";
-                $email['html_body'] .= '<p>' . $note . '</p>';
+                $email['html_body'] = orderEmailPaymentHtml($email['html_body'], $note);
                 $email['text_body'] .= "\n\n" . $note;
             }
             $sent = sendBerkatEmail($email['recipient'], $email['subject'], $email['html_body'], $email['text_body']);

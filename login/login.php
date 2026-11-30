@@ -52,10 +52,11 @@ $csrf = csrfToken();
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../assets/css/pages/login.css">
+  <link rel="stylesheet" href="../assets/css/pages/login.css?v=<?= filemtime(__DIR__ . '/../assets/css/pages/login.css') ?>">
 </head>
 <body>
   <main class="page">
+    <img class="login-banner" src="../assets/img/foto-kue-tradisional.jpg" alt="Aneka kue tradisional Toko Berkat Ikhtiar">
     <!-- Foto asli sebagai aset mandiri, bukan screenshot desain. SVG path ini membentuk lengkungan yang dapat diskalakan. -->
     <svg class="photo-scene" viewBox="0 0 1440 900" preserveAspectRatio="none" role="img" aria-label="Aneka kue tradisional untuk latar visual toko">
       <defs>
