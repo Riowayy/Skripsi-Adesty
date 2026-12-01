@@ -2,11 +2,21 @@
 require __DIR__ . '/../app/bootstrap.php';
 requireRole('owner');
 require __DIR__ . '/../app/order-queue.php';
-$orders = loadOrderQueue('scheduled', history: true);
+$kinds = ['scheduled' => 'Pesanan Terjadwal', 'intraday' => 'Pesanan Harian (Kasir)'];
+$kind = $_GET['jenis'] ?? 'scheduled';
+if (!is_string($kind) || !isset($kinds[$kind])) {
+    rejectAuthRequest(400, 'Jenis riwayat tidak valid.');
+}
+[$month, $search, $currentMonth] = orderHistoryFilters($_GET);
+$orders = loadOrderQueue($kind, history: true, historyMonth: $month, historySearch: $search);
+$visible = array_filter($orders, static fn (array $order): bool => orderHistoryMatches($order, $search));
 $total = 0;
-foreach ($orders as $order) {
+foreach ($visible as $order) {
     $total += moneyCents($order['estimated_total']);
 }
+$latest = $visible ? orderLocalTime(reset($visible)['handed_at'])->format('d/m/Y') : '—';
+$filterQuery = ['bulan' => $month, 'cari' => $search];
+$tabQuery = ($_GET['bulan'] ?? '') === '' ? ['cari' => $search] : $filterQuery;
 ?>
 <!DOCTYPE html>
 
@@ -35,23 +45,29 @@ require __DIR__ . '/partials/sidebar.php';
 </div>
 <h1 class="font-headline-lg text-headline-lg text-on-surface font-bold tracking-tight">Riwayat Pesanan</h1>
 <p class="font-body-md text-body-md text-on-surface-variant max-w-2xl">
-        Lihat riwayat pesanan terjadwal yang telah diserahkan kepada pelanggan secara tepat waktu.
+        Lihat pesanan terjadwal dan harian yang telah diserahkan kepada pelanggan.
       </p>
 </div>
 <div class="flex items-center gap-space-sm">
-<a class="h-11 px-space-md rounded-xl bg-primary-container text-on-primary font-label-lg text-label-lg shadow-sm hover:opacity-95 transition-all flex items-center gap-space-xs" href="export-riwayat.php" data-history-export>
+<a class="h-11 px-space-md rounded-xl bg-primary-container text-on-primary font-label-lg text-label-lg shadow-sm hover:opacity-95 transition-all flex items-center gap-space-xs" href="export-riwayat.php?<?= escapeHtml(http_build_query($filterQuery)) ?>" data-history-export>
 <span class="material-symbols-outlined text-[18px]">file_download</span>
 <span>Ekspor Excel</span>
 </a>
 </div>
 </div>
+<nav class="flex flex-wrap gap-space-sm mb-space-lg" aria-label="Jenis riwayat pesanan">
+<?php foreach ($kinds as $tab => $label): ?>
+<a class="inline-flex min-h-11 items-center rounded-xl px-space-md font-semibold <?= $tab === $kind ? 'bg-primary-container text-on-primary' : 'bg-surface-container-lowest text-primary-container hover:bg-surface-container-high' ?>"
+    data-history-kind="<?= $tab ?>" href="riwayat.php?<?= escapeHtml(http_build_query(['jenis' => $tab] + $tabQuery)) ?>" <?= $tab === $kind ? 'aria-current="page"' : '' ?>><?= escapeHtml($label) ?></a>
+<?php endforeach; ?>
+</nav>
 <!-- SUMMARY STATS (3 Minimal Clean Cards) -->
 <div class="grid grid-cols-1 md:grid-cols-3 gap-space-md mb-space-lg">
 <div class="p-space-lg rounded-xl bg-surface-container-lowest shadow-sm flex items-start justify-between">
 <div class="flex flex-col">
 <span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">Total Pesanan Diserahkan</span>
 <div class="flex items-baseline gap-space-xs mt-space-xs">
-<span class="font-metric-num text-metric-num text-on-surface" id="history-total-count"><?= count($orders) ?></span>
+<span class="font-metric-num text-metric-num text-on-surface" id="history-total-count"><?= count($visible) ?></span>
 <span class="font-title-md text-title-md text-on-surface-variant">Pesanan</span>
 </div>
 <div class="flex items-center gap-1.5 mt-space-sm font-label-sm text-label-sm text-primary-container font-semibold">
@@ -82,7 +98,7 @@ require __DIR__ . '/partials/sidebar.php';
 <div class="flex flex-col">
 <span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">Penyerahan Terakhir</span>
 <div class="flex items-baseline gap-space-xs mt-space-xs">
-<span class="font-metric-num text-metric-num text-primary-container" id="history-last-handover"><?= $orders ? orderLocalTime($orders[0]['handed_at'])->format('d/m/Y') : '&mdash;' ?></span>
+<span class="font-metric-num text-metric-num text-primary-container" id="history-last-handover"><?= $latest ?></span>
 </div>
 <div class="flex items-center gap-1.5 mt-space-sm font-label-sm text-label-sm text-on-surface-variant">
 <span class="material-symbols-outlined text-[16px] text-primary-container">schedule</span>
@@ -95,21 +111,22 @@ require __DIR__ . '/partials/sidebar.php';
 </div>
 </div>
 <!-- FILTER & SEARCH PANEL -->
-<div class="p-space-md rounded-xl bg-surface-container-lowest shadow-sm mb-space-md">
+<form class="p-space-md rounded-xl bg-surface-container-lowest shadow-sm mb-space-md" method="get" action="riwayat.php" data-history-filter>
+<input type="hidden" name="jenis" value="<?= $kind ?>">
 <div class="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-space-md">
 <div class="relative flex-1">
 <span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px]">search</span>
-<input class="w-full h-11 pl-11 pr-4 bg-surface-container-low text-on-surface placeholder:text-on-surface-variant rounded-xl font-body-md text-body-md focus:outline-none focus:bg-surface-container-lowest focus:shadow-[0_0_0_2px_#184C3A] transition-all" id="tableSearchInput" data-queue-search aria-label="Cari riwayat" placeholder="Cari nomor pesanan atau nama pemesan..." type="text"/>
+<input class="w-full h-11 pl-11 pr-4 bg-surface-container-low text-on-surface placeholder:text-on-surface-variant rounded-xl font-body-md text-body-md focus:outline-none focus:bg-surface-container-lowest focus:shadow-[0_0_0_2px_#184C3A] transition-all" id="tableSearchInput" name="cari" value="<?= escapeHtml($search) ?>" maxlength="120" data-queue-search aria-label="Cari riwayat" placeholder="Cari nomor pesanan atau nama pemesan..." type="text"/>
 </div>
-<div class="flex items-center gap-space-sm shrink-0">
-<input class="h-11 w-48 px-3.5 rounded-xl bg-surface-container-low text-on-surface font-label-lg text-label-lg focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer" id="dateRangeFilter" data-queue-date aria-label="Filter bulan penyerahan" type="month">
-<button class="h-11 px-space-md rounded-xl bg-surface-container text-on-surface-variant hover:text-on-surface font-label-lg text-label-lg transition-colors flex items-center gap-1.5" data-queue-reset type="button">
+<div class="flex flex-wrap items-center gap-space-sm shrink-0">
+<input class="h-11 w-48 max-w-full px-3.5 rounded-xl bg-surface-container-low text-on-surface font-label-lg text-label-lg focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer" id="dateRangeFilter" name="bulan" value="<?= $month ?>" data-current-month="<?= $currentMonth ?>" data-queue-date aria-label="Filter bulan penyerahan" type="month">
+<a class="h-11 px-space-md rounded-xl bg-surface-container text-on-surface-variant hover:text-on-surface font-label-lg text-label-lg transition-colors flex items-center gap-1.5" href="riwayat.php?jenis=<?= $kind ?>">
 <span class="material-symbols-outlined text-[18px]">restart_alt</span>
 <span>Reset</span>
-</button>
+</a>
 </div>
 </div>
-</div>
+</form>
 <div class="w-full bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden flex flex-col">
 <div class="overflow-x-auto w-full">
 <table class="w-full text-left" id="orderHistoryTable">
@@ -124,10 +141,10 @@ require __DIR__ . '/partials/sidebar.php';
 </tr>
 </thead>
 <tbody class="divide-y-0" id="orderTableBody">
-<?php foreach ($orders as $order): ?>
+<?php foreach ($orders as $index => $order): ?>
 <?php $handedAt = orderLocalTime($order['handed_at']); ?>
 <tr class="order-row hover:bg-surface-container-low transition-colors group"
-    data-search="<?= escapeHtml($order['order_no'] . ' ' . $order['customer_name']) ?>" data-date="<?= $handedAt->format('Y-m-d') ?>" data-total-cents="<?= moneyCents($order['estimated_total']) ?>">
+    data-search="<?= escapeHtml($order['order_no'] . ' ' . $order['customer_name']) ?>" data-date="<?= $handedAt->format('Y-m-d') ?>" data-total-cents="<?= moneyCents($order['estimated_total']) ?>" <?= isset($visible[$index]) ? '' : 'hidden' ?>>
 <td class="py-4 px-space-md font-metric-num text-primary-container font-bold"><?= escapeHtml($order['order_no']) ?></td>
 <td class="py-4 px-space-md font-semibold"><?= escapeHtml($order['customer_name']) ?></td>
 <td class="py-4 px-space-md">
@@ -138,19 +155,19 @@ require __DIR__ . '/partials/sidebar.php';
 <td class="py-4 px-space-md"><?= $handedAt->format('d/m/Y H.i') ?> WITA</td>
 <td class="py-4 px-space-md text-center">
 <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary-fixed text-on-primary-fixed font-label-sm text-label-sm font-bold">
-<span class="w-1.5 h-1.5 rounded-full bg-primary-container"></span><?= escapeHtml(orderStatusLabel($order['status'], 'scheduled', $order['fulfillment_method'])) ?></span>
+<span class="w-1.5 h-1.5 rounded-full bg-primary-container"></span><?= escapeHtml(orderStatusLabel($order['status'], $kind, $order['fulfillment_method'])) ?></span>
 <span class="block mt-1 text-xs text-on-surface-variant">Pembayaran: <?= escapeHtml(orderPaymentStatusLabel($order['payment_sale'])) ?></span>
 </td>
 <td class="py-4 px-space-md text-right"><button class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-container text-primary-container hover:bg-primary-container hover:text-on-primary font-label-sm text-label-sm font-semibold"
     type="button" data-order-detail="<?= escapeHtml($order['order_no']) ?>">Detail <span aria-hidden="true" class="material-symbols-outlined text-[16px]">visibility</span></button></td>
 </tr>
 <?php endforeach; ?>
-<tr data-queue-empty <?= $orders ? 'hidden' : '' ?>><td colspan="6" class="p-6 text-center text-sm">Belum ada penyerahan yang cocok.</td></tr>
+<tr data-queue-empty <?= $visible ? 'hidden' : '' ?>><td colspan="6" class="p-6 text-center text-sm">Tidak ada pesanan yang cocok pada bulan ini.</td></tr>
 </tbody>
 </table>
 </div>
 <div class="p-space-md bg-surface-container-low font-body-sm text-body-sm text-on-surface-variant">
-<span data-queue-count><?= count($orders) ?></span> pesanan terjadwal telah diserahkan
+<span data-queue-count><?= count($visible) ?></span> pesanan telah diserahkan
 <p role="alert" data-queue-error hidden class="text-red-700"></p>
 </div>
 </div>

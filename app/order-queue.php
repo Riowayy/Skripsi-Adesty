@@ -48,7 +48,24 @@ function orderQueueScope(string $kind, bool $visibleOnly = false): array
     return [$where, $args];
 }
 
-function orderQueue(string $kind, ?string $number = null, bool $history = false): array
+function orderHistoryFilters(array $input): array
+{
+    $currentMonth = substr(stockDateToday(), 0, 7);
+    $month = $input['bulan'] ?? '';
+    $search = $input['cari'] ?? '';
+    if (!is_string($month) || ($month !== '' && !preg_match('/\A\d{4}-(0[1-9]|1[0-2])\z/', $month))
+        || !is_string($search)) {
+        rejectAuthRequest(400, 'Filter riwayat tidak valid.');
+    }
+    return [$month === '' ? $currentMonth : $month, trim(mb_substr($search, 0, 120)), $currentMonth];
+}
+
+function orderHistoryMatches(array $order, string $search): bool
+{
+    return $search === '' || str_contains(mb_strtolower($order['order_no'] . ' ' . $order['customer_name']), mb_strtolower($search));
+}
+
+function orderQueue(string $kind, ?string $number = null, bool $history = false, ?string $historyMonth = null): array
 {
     $query = 'SELECT o.id, o.order_no, o.customer_name, o.order_placed_at, o.scheduled_at, o.status, i.product_name_snapshot,
             o.fulfillment_method, i.unit_snapshot, i.quantity, i.unit_price, i.subtotal, p.transaction_no AS payment_sale';
@@ -58,7 +75,7 @@ function orderQueue(string $kind, ?string $number = null, bool $history = false)
     }
     $from = " FROM orders o JOIN order_items i ON i.order_id = o.id
         LEFT JOIN sales_transactions p ON p.order_id = o.id AND p.status = 'completed'";
-    [$where, $args] = orderQueueScope($kind, visibleOnly: !$history);
+    [$where, $args] = $history ? ['o.order_kind = ?', [$kind]] : orderQueueScope($kind, visibleOnly: true);
     if ($history) {
         $query .= ', h.handed_at';
         if ($number === null) {
@@ -67,6 +84,13 @@ function orderQueue(string $kind, ?string $number = null, bool $history = false)
         $from .= " JOIN (SELECT order_id, MAX(created_at) AS handed_at FROM order_status_logs
             WHERE to_status = 'handed_over' GROUP BY order_id) h ON h.order_id = o.id";
         $where .= " AND o.status = 'handed_over'";
+        if ($historyMonth !== null) {
+            $start = new DateTimeImmutable($historyMonth . '-01', new DateTimeZone('Asia/Makassar'));
+            $utc = new DateTimeZone('UTC');
+            $where .= ' AND h.handed_at >= ? AND h.handed_at < ?';
+            $args[] = $start->setTimezone($utc)->format('Y-m-d H:i:s');
+            $args[] = $start->modify('+1 month')->setTimezone($utc)->format('Y-m-d H:i:s');
+        }
     }
     if ($number !== null) {
         $where .= ' AND o.order_no = ?';
@@ -205,12 +229,36 @@ function lockQueuedOrder(PDO $pdo, string $kind, string $number): array
     return $order;
 }
 
-function validOrderNumber(mixed $number): bool
+function serveQueuedOrderProof(string $kind, mixed $number): never
 {
-    return is_string($number) && preg_match('/\APSN-\d{8}-[A-F0-9]{16}\z/', $number) === 1;
+    if (!validOrderNumber($number)) {
+        rejectAuthRequest(404, 'Bukti QRIS tidak tersedia.');
+    }
+    session_write_close();
+    [$where, $args] = orderQueueScope($kind, visibleOnly: true);
+    try {
+        $stmt = database()->prepare("SELECT proof.file_name, proof.mime_type
+            FROM orders o JOIN order_payment_proofs proof ON proof.order_id = o.id
+            LEFT JOIN sales_transactions p ON p.order_id = o.id AND p.status = 'completed'
+            WHERE o.order_no = ? AND o.payment_method = 'qris' AND o.payment_timing = 'submission' AND $where");
+        $stmt->execute([$number, ...$args]);
+        $proof = $stmt->fetch() ?: null;
+    } catch (PDOException $error) {
+        if ((int) ($error->errorInfo[1] ?? 0) !== 1146) {
+            throw $error;
+        }
+        $proof = null;
+    }
+    serveQrisProof($proof, ORDER_PROOF_FOLDER);
 }
 
-function loadOrderQueue(string $kind, ?int $actor = null, bool $history = false): array
+function loadOrderQueue(
+    string $kind,
+    ?int $actor = null,
+    bool $history = false,
+    ?string $historyMonth = null,
+    string $historySearch = ''
+): array
 {
     $method = $_SERVER['REQUEST_METHOD'];
     if ($method === 'POST' && $actor !== null) {
@@ -236,12 +284,15 @@ function loadOrderQueue(string $kind, ?int $actor = null, bool $history = false)
         header('Allow: GET, HEAD' . ($actor !== null ? ', POST' : ''));
         rejectAuthRequest(405, 'Metode tidak didukung.');
     }
+    if ($actor !== null && isset($_GET['proof'])) {
+        serveQueuedOrderProof($kind, $_GET['proof']);
+    }
     if (!isset($_GET['detail'])) {
-        return orderQueue($kind, null, $history);
+        return orderQueue($kind, null, $history, $historyMonth);
     }
     $number = $_GET['detail'];
-    $order = validOrderNumber($number) ? (orderQueue($kind, $number, $history)[0] ?? null) : null;
-    if ($order === null) {
+    $order = validOrderNumber($number) ? (orderQueue($kind, $number, $history, $historyMonth)[0] ?? null) : null;
+    if ($order === null || ($history && !orderHistoryMatches($order, $historySearch))) {
         rejectAuthRequest(404, 'Pengajuan tidak ditemukan.');
     }
     $placed = orderLocalTime($order['order_placed_at']);
@@ -253,6 +304,8 @@ function loadOrderQueue(string $kind, ?int $actor = null, bool $history = false)
         $next[1] = 'Tandai Siap Diantar';
     }
     $hasCoordinates = isset($order['latitude'], $order['longitude']);
+    $hasProof = $actor !== null && requiresOrderPaymentProof($order)
+        && orderPaymentProofHash(database(), $order['id']) !== null;
     header('Content-Type: application/json; charset=utf-8');
     echo json_encode([
         'number' => $order['order_no'],
@@ -277,6 +330,8 @@ function loadOrderQueue(string $kind, ?int $actor = null, bool $history = false)
         'payment' => $order['payment_method'] === 'cash' ? 'Tunai' : 'QRIS',
         'payment_timing' => orderPaymentTimingLabel($order['payment_timing'], $fulfillment),
         'payment_status' => orderPaymentStatusLabel($order['payment_sale']),
+        'payment_proof' => $hasProof,
+        'payment_proof_status' => $hasProof && $order['payment_sale'] === null ? 'Bukti dikirim — Menunggu pemeriksaan' : '',
         'payment_receipt' => $order['payment_sale'] === null ? '' : $order['payment_sale'] . ' · '
             . orderLocalTime($order['paid_at'])->format('d/m/Y H.i') . ' WITA',
         'can_confirm_payment' => $actor !== null && $order['payment_sale'] === null && canConfirmOrderPayment($order),

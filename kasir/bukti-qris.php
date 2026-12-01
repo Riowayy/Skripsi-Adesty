@@ -26,23 +26,4 @@ if ($user['role'] === 'cashier') {
 }
 $stmt = $pdo->prepare($sql);
 $stmt->execute($args);
-$proof = $stmt->fetch();
-$extension = QRIS_PROOF_EXTENSIONS[$proof['mime_type'] ?? ''] ?? null;
-if ($extension === null || !preg_match('/\A[a-f0-9]{32}\.' . $extension . '\z/', $proof['file_name'])) {
-    rejectAuthRequest(404, 'Bukti QRIS tidak tersedia.');
-}
-$directory = qrisProofDirectory();
-$path = $directory === null ? false : realpath($directory . DIRECTORY_SEPARATOR . $proof['file_name']);
-$file = $path !== false && dirname($path) === $directory && is_file($path) ? @fopen($path, 'rb') : false;
-if ($file === false) {
-    rejectAuthRequest(404, 'Bukti QRIS tidak tersedia.');
-}
-header('Content-Type: ' . $proof['mime_type']);
-header('Content-Disposition: inline; filename="bukti-qris.' . $extension . '"');
-header('Cache-Control: private, no-store');
-header('X-Content-Type-Options: nosniff');
-header('Cross-Origin-Resource-Policy: same-origin');
-if ($_SERVER['REQUEST_METHOD'] === 'GET') {
-    fpassthru($file);
-}
-fclose($file);
+serveQrisProof($stmt->fetch() ?: null);

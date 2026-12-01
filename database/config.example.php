@@ -7,7 +7,9 @@ return [
     'database' => 'berkat_ikhtiar',
     'username' => '',
     'password' => '',
-    // URL HTTPS publik root aplikasi, termasuk subfolder jika ada. Nilai kosong menyembunyikan tombol Buka Aplikasi.
+    // Aktifkan hanya untuk pengembangan lokal agar email boleh memakai HTTP localhost atau 127.0.0.1.
+    'local_development' => false,
+    // Root aplikasi, termasuk subfolder, misalnya https://toko.example.com/skripsi-adesty.
     'public_app_url' => '',
     'google_sheets' => [
         'web_app_url' => '',

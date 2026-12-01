@@ -25,12 +25,16 @@ $errorMessage = null;
 $receipt = null;
 $input = [];
 if ($method === 'POST') {
+    $postLimit = ini_parse_quantity(ini_get('post_max_size'));
+    if ($postLimit > 0 && $_POST === [] && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > $postLimit) {
+        rejectAuthRequest(413, 'Permintaan terlalu besar. Foto bukti maksimal 5 MB.');
+    }
     if (!hasValidCsrfToken($_POST['csrf_token'] ?? null)) {
         rejectAuthRequest(403, 'Token keamanan tidak valid.');
     }
     $input = $_POST;
     try {
-        $_SESSION['order_receipt'] = saveOrder(database(), orderDraft($input, $csrf));
+        $_SESSION['order_receipt'] = saveOrder(database(), orderDraft($input, $csrf, $_FILES));
         redirectTo('form_pesanan.php?submitted=1');
     } catch (DomainException $error) {
         http_response_code($error->getCode());
@@ -104,7 +108,7 @@ require __DIR__ . '/partials/hero-kue.php';
 <div class="relative z-10 max-w-xl"><div class="flex items-start gap-4"><div class="w-1.5 h-12 bg-[#4ade80] rounded-full mt-1 shrink-0"></div><div><h2 class="text-2xl sm:text-4xl lg:text-[42px] font-hero font-bold tracking-tight text-white leading-tight">Buat Pesanan Kue</h2><p class="mt-2 text-xs sm:text-sm text-green-50/90 leading-relaxed font-normal">Lengkapi data pemesan, pilih kue, tentukan jumlah dan jadwal penerimaan, lalu ajukan pesanan Anda.</p></div></div></div></div>
 </section>
 <main class="max-w-7xl mx-auto px-4 sm:px-8 mt-6">
-<form method="post" action="form_pesanan.php" id="order-form" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start" data-max-items="<?= ORDER_MAX_ITEMS ?>">
+<form method="post" enctype="multipart/form-data" action="form_pesanan.php" id="order-form" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start" data-max-items="<?= ORDER_MAX_ITEMS ?>">
 <input type="hidden" name="csrf_token" value="<?= escapeHtml($csrf) ?>">
 <input type="hidden" name="draft" value="<?= escapeHtml($draftKey) ?>">
 <input type="hidden" name="items" id="order-items" value="<?= $value('items', 8192) ?>">
@@ -377,7 +381,22 @@ Saat Pengajuan
         Pembayaran akan diperiksa secara manual oleh petugas toko.
         Memilih QRIS tidak berarti pembayaran sudah dikonfirmasi.
     </p>
+    <div class="mt-4 border-t border-green-200 pt-3 text-left">
+        <label class="block text-xs font-bold text-green-900" for="customer-payment-proof">Bukti pembayaran QRIS <span aria-hidden="true">*</span></label>
+        <p id="customer-proof-hint" class="mt-1 text-xs text-gray-600">Satu gambar JPG, PNG, atau WebP, maksimal 5 MB.</p>
+        <input class="mt-2 block w-full min-w-0 text-xs text-gray-700 file:mr-2 file:rounded-lg file:border-0 file:bg-white file:px-3 file:py-2 file:text-[#184c3a]"
+            id="customer-payment-proof" name="payment_proof" type="file" accept="image/jpeg,image/png,image/webp"
+            aria-describedby="customer-proof-hint customer-proof-error" data-max-bytes="<?= QRIS_PROOF_MAX_BYTES ?>" disabled>
+        <p class="mt-2 text-xs text-red-700" id="customer-proof-error" role="alert" hidden></p>
+        <div class="mt-3" id="customer-proof-preview" hidden>
+            <img alt="Pratinjau bukti pembayaran QRIS" class="max-h-48 max-w-full rounded-lg border border-green-200 object-contain">
+            <button class="mt-2 min-h-11 rounded-lg px-2 text-xs font-semibold text-red-700 underline" id="customer-proof-remove" type="button">Hapus foto</button>
+        </div>
+    </div>
 </div>
+<p id="customer-cash-submission" class="hidden mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900" role="alert">
+    Silakan datang ke Toko Berkat Ikhtiar untuk melakukan pembayaran tunai. Pesanan dinyatakan lunas setelah pembayaran dikonfirmasi petugas.
+</p>
 
 <p id="customer-qris-pickup"
    class="hidden mt-3 text-xs text-gray-600">
@@ -420,9 +439,19 @@ Saat Pengajuan
 <template id="summary-item-template">
 <div class="py-2 text-xs text-gray-700">
     <div class="flex items-center justify-between gap-2">
-        <div><div class="font-bold text-[#184c3a]" data-name></div><div class="text-[11px] text-gray-500" data-quantity></div></div>
-        <div class="flex items-center gap-2"><span class="font-bold text-gray-800" data-subtotal></span>
-        <button type="button" class="text-red-600 hover:text-red-800 font-bold ml-1" data-remove>&times;</button></div>
+        <div class="min-w-0 break-words">
+            <div class="font-bold text-[#184c3a]" data-name></div>
+            <div class="text-[11px] text-gray-500" data-unit-price></div>
+        </div>
+        <div class="flex shrink-0 items-center gap-1">
+            <span class="font-bold text-gray-800" data-subtotal></span>
+            <button type="button" class="h-11 w-11 rounded-lg text-lg font-bold text-red-600 hover:bg-red-50 hover:text-red-800" data-remove>&times;</button>
+        </div>
+    </div>
+    <div class="flex w-fit items-center gap-2 rounded-xl border border-[#e5ebe7] bg-[#f8faf8] p-1">
+        <button type="button" class="h-11 w-11 rounded-lg bg-[#eef6f0] text-base font-bold text-[#184c3a] hover:bg-[#dbeee0] disabled:opacity-50" data-quantity-step="-1">−</button>
+        <span class="min-w-8 text-center font-semibold tabular-nums" data-quantity></span>
+        <button type="button" class="h-11 w-11 rounded-lg bg-[#eef6f0] text-base font-bold text-[#184c3a] hover:bg-[#dbeee0] disabled:opacity-50" data-quantity-step="1">+</button>
     </div>
     <p class="mt-1 text-red-700" data-stock-warning hidden></p>
 </div>

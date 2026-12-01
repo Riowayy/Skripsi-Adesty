@@ -1,6 +1,7 @@
 <?php
 
 require __DIR__ . '/../app/bootstrap.php';
+require __DIR__ . '/../app/order-payment-proof.php';
 
 $method = $_SERVER['REQUEST_METHOD'];
 if (!in_array($method, ['GET', 'HEAD', 'POST'], true)) {
@@ -10,13 +11,27 @@ if (!in_array($method, ['GET', 'HEAD', 'POST'], true)) {
 
 $username = '';
 $error = '';
+$proof = $_GET['proof'] ?? null;
+$proofRole = $_GET['role'] ?? null;
+$proofQuery = validOrderNumber($proof) && is_string($proofRole) && isset(ORDER_PROOF_QUEUE_PATHS[$proofRole])
+    ? '?' . http_build_query(['proof' => $proof, 'role' => $proofRole])
+    : '';
+$redirectAfterLogin = static function (string $role) use ($proof, $proofRole, $proofQuery): never {
+    if ($proofQuery !== '') {
+        if ($role !== $proofRole) {
+            rejectAuthRequest(403, 'Anda tidak memiliki akses ke bukti pembayaran ini.');
+        }
+        redirectTo('../' . ORDER_PROOF_QUEUE_PATHS[$role] . '?view_proof=' . rawurlencode($proof));
+    }
+    redirectToRoleHome($role);
+};
 if ($method === 'POST' && !hasValidCsrfToken($_POST['csrf_token'] ?? null)) {
     http_response_code(403);
     $error = 'Permintaan tidak valid. Silakan coba lagi.';
 } else {
     $user = authenticatedUser();
     if ($user !== null) {
-        redirectToRoleHome($user['role']);
+        $redirectAfterLogin($user['role']);
     }
 
     if ($method === 'POST') {
@@ -32,7 +47,7 @@ if ($method === 'POST' && !hasValidCsrfToken($_POST['csrf_token'] ?? null)) {
                 : null;
             if ($account !== null) {
                 signIn($account);
-                redirectToRoleHome($account['role']);
+                $redirectAfterLogin($account['role']);
             }
             http_response_code(401);
             $error = 'Username atau password tidak valid.';
@@ -91,7 +106,7 @@ $csrf = csrfToken();
         </div>
         <h2 class="login-title">Login Sistem Toko</h2>
         <p class="login-description">Masuk untuk mengelola operasional Toko Berkat Ikhtiar.</p>
-        <form id="loginForm" method="post" action="login.php" autocomplete="on">
+        <form id="loginForm" method="post" action="login.php<?= escapeHtml($proofQuery) ?>" autocomplete="on">
           <input type="hidden" name="csrf_token" value="<?= escapeHtml($csrf) ?>">
           <div class="field">
             <label class="field-label" for="username">Username</label>

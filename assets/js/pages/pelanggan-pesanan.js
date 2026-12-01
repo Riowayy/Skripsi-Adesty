@@ -71,6 +71,11 @@ document.addEventListener('DOMContentLoaded', () => {
         return (previous?.name ?? 'Kue ini') + ' tidak tersedia pada tanggal ini. Hapus atau ganti produk tersebut.';
     }
 
+    function canIncreaseCartQuantity(id, count) {
+        return count < maxQty && loadedDate && loadedDate === date.value && !catalogError
+            && !cartIssue(id, count + 1);
+    }
+
     function renderSummary() {
         let total = 0n;
         let complete = true;
@@ -85,14 +90,19 @@ document.addEventListener('DOMContentLoaded', () => {
             cartHasIssue ||= issue !== '';
             const row = find('summary-item-template').content.firstElementChild.cloneNode(true);
             const name = product?.name ?? 'Kue #' + id;
+            row.dataset.cartItem = id;
             row.querySelector('[data-name]').textContent = name;
-            row.querySelector('[data-quantity]').textContent = count + (product ? ' × ' + formatMoney(product.price) : '');
+            row.querySelector('[data-unit-price]').textContent = product ? formatMoney(product.price) + '/' + product.unit : '';
+            row.querySelector('[data-quantity]').textContent = count;
             row.querySelector('[data-subtotal]').textContent = subtotal === null ? '—' : formatMoney(subtotal);
+            const decrease = row.querySelector('[data-quantity-step="-1"]');
+            decrease.disabled = count <= 1;
+            decrease.setAttribute('aria-label', 'Kurangi jumlah ' + name);
+            row.querySelector('[data-quantity-step="1"]').setAttribute('aria-label', 'Tambah jumlah ' + name);
             const warning = row.querySelector('[data-stock-warning]');
             warning.textContent = issue;
             warning.hidden = !issue;
             const remove = row.querySelector('[data-remove]');
-            remove.dataset.remove = id;
             remove.setAttribute('aria-label', 'Hapus ' + name);
             summary.append(row);
         }
@@ -105,22 +115,21 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function renderOptions() {
         const selected = select.value;
-        const placeholder = date.value
-            ? (loadedDate && !offers.size ? 'Tidak ada kue tersedia' : 'Pilih kue...')
-            : 'Pilih tanggal pesanan terlebih dahulu';
+        const placeholder = date.value ? 'Pilih kue...' : 'Pilih tanggal pesanan terlebih dahulu';
         select.replaceChildren(new Option(placeholder, ''));
         for (const product of offers.values()) {
             const stock = usesDailyStock(product);
+            if (stock && product.stock === null) continue;
             const description = stock
                 ? 'Dijual Hari Ini — ' + stockLabel(product)
                 : (date.value === date.min ? 'Dibuat Sesuai Pesanan' : '');
             const price = formatMoney(product.price) + '/' + product.unit;
             const label = [product.name, description, price].filter(Boolean).join(' · ');
             const option = new Option(label, product.id);
-            option.disabled = stock && !product.stock;
+            option.disabled = stock && product.stock === 0;
             select.add(option);
+            if (product.id === selected) option.selected = true;
         }
-        if (offers.has(selected)) select.value = selected;
     }
 
     function selectionIssue(product, quantity) {
@@ -136,6 +145,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function updateControls() {
         const ready = !!loadedDate && loadedDate === date.value && !catalogError;
+        const available = Array.from(select.options).some(option => option.value && !option.disabled);
+        const noDailyStock = ready && date.value === date.min && !available;
+        const dailyStockMessage = 'Stok kue hari ini belum tersedia';
+        if (ready && !available) {
+            select.options[0].text = noDailyStock ? dailyStockMessage : 'Tidak ada kue tersedia';
+            select.selectedIndex = 0;
+        }
         const selected = offers.get(select.value);
         selectedCakeName.firstElementChild.textContent = selected?.name ?? '';
         selectedCakeName.hidden = !selected;
@@ -148,15 +164,20 @@ document.addEventListener('DOMContentLoaded', () => {
         quantityStatus.classList.toggle('text-red-700', !!issue);
         quantityStatus.classList.toggle('text-gray-600', !issue);
         quantityInput.setAttribute('aria-invalid', String(!!issue));
-        select.disabled = !ready || !offers.size;
+        select.disabled = !ready || !available;
         minus.disabled = quantity === 1;
         plus.disabled = quantity === maxQty;
-        addItem.disabled = !product || !!issue || !!request;
+        addItem.disabled = !available || !product || !!issue || !!request;
         submit.disabled = sending || !ready || !!request || cartHasIssue || !cart.size;
+        for (const button of summary.querySelectorAll('[data-quantity-step="1"]')) {
+            const id = button.closest('[data-cart-item]').dataset.cartItem;
+            button.disabled = !canIncreaseCartQuantity(id, cart.get(id));
+        }
 
         const message = catalogError || (!date.value ? 'Pilih tanggal pesanan terlebih dahulu untuk melihat kue yang tersedia.'
             : !ready ? 'Memuat pilihan kue…'
-            : !offers.size ? 'Tidak ada kue yang dapat dipesan pada tanggal ini.' : '');
+            : noDailyStock ? dailyStockMessage
+            : !available ? 'Tidak ada kue yang dapat dipesan pada tanggal ini.' : '');
         productsStatus.textContent = message;
         productsStatus.hidden = !message;
         productsStatus.classList.toggle('text-red-700', !!catalogError);
@@ -249,6 +270,16 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
     quantityInput.addEventListener('input', quantityChanged);
+    quantityInput.addEventListener('focus', () => {
+        if (quantityInput.value !== '1') return;
+        quantityInput.value = '';
+        updateControls();
+    });
+    quantityInput.addEventListener('blur', () => {
+        if (quantityInput.value !== '') return;
+        quantityInput.value = '1';
+        updateControls();
+    });
     quantityInput.addEventListener('keydown', event => {
         if (event.key !== 'Enter') return;
         event.preventDefault();
@@ -271,13 +302,30 @@ document.addEventListener('DOMContentLoaded', () => {
         showError('');
         renderSummary();
     });
-    summary.addEventListener('click', event => {
-        const button = event.target.closest('[data-remove]');
-        if (button) {
-            cart.delete(button.dataset.remove);
+    summary.addEventListener('click', async event => {
+        const button = event.target.closest('[data-remove], [data-quantity-step]');
+        if (!button || button.disabled) return;
+        const id = button.closest('[data-cart-item]').dataset.cartItem;
+        if (button.hasAttribute('data-remove')) {
+            cart.delete(id);
             showError('');
             renderSummary();
+            return;
         }
+        const step = Number(button.dataset.quantityStep);
+        const count = cart.get(id);
+        if (step === 1) {
+            const selectedDate = date.value;
+            if (!await refreshProducts() || date.value !== selectedDate || cart.get(id) !== count
+                || !canIncreaseCartQuantity(id, count)) return;
+        }
+        if (count <= 1 && step === -1) return;
+        cart.set(id, count + step);
+        showError('');
+        renderSummary();
+        const row = summary.querySelector('[data-cart-item="' + id + '"]');
+        (row.querySelector('[data-quantity-step="' + step + '"]:enabled')
+            ?? row.querySelector('button:enabled')).focus({preventScroll: true});
     });
 
     date.addEventListener('change', refreshProducts);
@@ -439,8 +487,43 @@ document.addEventListener('DOMContentLoaded', () => {
     const form = find('order-form');
     const qrisPanel = find('customer-qris-panel');
     const pickupNote = find('customer-qris-pickup');
+    const cashNote = find('customer-cash-submission');
     const deliveryNote = find('delivery-note');
     const receiptLabel = find('payment-receipt-label');
+    const proof = find('customer-payment-proof');
+    const proofError = find('customer-proof-error');
+    const preview = find('customer-proof-preview');
+    const image = preview.querySelector('img');
+    let previewUrl;
+
+    function setProofError(message) {
+        proof.setCustomValidity(message);
+        proofError.textContent = message;
+        proofError.hidden = !message;
+    }
+
+    function updateProofPreview() {
+        if (previewUrl) URL.revokeObjectURL(previewUrl);
+        previewUrl = undefined;
+        image.removeAttribute('src');
+        const file = proof.files[0];
+        const message = file && (file.size === 0 || file.size > Number(proof.dataset.maxBytes)
+            ? 'Pilih gambar yang tidak kosong dan berukuran maksimal 5 MB.'
+            : file.type && !proof.accept.split(',').includes(file.type)
+                ? 'Pilih gambar JPG, PNG, atau WebP.' : '');
+        setProofError(message || '');
+        preview.hidden = !file;
+        image.hidden = !file || !!message;
+        if (file && !message) {
+            previewUrl = URL.createObjectURL(file);
+            image.src = previewUrl;
+        }
+    }
+
+    function clearProof() {
+        proof.value = '';
+        updateProofPreview();
+    }
 
     function updateQrisDisplay() {
         const delivery = form.elements.metode_pengambilan.value === 'delivery';
@@ -451,10 +534,25 @@ document.addEventListener('DOMContentLoaded', () => {
         pickupNote.textContent = delivery
             ? 'Pembayaran QRIS dilakukan saat pesanan diterima.'
             : 'Pembayaran QRIS dilakukan di toko saat pengambilan pesanan.';
-        qrisPanel.classList.toggle('hidden', !(isQris && timing === 'submission'));
+        const needsProof = isQris && timing === 'submission';
+        qrisPanel.classList.toggle('hidden', !needsProof);
+        proof.disabled = !needsProof;
+        proof.required = needsProof;
+        if (!needsProof && proof.files.length) clearProof();
+        cashNote.classList.toggle('hidden', isQris || timing !== 'submission');
         pickupNote.classList.toggle('hidden', !(isQris && timing === 'pickup'));
     }
 
+    image.addEventListener('error', () => {
+        if (!previewUrl) return;
+        image.hidden = true;
+        setProofError('Gambar tidak dapat dibuka. Pilih gambar lain.');
+    });
+    proof.addEventListener('change', updateProofPreview);
+    find('customer-proof-remove').addEventListener('click', () => {
+        clearProof();
+        proof.focus();
+    });
     form.querySelectorAll(
         'input[name="metode_pembayaran"], input[name="waktu_pembayaran"], input[name="metode_pengambilan"]'
     ).forEach(input => input.addEventListener('change', updateQrisDisplay));

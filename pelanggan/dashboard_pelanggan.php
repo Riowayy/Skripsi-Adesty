@@ -186,9 +186,9 @@ require __DIR__ . '/partials/navbar.php';
 </article>
 <?php endforeach; ?>
 </div>
-<section class="bg-[#FBFBFB] border border-gray-100/90 rounded-2xl p-6 md:p-8 mb-6 shadow-sm flex flex-col md:flex-row items-center justify-between gap-6" data-purpose="store-address">
-<!-- Left: Address Details -->
-<div class="flex items-start gap-4 max-w-xl">
+<section class="bg-[#FCFBF7] border border-[#E5DFD3] rounded-2xl p-6 md:p-8 mb-6 grid md:grid-cols-2 items-center gap-6" data-purpose="store-address">
+<?php $storeMapsUrl = 'https://maps.app.goo.gl/eZFLx1FXppoZLUmYA?g_st=aw'; ?>
+<div class="flex items-start gap-4">
 <div class="w-10 h-10 rounded-full bg-[#EBF7ED] text-emerald-800 flex items-center justify-center flex-shrink-0 mt-0.5 border border-emerald-100">
 <svg class="w-5 h-5 text-emerald-800" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
 <path d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" stroke-linecap="round" stroke-linejoin="round"></path>
@@ -197,36 +197,15 @@ require __DIR__ . '/partials/navbar.php';
 </div>
 <div>
 <h4 class="text-base font-bold text-gray-900 mb-1">Alamat Toko</h4>
-<p class="text-xs md:text-sm text-gray-600 leading-relaxed mb-3">
-              Batu Piring, Kecamatan Paringin Selatan, Kabupaten Balangan, Kalimantan Selatan, Indonesia.
-            </p>
+<p class="text-sm text-gray-600 leading-relaxed mb-3">
+  Jl. A. Yani, Halubau Utara, Kecamatan Paringin Selatan, Kabupaten Balangan, Kalimantan Selatan 71612
+</p>
+<a class="inline-flex min-h-11 items-center rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand" href="<?= escapeHtml($storeMapsUrl) ?>" target="_blank" rel="noopener noreferrer">Buka Google Maps</a>
 </div>
 </div>
-<!-- Right: Storefront Illustration Vector Badge -->
-<div class="w-48 h-28 flex-shrink-0 flex items-center justify-center relative">
-<!-- Stylized Bakery Building Graphic -->
-<svg class="w-full h-full" fill="none" viewBox="0 0 200 120" xmlns="http://www.w3.org/2000/svg">
-<!-- Decorative Leaves -->
-<path d="M40 90C35 75 42 60 48 55C50 65 48 80 40 90Z" fill="#84CC16"></path>
-<path d="M160 90C165 75 158 60 152 55C150 65 152 80 160 90Z" fill="#84CC16"></path>
-<!-- Shop Body -->
-<rect fill="#E2E8F0" height="55" rx="3" width="90" x="55" y="45"></rect>
-<!-- Roof / Awning Striped -->
-<path d="M48 45H152L146 25H54L48 45Z" fill="#184C3A"></path>
-<path d="M54 25L48 45H62L66 25H54Z" fill="#FFFFFF" fill-opacity="0.9"></path>
-<path d="M78 25L76 45H90L90 25H78Z" fill="#FFFFFF" fill-opacity="0.9"></path>
-<path d="M102 25L104 45H118L114 25H102Z" fill="#FFFFFF" fill-opacity="0.9"></path>
-<path d="M130 25L132 45H146L140 25H130Z" fill="#FFFFFF" fill-opacity="0.9"></path>
-<!-- Door -->
-<rect fill="#D97706" height="40" rx="1.5" width="22" x="105" y="60"></rect>
-<circle cx="110" cy="80" fill="#FEF3C7" r="1.5"></circle>
-<!-- Window with Glass reflections -->
-<rect fill="#BAE6FD" height="24" rx="2" stroke="#94A3B8" stroke-width="1.5" width="26" x="67" y="60"></rect>
-<line stroke="#94A3B8" stroke-width="1.5" x1="80" x2="80" y1="60" y2="84"></line>
-<line stroke="#94A3B8" stroke-width="1.5" x1="67" x2="93" y1="72" y2="72"></line>
-<!-- Ground Base Line -->
-<rect fill="#CBD5E1" height="3" rx="1.5" width="116" x="42" y="99"></rect>
-</svg>
+<div class="relative h-56 overflow-hidden rounded-2xl border border-[#E5DFD3] bg-[#F4F0E8]">
+  <iframe class="pointer-events-none block h-full w-full border-0" src="https://www.google.com/maps/embed?origin=mfe&amp;pb=!1m4!2m1!1s-2.3390409,115.4576843!5e1!6i18!3m1!1sid!5m1!1sid" title="Peta lokasi Toko Berkat Ikhtiar" loading="lazy" tabindex="-1" aria-hidden="true"></iframe>
+  <a class="absolute inset-0 rounded-2xl focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand" href="<?= escapeHtml($storeMapsUrl) ?>" target="_blank" rel="noopener noreferrer" aria-label="Buka peta Toko Berkat Ikhtiar di Google Maps"></a>
 </div>
 </section>
 </main>

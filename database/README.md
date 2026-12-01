@@ -42,6 +42,14 @@ Fase 7A mengaktifkan login dan hak akses. Fase 7B mengintegrasikan katalog dan s
 - Pengaturan `mail.order_notifications_enabled` yang sama mengaktifkan email penerimaan pengajuan baru dan email saat pesanan beralih dari `processing` ke `ready`. Keduanya menggunakan alamat pelanggan yang tersimpan pada pesanan.
 - Email siap dikirim sesuai metode penerimaan. Saat mengirim atau retry, aplikasi membaca pembayaran yang sudah dikonfirmasi dari transaksi penjualan `completed` yang terhubung ke pesanan.
 
+## Bukti pembayaran QRIS pesanan
+
+- Impor sekali [migrasi 008](migrations/008_order_payment_proofs.sql) setelah migrasi 007. Beri akun runtime izin `SELECT, INSERT` pada `order_payment_proofs`. Pesanan lama tetap bisa diperiksa dan dikonfirmasi.
+- Aktifkan `file_uploads`, `fileinfo` dan `gd` di PHP Apache. Gunakan `upload_max_filesize` minimal `5M` dan `post_max_size` yang lebih besar, misalnya `8M`, agar berkas 5 MB beserta data formulir dapat diterima. Restart Apache setelah mengubah `php.ini`.
+- Akun Apache perlu akses tulis ke `C:/xampp/berkat-ikhtiar/order-payment-proofs` di luar `htdocs`. Cadangkan folder ini bersama database. Bukti POS tetap berada di folder yang sudah ada.
+- Bukti hanya wajib untuk pengajuan baru dengan QRIS dan pilihan Saat Pengajuan. Pengajuan mengikat hash gambar ke kunci draf. Bila perlu mencoba ulang setelah halaman error, pilih kembali gambar yang sama. Berkas dibersihkan pada rollback yang dapat dipastikan. Bila hasil commit belum diketahui, berkas dipertahankan agar bukti yang mungkin sudah tercatat tetap tersedia.
+- Pemilik melihat bukti pesanan terjadwal di Kelola Pesanan. Kasir melihat bukti intraday di Pesanan Hari Ini. Tombol Konfirmasi Pembayaran tetap mencatat pembayaran secara manual.
+
 ## Akun awal
 
 Jalankan dari root proyek. Pilih username dan nama sendiri untuk tiap akun. Ganti `owner` menjadi `cashier` saat membuat akun kasir. Password dipilih saat prompt dan diteruskan ke proses PHP melalui stdin.

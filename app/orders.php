@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/catalog.php';
 require_once __DIR__ . '/email-outbox.php';
+require_once __DIR__ . '/order-payment-proof.php';
 
 const ORDER_FULFILLMENT_METHODS = ['pickup', 'delivery'];
 
@@ -49,7 +50,7 @@ function orderQuantities(string $serialized): array
     return $quantities;
 }
 
-function orderDraft(array $input, string $sessionToken): array
+function orderDraft(array $input, string $sessionToken, array $files = []): array
 {
     $key = $input['draft'] ?? null;
     if (!is_string($key) || !preg_match('/\A[0-9a-f]{64}\z/', $key)) {
@@ -97,6 +98,7 @@ function orderDraft(array $input, string $sessionToken): array
         'fields' => $fields,
         'scheduled' => $scheduled,
         'quantities' => orderQuantities(is_string($serialized) && strlen($serialized) <= 8192 ? $serialized : ''),
+        'proof' => orderPaymentProofUpload($files, $fields),
     ];
 }
 
@@ -113,7 +115,9 @@ function existingOrder(PDO $pdo, array $draft): ?array
     $items = $pdo->prepare('SELECT product_id, quantity FROM order_items WHERE order_id = ? ORDER BY product_id');
     $items->execute([$order['id']]);
     if (array_intersect_key($order, $draft['fields']) !== $draft['fields']
-        || array_map('intval', $items->fetchAll(PDO::FETCH_KEY_PAIR)) !== $draft['quantities']) {
+        || array_map('intval', $items->fetchAll(PDO::FETCH_KEY_PAIR)) !== $draft['quantities']
+        || (requiresOrderPaymentProof($order)
+            && orderPaymentProofHash($pdo, $order['id']) !== ($draft['proof']['hash'] ?? null))) {
         throw new DomainException('Form ini sudah dipakai untuk pengajuan lain. Buka formulir baru.', 409);
     }
     return ['number' => $order['order_no'], 'total' => $order['estimated_total']];
@@ -142,18 +146,30 @@ function orderEmailDetails(array $order, DateTimeImmutable $schedule): array
     ];
 }
 
-function staffOrderEmailActions(string $kind, array $order, mixed $publicUrl): array
+function staffOrderEmailActions(string $role, array $order, mixed $publicUrl, bool $hasProof, bool $localDevelopment = false): array
 {
     $actions = [];
     if (is_string($publicUrl) && filter_var($publicUrl = trim($publicUrl), FILTER_VALIDATE_URL)) {
         $parts = parse_url($publicUrl);
-        $host = strtolower(rtrim($parts['host'] ?? '', '.'));
-        if (strtolower($parts['scheme'] ?? '') === 'https'
-            && preg_match('/\.[a-z][a-z0-9-]*\z/', $host)
-            && !preg_match('/\.(?:localhost|local|internal|lan|test|invalid|example|onion)\z/', $host)
+        $scheme = strtolower($parts['scheme'] ?? '');
+        $host = strtolower($parts['host'] ?? '');
+        $publicHost = rtrim($host, '.');
+        $publicHttps = $scheme === 'https' && preg_match('/\.[a-z][a-z0-9-]*\z/', $publicHost)
+            && !preg_match('/\.(?:localhost|local|internal|lan|test|invalid|example|onion)\z/', $publicHost);
+        $localHttp = $localDevelopment && $scheme === 'http' && in_array($host, ['localhost', '127.0.0.1'], true);
+        $path = rawurldecode($parts['path'] ?? '');
+        $appRoot = !preg_match('~(?:^|/)\.{1,2}(?:/|$)|\.(?:php|html?)(?:/|$)|//|[?#\x00-\x1f\x7f]~i', $path)
+            && !str_contains($path, '\\');
+        if (($publicHttps || $localHttp) && $appRoot
             && !isset($parts['user']) && !isset($parts['pass']) && !isset($parts['query']) && !isset($parts['fragment'])) {
-            $route = $kind === 'intraday' ? 'kasir/pesanan_harian.php' : 'dashboard%20owner/kelola_pesanan.php';
-            $actions['Buka Aplikasi'] = rtrim($publicUrl, '/') . '/' . $route;
+            $base = rtrim($publicUrl, '/') . '/';
+            $actions['Buka Aplikasi'] = $base . ORDER_PROOF_QUEUE_PATHS[$role];
+            if ($hasProof) {
+                $actions['Lihat Bukti Pembayaran'] = $base . 'login/login.php?' . http_build_query([
+                    'proof' => $order['order_no'],
+                    'role' => $role,
+                ]);
+            }
         }
     }
 
@@ -186,8 +202,8 @@ function queueNewOrderEmails(
         return [];
     }
 
-    $fields = $draft['fields'];
-    $details = orderEmailDetails($fields + ['order_no' => $number, 'estimated_total' => $estimatedTotal], $draft['scheduled']);
+    $order = $draft['fields'] + ['order_no' => $number, 'estimated_total' => $estimatedTotal];
+    $details = orderEmailDetails($order, $draft['scheduled']);
     $items = array_map(static fn (array $item): array => [
         'name' => $item[1], 'unit' => $item[2], 'quantity' => $item[4],
     ], $items);
@@ -197,8 +213,14 @@ function queueNewOrderEmails(
     $recipient = $mail[$staff . '_email'] ?? null;
     if (is_string($recipient) && strlen(trim($recipient)) <= 254 && filter_var(trim($recipient), FILTER_VALIDATE_EMAIL)) {
         $title = $kind === 'intraday' ? 'Pesanan intraday baru' : 'Pesanan terjadwal baru';
-        [$html, $text] = renderOrderEmail($title, 'Pesanan baru menunggu pemeriksaan toko.', $details, $items,
-            staffOrderEmailActions($kind, $fields, $config['public_app_url'] ?? null));
+        $hasProof = requiresOrderPaymentProof($order) && ($draft['proof'] ?? null) !== null;
+        $intro = 'Pesanan baru menunggu pemeriksaan toko.';
+        if ($hasProof) {
+            $intro .= ' Bukti QRIS Dikirim — Menunggu Pemeriksaan.';
+        }
+        [$html, $text] = renderOrderEmail($title, $intro, $details, $items,
+            staffOrderEmailActions($staff, $order, $config['public_app_url'] ?? null, $hasProof,
+                localDevelopment: ($config['local_development'] ?? false) === true));
         $ids[] = queueOrderEmail($pdo, $orderId, $staff . '_new_order', $recipient, 'Pesanan baru ' . $number,
             $html, $text);
     } else {
@@ -207,7 +229,7 @@ function queueNewOrderEmails(
 
     [$html, $text] = renderOrderEmail('Pengajuan diterima',
         'Terima kasih atas pengajuan pesanan Anda. Pesanan masih menunggu pemeriksaan toko.', $details, $items);
-    $ids[] = queueOrderEmail($pdo, $orderId, 'customer_order_received', $fields['customer_email'],
+    $ids[] = queueOrderEmail($pdo, $orderId, 'customer_order_received', $order['customer_email'],
         'Pengajuan diterima ' . $number, $html, $text);
     return $ids;
 }
@@ -218,6 +240,10 @@ function saveOrder(PDO $pdo, array $draft): array
     if ($existing !== null) {
         return $existing;
     }
+    $proof = $draft['proof'] ?? null;
+    if (requiresOrderPaymentProof($draft['fields']) && $proof === null) {
+        throw new DomainException('Unggah foto bukti pembayaran QRIS saat pengajuan.', 422);
+    }
     if (!consumeRequestAttempt('public-order:', 12, 15)) {
         throw new DomainException('Terlalu banyak pengajuan. Coba lagi dalam 15 menit.', 429);
     }
@@ -226,6 +252,8 @@ function saveOrder(PDO $pdo, array $draft): array
     $date = $scheduled->format('Y-m-d');
     $today = stockDateToday();
     $intraday = $date === $today;
+    $proofPath = null;
+    $committing = false;
     $pdo->beginTransaction();
     try {
         $products = $pdo->prepare('SELECT name, unit, price, is_daily_sale, is_orderable FROM products
@@ -283,14 +311,24 @@ function saveOrder(PDO $pdo, array $draft): array
         }
         $log = $pdo->prepare("INSERT INTO order_status_logs (order_id, to_status) VALUES (?, 'submitted')");
         $log->execute([$id]);
+        if ($proof !== null) {
+            $proofPath = writeQrisProofFile($proof, ORDER_PROOF_FOLDER);
+            $pdo->prepare('INSERT INTO order_payment_proofs
+                (order_id, file_name, mime_type, size_bytes, content_sha256, created_at)
+                VALUES (?, ?, ?, ?, ?, UTC_TIMESTAMP())')
+                ->execute([$id, basename($proofPath), $proof['mime'], strlen($proof['bytes']), $proof['hash']]);
+        }
         $emailIds = queueNewOrderEmails($pdo, $id, $kind, $number, $draft, $items, $estimatedTotal);
+        $committing = true;
         $pdo->commit();
     } catch (Throwable $error) {
-        if ($pdo->inTransaction()) {
-            $pdo->rollBack();
+        $rolledBack = $pdo->inTransaction() && $pdo->rollBack();
+        // Keep the file if a commit may have succeeded without a response.
+        if ($proofPath !== null && (!$committing || $rolledBack)) {
+            removeQrisProofFile($proofPath);
         }
         if ($error instanceof DomainException
-            || ($error instanceof PDOException && (int) ($error->errorInfo[1] ?? 0) === 1062)) {
+            || ($error instanceof PDOException && in_array((int) ($error->errorInfo[1] ?? 0), [1062, 1205, 1213], true))) {
             $existing = existingOrder($pdo, $draft);
             if ($existing !== null) {
                 return $existing;

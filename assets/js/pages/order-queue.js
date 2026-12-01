@@ -6,6 +6,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const statusSelect = query('[data-queue-status]');
     const sort = query('[data-queue-sort]');
     const date = query('[data-queue-date]');
+    const historyForm = query('[data-history-filter]');
+    const historyTabs = [...document.querySelectorAll('[data-history-kind]')];
     const historyExport = query('[data-history-export]');
     const historyCount = query('#history-total-count');
     const historyEstimate = query('#history-total-estimate');
@@ -15,6 +17,15 @@ document.addEventListener('DOMContentLoaded', () => {
     const closeButtons = [...modal.querySelectorAll('[data-close-order-detail]')];
     const action = modal.querySelector('[data-order-action]');
     const pay = modal.querySelector('[data-confirm-payment]');
+    const viewProof = modal.querySelector('[data-view-payment-proof]');
+    const proofViewer = modal.querySelector('[data-payment-proof-viewer]');
+    const proofImage = proofViewer?.querySelector('img');
+    const proofMessage = proofViewer?.querySelector('[data-proof-message]');
+    const proofScroll = proofViewer?.querySelector('[data-proof-scroll]');
+    const proofFrame = proofViewer?.querySelector('[data-proof-frame]');
+    const proofZoomOutput = proofViewer?.querySelector('[data-proof-zoom]');
+    const proofZoomOut = proofViewer?.querySelector('[data-proof-zoom-out]');
+    const proofZoomIn = proofViewer?.querySelector('[data-proof-zoom-in]');
     const mapLink = modal.querySelector('[data-order-map-link]');
     const actionError = modal.querySelector('[data-order-action-error]');
     const moneyFormatter = new Intl.NumberFormat('id-ID');
@@ -23,11 +34,16 @@ document.addEventListener('DOMContentLoaded', () => {
     let detailRequest;
     let order;
     let saving = false;
+    let proofZoom = 100;
 
     function formatRupiah(cents) {
         const whole = cents / 100n;
         const fraction = cents % 100n;
         return 'Rp' + moneyFormatter.format(whole) + (fraction === 0n ? '' : ',' + String(fraction).padStart(2, '0'));
+    }
+
+    function historyFilters() {
+        return {bulan: date.value || date.dataset.currentMonth, cari: search.value.trim()};
     }
 
     function filter() {
@@ -48,6 +64,13 @@ document.addEventListener('DOMContentLoaded', () => {
             historyCount.textContent = count;
             historyEstimate.textContent = formatRupiah(total);
             historyLastHandover.textContent = latestDate ? latestDate.split('-').reverse().join('/') : '—';
+            const filters = historyFilters();
+            historyExport.href = 'export-riwayat.php?' + new URLSearchParams(filters);
+            for (const tab of historyTabs) {
+                const url = new URL(tab.href);
+                url.searchParams.set('cari', filters.cari);
+                tab.href = url;
+            }
         }
     }
 
@@ -68,17 +91,13 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     search.addEventListener('input', filter);
-    date?.addEventListener('change', filter);
-    historyExport?.addEventListener('click', () => {
-        const url = new URL('export-riwayat.php', location.href);
-        if (date?.value) url.searchParams.set('bulan', date.value);
-        if (search.value.trim()) url.searchParams.set('cari', search.value.trim());
-        historyExport.href = url;
-    });
-    query('[data-queue-reset]')?.addEventListener('click', () => {
-        if (date) date.value = '';
-        search.value = '';
-        filter();
+    date?.addEventListener('change', () => {
+        if (historyForm) {
+            date.value ||= date.dataset.currentMonth;
+            historyForm.requestSubmit();
+        } else {
+            filter();
+        }
     });
     statusSelect?.addEventListener('change', () => selectStatus(statusSelect.value));
     tabs.forEach(button => button.addEventListener('click', () => selectStatus(button.dataset.filter ?? button.dataset.orderStatus)));
@@ -90,7 +109,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     selectStatus('all');
 
-    async function openDetail(button) {
+    async function openDetail(button, showProof = false) {
         detailRequest?.abort();
         const request = new AbortController();
         detailRequest = request;
@@ -98,6 +117,9 @@ document.addEventListener('DOMContentLoaded', () => {
         error.hidden = true;
         try {
             const url = new URL(location.pathname, location.origin);
+            if (historyForm) {
+                url.search = new URLSearchParams({jenis: historyForm.elements.jenis.value, ...historyFilters()});
+            }
             url.searchParams.set('detail', button.dataset.orderDetail);
             const response = await fetch(url, {signal: request.signal});
             if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) {
@@ -114,6 +136,9 @@ document.addEventListener('DOMContentLoaded', () => {
             if (pay) {
                 pay.hidden = !order.can_confirm_payment;
                 pay.disabled = false;
+            }
+            if (viewProof) {
+                viewProof.hidden = !order.payment_proof;
             }
             for (const field of modal.querySelectorAll('[data-order-field]')) {
                 field.textContent = data[field.dataset.orderField];
@@ -144,6 +169,13 @@ document.addEventListener('DOMContentLoaded', () => {
             modal.classList.remove('hidden', 'opacity-0', 'pointer-events-none');
             modal.classList.add('flex');
             closeButtons[0].focus();
+            if (showProof && order.payment_proof) {
+                openProof();
+            } else if (showProof) {
+                closeDetail();
+                error.textContent = 'Bukti pembayaran tidak tersedia di antrean ini.';
+                error.hidden = false;
+            }
         } catch (failure) {
             if (failure.name !== 'AbortError') {
                 error.textContent = 'Detail pengajuan belum dapat dimuat. Muat ulang daftar lalu coba lagi.';
@@ -202,21 +234,79 @@ document.addEventListener('DOMContentLoaded', () => {
             handover_confirmed: next === 'handed_over' ? '1' : '0',
         });
     });
+    function setProofZoom(next) {
+        const ratio = next / proofZoom;
+        const centerX = proofScroll.scrollLeft + proofScroll.clientWidth / 2;
+        const centerY = proofScroll.scrollTop + proofScroll.clientHeight / 2;
+        proofZoom = next;
+        proofFrame.style.width = next + '%';
+        proofFrame.style.height = next + '%';
+        proofZoomOutput.value = next + '%';
+        proofScroll.scrollTo(centerX * ratio - proofScroll.clientWidth / 2,
+            centerY * ratio - proofScroll.clientHeight / 2);
+        proofZoomOut.disabled = proofImage.hidden || next === 100;
+        proofZoomIn.disabled = proofImage.hidden || next === 300;
+    }
+
+    function openProof() {
+        if (!order?.payment_proof || proofViewer.open) return;
+        const url = new URL(location.pathname, location.origin);
+        url.searchParams.set('proof', order.number);
+        proofImage.hidden = true;
+        proofFrame.hidden = true;
+        proofMessage.textContent = 'Memuat bukti pembayaran…';
+        proofMessage.hidden = false;
+        proofViewer.showModal();
+        setProofZoom(100);
+        proofScroll.scrollTo(0, 0);
+        proofImage.src = url;
+    }
+
+    viewProof?.addEventListener('click', openProof);
+    proofViewer?.querySelector('[data-close-payment-proof]').addEventListener('click', () => proofViewer.close());
+    proofViewer?.addEventListener('close', () => {
+        proofImage.removeAttribute('src');
+        viewProof.focus();
+    });
+    proofZoomOut?.addEventListener('click', () => setProofZoom(proofZoom - 50));
+    proofZoomIn?.addEventListener('click', () => setProofZoom(proofZoom + 50));
+    proofImage?.addEventListener('load', () => {
+        if (!proofViewer.open) return;
+        proofImage.hidden = false;
+        proofFrame.hidden = false;
+        proofMessage.hidden = true;
+        setProofZoom(100);
+    });
+    proofImage?.addEventListener('error', () => {
+        if (proofViewer.open) proofMessage.textContent = 'Bukti pembayaran tidak dapat dimuat.';
+    });
     pay?.addEventListener('click', () => {
         if (saving || !order?.can_confirm_payment) return;
         if (!window.confirm(`Konfirmasi pembayaran penuh ${order.total} lewat ${order.payment} sudah diterima?`)) return;
         saveAction(pay, {action: 'confirm_payment', payment_confirmed: '1'});
     });
-    document.querySelectorAll('[data-order-detail]').forEach(button => button.addEventListener('click', () => openDetail(button)));
+    const detailButtons = [...document.querySelectorAll('[data-order-detail]')];
+    detailButtons.forEach(button => button.addEventListener('click', () => openDetail(button)));
+    const proofOrder = new URLSearchParams(location.search).get('view_proof');
+    if (viewProof && proofOrder) {
+        const button = detailButtons.find(item => item.dataset.orderDetail === proofOrder);
+        if (button) {
+            openDetail(button, true);
+        } else {
+            error.textContent = 'Bukti pembayaran tidak tersedia di antrean ini.';
+            error.hidden = false;
+        }
+    }
     closeButtons.forEach(button => button.addEventListener('click', closeDetail));
     modal.addEventListener('click', event => {
         if (event.target === modal) closeDetail();
     });
     document.addEventListener('keydown', event => {
-        if (!openedBy) return;
+        if (!openedBy || proofViewer?.open) return;
         if (event.key === 'Escape') closeDetail();
         if (event.key !== 'Tab') return;
-        const focusable = [...modal.querySelectorAll('button:not([hidden]):not(:disabled), a[href]:not([hidden])')];
+        const focusable = [...modal.querySelectorAll('button:not([hidden]):not(:disabled), a[href]:not([hidden])')]
+            .filter(element => !element.closest('dialog'));
         const first = focusable[0];
         const last = focusable.at(-1);
         if (event.shiftKey && document.activeElement === first) {
