@@ -234,6 +234,10 @@ require __DIR__ . '/partials/sidebar.php';
 <span class="text-xs text-[#6B7280] block">Email</span>
 <span class="font-semibold break-all" data-order-field="email"></span>
 </div>
+<div>
+<span class="text-xs text-[#6B7280] block">Nomor Telepon</span>
+<span class="font-semibold" data-order-field="phone"></span>
+</div>
 </div>
 <!-- Alamat Lengkap & Tombol Gmaps -->
 <div class="pt-2 border-t border-[#E4E5DF]/60">

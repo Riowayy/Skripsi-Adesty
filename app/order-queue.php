@@ -70,7 +70,7 @@ function orderQueue(string $kind, ?string $number = null, bool $history = false,
     $query = 'SELECT o.id, o.order_no, o.customer_name, o.order_placed_at, o.scheduled_at, o.status, i.product_name_snapshot,
             o.fulfillment_method, i.unit_snapshot, i.quantity, i.unit_price, i.subtotal, p.transaction_no AS payment_sale';
     if ($number !== null) {
-        $query .= ', o.customer_email, o.address, o.latitude, o.longitude, o.notes,
+        $query .= ', o.customer_email, o.customer_phone, o.address, o.latitude, o.longitude, o.notes,
             o.payment_method, o.payment_timing, o.estimated_total, p.sold_at AS paid_at';
     }
     $from = " FROM orders o JOIN order_items i ON i.order_id = o.id
@@ -318,6 +318,7 @@ function loadOrderQueue(
         'handed_at' => isset($order['handed_at']) ? orderLocalTime($order['handed_at'])->format('d/m/Y H.i') . ' WITA' : '',
         'name' => $order['customer_name'],
         'email' => $order['customer_email'],
+        'phone' => $order['customer_phone'] ?? 'Belum tercatat',
         'address' => $order['address'],
         'coordinates' => $hasCoordinates ? $order['latitude'] . ', ' . $order['longitude'] : 'Belum dipilih',
         'directions_url' => $hasCoordinates ? 'https://www.google.com/maps/dir/?' . http_build_query([

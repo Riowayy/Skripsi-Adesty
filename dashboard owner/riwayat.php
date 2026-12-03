@@ -222,6 +222,10 @@ require __DIR__ . '/partials/sidebar.php';
 <span class="font-body-md text-body-md text-on-surface" id="modalCustomerEmail" data-order-field="email"></span>
 </div>
 <div>
+<span class="font-body-sm text-body-sm text-on-surface-variant block">Nomor Telepon</span>
+<span class="font-body-md text-body-md text-on-surface" data-order-field="phone"></span>
+</div>
+<div>
 <span class="font-body-sm text-body-sm text-on-surface-variant block">Alamat Pelanggan</span>
 <span class="font-body-sm text-body-sm text-on-surface" id="modalCustomerAddress" data-order-field="address"></span>
 </div>

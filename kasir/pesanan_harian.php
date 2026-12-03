@@ -224,6 +224,10 @@ $inProgress = ($counts['submitted'] ?? 0) + ($counts['processing'] ?? 0);
 <span class="font-body-md text-body-md text-on-surface" id="modal-order-email" data-order-field="email"></span>
 </div>
 <div>
+<span class="font-body-sm text-body-sm text-on-surface-variant block">Nomor Telepon</span>
+<span class="font-body-md text-body-md text-on-surface" data-order-field="phone"></span>
+</div>
+<div>
 <span class="font-body-sm text-body-sm text-on-surface-variant block">Alamat Lengkap</span>
 <span class="font-body-md text-body-md text-on-surface" id="modal-order-address" data-order-field="address"></span>
 </div>

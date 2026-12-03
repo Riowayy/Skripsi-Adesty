@@ -127,7 +127,7 @@ require __DIR__ . '/partials/hero-kue.php';
 </div>
 <div class="space-y-4">
 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-<div>
+<div class="md:col-span-2">
 <label class="block text-xs font-bold text-gray-700 mb-1.5" for="nama_pemesan">
                   Nama Pemesan <span class="text-red-500">*</span>
 </label>
@@ -151,6 +151,19 @@ require __DIR__ . '/partials/hero-kue.php';
 </svg>
 </span>
 <input class="custom-input w-full rounded-xl pl-10 pr-3.5 py-2.5 text-xs sm:text-sm text-gray-700 placeholder-gray-400" id="email_pemesan" name="email_pemesan" maxlength="254" value="<?= $value('email_pemesan', 254) ?>" placeholder="Masukkan alamat email" required="" type="email">
+</div>
+</div>
+<div>
+<label class="block text-xs font-bold text-gray-700 mb-1.5" for="telepon_pemesan">
+                Nomor Telepon <span class="text-red-500">*</span>
+</label>
+<div class="relative">
+<span class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-gray-400" aria-hidden="true">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+<path d="M22 16.9v3a2 2 0 0 1-2.2 2 18 18 0 0 1-7.9-2.8 18 18 0 0 1-5.5-5.5 18 18 0 0 1-2.8-7.9A2 2 0 0 1 5.6 3h3a2 2 0 0 1 2 1.7l.5 2.8a2 2 0 0 1-.5 2.1L9.3 11a14 14 0 0 0 3.7 3.7l1.4-1.3a2 2 0 0 1 2.1-.5l2.8.5a2 2 0 0 1 2 2z" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</span>
+<input class="custom-input w-full rounded-xl pl-10 pr-3.5 py-2.5 text-xs sm:text-sm text-gray-700 placeholder-gray-400" id="telepon_pemesan" name="telepon_pemesan" maxlength="<?= ORDER_PHONE_INPUT_MAX ?>" value="<?= $value('telepon_pemesan', ORDER_PHONE_INPUT_MAX) ?>" placeholder="Masukkan nomor telepon" autocomplete="tel" required type="tel">
 </div>
 </div>
 </div>

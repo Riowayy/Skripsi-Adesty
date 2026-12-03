@@ -120,9 +120,12 @@ document.addEventListener('DOMContentLoaded', () => {
         for (const product of offers.values()) {
             const stock = usesDailyStock(product);
             if (stock && product.stock === null) continue;
-            const description = stock
-                ? 'Dijual Hari Ini — ' + stockLabel(product)
-                : (date.value === date.min ? 'Dibuat Sesuai Pesanan' : '');
+            let description = date.value === date.min ? 'Dibuat Sesuai Pesanan' : '';
+            if (stock) {
+                description = product.stock === 0
+                    ? 'Dijual Hari Ini — Habis'
+                    : number.format(product.stock) + ' ' + product.unit;
+            }
             const price = formatMoney(product.price) + '/' + product.unit;
             const label = [product.name, description, price].filter(Boolean).join(' · ');
             const option = new Option(label, product.id);

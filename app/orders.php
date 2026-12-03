@@ -10,6 +10,7 @@ const ORDER_FULFILLMENT_METHODS = ['pickup', 'delivery'];
 
 const ORDER_MAX_QUANTITY = 10000;
 const ORDER_MAX_ITEMS = 100;
+const ORDER_PHONE_INPUT_MAX = 32;
 
 function orderText(array $input, string $field, int $max, string $label, bool $required = true): string
 {
@@ -72,6 +73,11 @@ function orderDraft(array $input, string $sessionToken, array $files = []): arra
     if (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
         throw new DomainException('Masukkan alamat email yang valid.', 422);
     }
+    $phone = orderText($input, 'telepon_pemesan', ORDER_PHONE_INPUT_MAX, 'Nomor telepon', false);
+    $phoneNumber = str_replace([' ', '-', '(', ')'], '', $phone);
+    if ($phone !== '' && !preg_match('/\A\+?[0-9]{8,15}\z/', $phoneNumber)) {
+        throw new DomainException('Masukkan nomor telepon yang valid dengan 8–15 digit.', 422);
+    }
     $date = $input['jadwal_tanggal'] ?? null;
     $time = $input['jadwal_jam'] ?? null;
     if (!isStockDate($date) || !is_string($time) || !preg_match('/\A(?:[01][0-9]|2[0-3]):[0-5][0-9]\z/', $time)) {
@@ -83,6 +89,7 @@ function orderDraft(array $input, string $sessionToken, array $files = []): arra
     $fields = [
         'customer_name' => orderText($input, 'nama_pemesan', 120, 'Nama pemesan'),
         'customer_email' => $email,
+        'customer_phone' => $phoneNumber === '' ? null : $phoneNumber,
         'address' => orderText($input, 'alamat_lengkap', 1000, 'Alamat lengkap'),
         'latitude' => $latitude,
         'longitude' => $longitude,
@@ -104,7 +111,7 @@ function orderDraft(array $input, string $sessionToken, array $files = []): arra
 
 function existingOrder(PDO $pdo, array $draft): ?array
 {
-    $stmt = $pdo->prepare('SELECT id, order_no, estimated_total, customer_name, customer_email, address,
+    $stmt = $pdo->prepare('SELECT id, order_no, estimated_total, customer_name, customer_email, customer_phone, address,
         latitude, longitude, scheduled_at, fulfillment_method, payment_method, payment_timing, notes
         FROM orders WHERE idempotency_key = ?');
     $stmt->execute([$draft['key']]);
@@ -240,6 +247,9 @@ function saveOrder(PDO $pdo, array $draft): array
     if ($existing !== null) {
         return $existing;
     }
+    if ($draft['fields']['customer_phone'] === null) {
+        throw new DomainException('Masukkan nomor telepon pemesan.', 422);
+    }
     $proof = $draft['proof'] ?? null;
     if (requiresOrderPaymentProof($draft['fields']) && $proof === null) {
         throw new DomainException('Unggah foto bukti pembayaran QRIS saat pengajuan.', 422);
@@ -297,9 +307,9 @@ function saveOrder(PDO $pdo, array $draft): array
         }
         $kind = $intraday ? 'intraday' : 'scheduled';
         $number = 'PSN-' . $now->format('Ymd') . '-' . strtoupper(bin2hex(random_bytes(8)));
-        $header = $pdo->prepare("INSERT INTO orders (customer_name, customer_email, address, latitude, longitude,
+        $header = $pdo->prepare("INSERT INTO orders (customer_name, customer_email, customer_phone, address, latitude, longitude,
             scheduled_at, fulfillment_method, payment_method, payment_timing, notes, order_no, order_placed_at, order_kind,
-            estimated_total, idempotency_key, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'submitted')");
+            estimated_total, idempotency_key, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'submitted')");
         $estimatedTotal = decimalMoney($total);
         $header->execute([...array_values($draft['fields']), $number,
             $now->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s'), $kind, $estimatedTotal, $draft['key']]);

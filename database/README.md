@@ -5,7 +5,8 @@ Fase 7A mengaktifkan login dan hak akses. Fase 7B mengintegrasikan katalog dan s
 ## XAMPP
 
 - Gunakan PHP 8.2+ dengan `pdo_mysql`, InnoDB, dan Apache dengan `mod_rewrite` serta `AllowOverride All` untuk direktori proyek. Kombinasi yang diuji adalah PHP 8.5 dan MariaDB 10.11 bawaan XAMPP. DDL ditulis menggunakan sintaks yang juga tersedia di MySQL 8.0.16+, tetapi server MySQL Oracle belum diuji.
-- Impor [schema.sql](schema.sql) ke database kosong yang sudah dipilih, misalnya `berkat_ikhtiar`. DDL membuat struktur tanpa akun atau seed demo. Gunakan database uji terpisah saat mengulang pengujian atau meninjau perubahan skema.
+- Buat dan pilih database kosong di phpMyAdmin, lalu impor [schema.sql](schema.sql) **satu kali**. File ini memuat seluruh struktur final, termasuk hasil migrasi 002–009, tanpa data awal. Lanjutkan dengan konfigurasi dan pembuatan akun awal di bawah.
+- Folder [migrations/](migrations/) menjadi arsip sementara untuk upgrade bertahap atau pemeriksaan riwayat skema. Untuk database lama yang berisi data, identifikasi migrasi yang sudah diterapkan dan uji upgrade pada salinan. Impor skema final hanya untuk database kosong.
 - Salin [config.example.php](config.example.php) menjadi `config.php` di root proyek, misalnya `C:/xampp/htdocs/skripsi-adesty/config.php`, lalu isi konfigurasi MySQL lokal. Web dan CLI memakai file ini. Untuk pengujian, `BERKAT_CONFIG_FILE` dapat menunjuk ke file alternatif di luar document root. Jika proyek dipindahkan lewat ZIP, sertakan `config.php` secara lokal karena file ini diabaikan Git.
 - Akun database memerlukan `SELECT` pada `users` dan `SELECT, INSERT, UPDATE` pada `auth_login_attempts` untuk login. Jika memakai CLI pembuatan akun, akun yang dipakai CLI juga memerlukan `INSERT` pada `users`.
 - Bootstrap mengatur zona waktu PHP ke `Asia/Makassar` dan koneksi basis data ke UTC. Kolom `DATETIME` menggunakan UTC, sementara `stock_date` menggunakan tanggal bisnis WITA.
@@ -26,15 +27,15 @@ Fase 7A mengaktifkan login dan hak akses. Fase 7B mengintegrasikan katalog dan s
 
 ## Antrean email (Fase 8B)
 
-- [Migrasi 007](migrations/007_email_outbox.sql) membuat tabel `email_outbox`. Terapkan sekali pada skema aplikasi saat siap mengaktifkan antrean. Akun aplikasi memerlukan `SELECT`, `INSERT`, dan `UPDATE` pada tabel ini.
+- Akun aplikasi memerlukan `SELECT`, `INSERT`, dan `UPDATE` pada tabel `email_outbox`.
 - Panggil `queueOrderEmail()` dengan ID pesanan, jenis notifikasi, penerima, dan isi pesan dalam transaksi pesanan. Gunakan ID antrean yang dikembalikan untuk memanggil `syncOrderEmail()` sesudah commit. Untuk identitas yang sama, antrean memakai isi pesan pertama.
 - Jalankan `php bin/sync-email.php` dari root proyek. Satu pemanggilan memproses maksimal 10 event yang jatuh tempo. Event gagal dicoba kembali setelah lima menit, dengan batas lima percobaan total.
 - Jika proses berhenti saat mengirim, event dengan sisa percobaan dapat diproses kembali. Jika server SMTP sudah menerima pesan dan proses berhenti sebelum mencatat status `sent`, retry dapat mengirim salinan.
 
 ## Notifikasi pesanan untuk petugas (Fase 8C)
 
-- Terapkan migrasi 007 dan verifikasi bahwa akun aplikasi memiliki `SELECT`, `INSERT`, dan `UPDATE` pada `email_outbox` sebelum aktivasi. Jika antrean aktif dan penulisan event gagal, transaksi pesanan ikut di-rollback.
-- Isi `mail.owner_email` dan `mail.cashier_email` di `config.php` lokal, lalu verifikasi SMTP dengan CLI uji Fase 8A. Atur `mail.order_notifications_enabled` ke `true` setelah migrasi, izin, dan alamat siap. Pesanan terjadwal dikirim ke Pemilik dan pesanan hari yang sama dikirim ke Kasir. Jika alamat tujuan kosong atau tidak valid, pesanan tetap tersimpan dan pengiriman untuk role tersebut dilewati.
+- Verifikasi izin akun pada `email_outbox` sebelum aktivasi. Jika antrean aktif dan penulisan event gagal, transaksi pesanan ikut di-rollback.
+- Isi `mail.owner_email` dan `mail.cashier_email` di `config.php` lokal, lalu verifikasi SMTP dengan CLI uji Fase 8A. Atur `mail.order_notifications_enabled` ke `true` setelah izin dan alamat siap. Pesanan terjadwal dikirim ke Pemilik dan pesanan hari yang sama dikirim ke Kasir. Jika alamat tujuan kosong atau tidak valid, pesanan tetap tersimpan dan pengiriman untuk role tersebut dilewati.
 - Kegagalan SMTP setelah commit meninggalkan event di outbox. Jalankan `php bin/sync-email.php` untuk memproses retry yang sudah jatuh tempo.
 
 ## Notifikasi pesanan untuk pelanggan (Fase 8D)
@@ -44,11 +45,16 @@ Fase 7A mengaktifkan login dan hak akses. Fase 7B mengintegrasikan katalog dan s
 
 ## Bukti pembayaran QRIS pesanan
 
-- Impor sekali [migrasi 008](migrations/008_order_payment_proofs.sql) setelah migrasi 007. Beri akun runtime izin `SELECT, INSERT` pada `order_payment_proofs`. Pesanan lama tetap bisa diperiksa dan dikonfirmasi.
+- Beri akun runtime izin `SELECT, INSERT` pada `order_payment_proofs`. Pesanan lama tetap bisa diperiksa dan dikonfirmasi.
 - Aktifkan `file_uploads`, `fileinfo` dan `gd` di PHP Apache. Gunakan `upload_max_filesize` minimal `5M` dan `post_max_size` yang lebih besar, misalnya `8M`, agar berkas 5 MB beserta data formulir dapat diterima. Restart Apache setelah mengubah `php.ini`.
 - Akun Apache perlu akses tulis ke `C:/xampp/berkat-ikhtiar/order-payment-proofs` di luar `htdocs`. Cadangkan folder ini bersama database. Bukti POS tetap berada di folder yang sudah ada.
 - Bukti hanya wajib untuk pengajuan baru dengan QRIS dan pilihan Saat Pengajuan. Pengajuan mengikat hash gambar ke kunci draf. Bila perlu mencoba ulang setelah halaman error, pilih kembali gambar yang sama. Berkas dibersihkan pada rollback yang dapat dipastikan. Bila hasil commit belum diketahui, berkas dipertahankan agar bukti yang mungkin sudah tercatat tetap tersedia.
 - Pemilik melihat bukti pesanan terjadwal di Kelola Pesanan. Kasir melihat bukti intraday di Pesanan Hari Ini. Tombol Konfirmasi Pembayaran tetap mencatat pembayaran secara manual.
+
+## Nomor telepon pemesan
+
+- Jika akses dibatasi per kolom, akun runtime perlu `SELECT` dan `INSERT` untuk `orders.customer_phone`.
+- Pesanan baru memerlukan nomor telepon. Pesanan lama tetap memiliki nilai `NULL` dan menampilkan **Belum tercatat** di detail. Jika kode aplikasi perlu dikembalikan ke versi sebelumnya, biarkan kolom tetap tersedia agar nomor yang sudah dicatat tersimpan.
 
 ## Akun awal
 
@@ -82,6 +88,8 @@ Buka `login/login.php`. URL lama `login/login.html` tetap dapat digunakan melalu
 | Katalog dan stok | `product_categories`, `products`, `daily_product_stocks`, `stock_adjustment_logs` | Dipakai pada Fase 7B |
 | Pesanan | `orders`, `order_items`, `order_status_logs`, `order_change_logs` | Fase 7D memakai tiga tabel pertama untuk pengajuan, snapshot item, dan peristiwa awal |
 | Penjualan | `sales_transactions`, `sales_transaction_items` | Transaksi langsung sejak Fase 7C dan pembayaran pesanan sejak Fase 7F |
+| Bukti pembayaran | `qris_payment_proofs`, `order_payment_proofs` | Bukti QRIS POS dan bukti QRIS pesanan |
+| Antrean integrasi | `google_sheets_sync_outbox`, `email_outbox` | Sinkronisasi penjualan dan notifikasi pesanan |
 
 - Fase 7E menerapkan kewenangan D-01 untuk pengambilan di toko. D-04, D-05 dan D-08 masih menentukan penanganan di luar jam operasional, pengantaran, serta perubahan rincian pesanan.
 - QRIS penjualan langsung dan pembayaran pesanan dikonfirmasi manual. D-02/D-03 menetapkan bahwa konfirmasi pembayaran mencatat penjualan pesanan satu kali.
@@ -92,7 +100,7 @@ Acuan teknis mencakup pengaturan cookie dan sesi PHP, hashing kata sandi, serta 
 
 ## Fase 7B
 
-- Pada database Fase 7A yang sudah ada, jalankan sekali [migrasi 002](migrations/002_product_offers_and_stock_audit.sql). Untuk instalasi baru, impor `schema.sql` dahulu dan lanjutkan ke migrasi. Migrasi mempertahankan baris lama. Kedua flag penawaran mulai dari 0 sehingga produk yang sudah ada menunggu klasifikasi eksplisit sebelum terbit.
+- Kedua flag penawaran mulai dari 0. Tentukan tipe Penjualan atau Pesanan agar produk tampil pada katalog yang sesuai.
 - Tambahkan izin runtime `SELECT, INSERT, UPDATE, DELETE` pada `product_categories`, `SELECT, INSERT, UPDATE` pada `products` dan `daily_product_stocks`, serta `INSERT` dan izin kolom `SELECT (stock_id, previous_quantity, new_quantity, reason)` pada `stock_adjustment_logs`. Kelola Produk membaca empat kolom audit tersebut untuk menghitung alokasi intraday ketika Jumlah diubah. Izin akun dan sesi Fase 7A tetap berlaku.
 - Pemilik bisa menonaktifkan produk dan mengaktifkannya kembali lewat Edit. Penghapusan kategori ditolak selama masih ada produk yang merujuknya.
 - Stok awal memakai tanggal WITA saat produk dibuat dan dicatat bersama produk serta log audit dalam satu transaksi. Sisa stok berkurang otomatis bersama transaksi POS Kasir. Lihat Fase 7I-B untuk pencatatan dan koreksi stok di Kelola Produk.
@@ -100,14 +108,14 @@ Acuan teknis mencakup pengaturan cookie dan sesi PHP, hashing kata sandi, serta 
 
 ## Fase 7C
 
-- POS memakai skema Fase 7A dan flag produk dari migrasi 002. Tambahkan izin runtime `SELECT, INSERT` pada `sales_transactions` dan `sales_transaction_items`. Izin baca produk dan baca/tulis stok dari Fase 7B tetap dipakai.
+- Beri akun runtime izin `SELECT, INSERT` pada `sales_transactions` dan `sales_transaction_items`. Izin baca produk dan baca/tulis stok dari Fase 7B tetap dipakai.
 - Kasir menjual produk aktif dengan sisa stok pada tanggal WITA berjalan. Header transaksi, snapshot item, dan pengurangan stok menjadi satu commit. Kunci idempotensi unik memastikan retry mengembalikan nomor transaksi yang sama. Payload berbeda untuk kunci yang sudah digunakan ditolak.
 - Untuk tunai, backend menyimpan nominal diterima dan kembalian. Untuk QRIS, kasir memeriksa pembayaran melalui sarana resmi toko dan mengonfirmasinya sebelum menyimpan. POS memakai QRIS resmi yang tersedia di toko. Kolom uang diterima dan kembalian tunai bernilai `NULL` untuk QRIS. Status `completed` berarti penjualan langsung telah tercatat.
 - `sold_at` disimpan dalam UTC. POS mengonversi awal dan akhir hari WITA ke UTC saat memilih transaksi dan mengubah jam kembali ke WITA untuk tampilan.
 
 ## Fase 7D
 
-- Skema dasar dan migrasi 002 sudah mencukupi. Tambahkan izin runtime `SELECT, INSERT` pada `orders` dan `order_items`, serta `INSERT` pada `order_status_logs`. Pembatas pengajuan memakai tabel counter `auth_login_attempts` yang sudah ada. Kunci pengajuan dan kunci login memiliki namespace berbeda.
+- Beri akun runtime izin `SELECT, INSERT` pada `orders` dan `order_items`, serta `INSERT` pada `order_status_logs`. Pembatas pengajuan memakai tabel counter `auth_login_attempts` yang sudah ada. Kunci pengajuan dan kunci login memiliki namespace berbeda.
 - Server menyimpan `order_placed_at` dan `scheduled_at` dalam UTC. Jadwal ditafsirkan dalam WITA. Tanggal yang sama masuk antrean Kasir hari berjalan, dan tanggal mendatang masuk antrean Pemilik menurut jadwal terdekat.
 - `submitted` berarti menunggu pemeriksaan toko. Header, snapshot item dan peristiwa awal disimpan dalam satu transaksi. Tunai dan QRIS disimpan sebagai pilihan metode untuk diperiksa. Pengajuan tidak memotong stok atau membuat penjualan POS.
 - Form membuka opsi Diambil di Toko. Diantar menunggu D-05. Alamat dan geotag wajib sesuai penanda pada desain form. Jadwal di luar jam biasa diterima sebagai permintaan untuk diperiksa, menunggu prosedur D-04.
@@ -121,7 +129,7 @@ Acuan teknis mencakup pengaturan cookie dan sesi PHP, hashing kata sandi, serta 
 
 ## Fase 7F
 
-- Jalankan sekali [migrasi 003](migrations/003_order_payments.sql) setelah skema dasar dan migrasi 002. Kedua kolom baru menerima `NULL`. Waktu bayar pesanan lama tetap belum tercatat, dan transaksi POS lama tetap berdiri sendiri. Tidak ada izin runtime tambahan.
+- `orders.payment_timing` menerima `NULL` untuk pesanan lama. `sales_transactions.order_id` menerima `NULL` untuk transaksi POS langsung.
 - Pelanggan memilih Tunai atau QRIS dan waktu yang diinginkan, yaitu pengajuan atau pengambilan. Petugas mencatat konfirmasi hanya setelah menerima pembayaran penuh. Untuk pesanan tunai, nominal yang disimpan sama dengan total dan kembalian nol. QRIS menyimpan kolom tunai sebagai `NULL`.
 - Status pembayaran berasal dari transaksi `completed` dengan `order_id` unik. `cashier_id` berisi akun petugas yang mengonfirmasi, termasuk Pemilik. `sold_at` berisi waktu konfirmasi UTC. Nilai penjualan dihitung dari harga dan jumlah snapshot di `order_items`. Transaksi dan rincian disimpan bersama. Perubahan rincian pada fase berikutnya harus mengambil lock pada pesanan yang sama.
 - POS menampilkan transaksi langsung dengan `order_id IS NULL`. Jika pembayaran pesanan lama pernah dicatat manual sebagai POS langsung, periksa riwayat itu sebelum mengonfirmasi pesanan melalui aplikasi.
@@ -136,18 +144,18 @@ Acuan teknis mencakup pengaturan cookie dan sesi PHP, hashing kata sandi, serta 
 
 ## Fase 7I-B
 
-- Jalankan sekali [migrasi 004](migrations/004_product_create_requests.sql) setelah migrasi 002 dan 003, sebelum memakai form Tambah Produk fase ini. Kolom kunci baru menerima `NULL` untuk produk lama. Indeks unik mencegah satu formulir membuat lebih dari satu produk dan tetap mendukung produk bernama sama. Izin runtime pada tabel `products` tetap sama.
+- Indeks unik pada `products.create_request_key` mencegah satu formulir membuat lebih dari satu produk dan tetap mendukung produk bernama sama. Kolom menerima `NULL` untuk produk lama.
 - Pada modal Edit Produk, Pemilik memilih tanggal WITA dan mengatur sisa stok produk Penjualan aktif. Pencatatan pertama menetapkan jumlah awal dan sisa. Koreksi berikutnya memperbarui sisa. Perubahan produk, perubahan stok, dan log penyesuaian disimpan dalam satu transaksi. Koreksi dari tampilan usang ditolak bila sisa telah berubah sejak stok dimuat.
 
 ## Fase 7J-A
 
-- Impor sekali [migrasi 005](migrations/005_qris_payment_proofs.sql) ke database yang sudah memakai migrasi 002–004. Akun runtime memerlukan izin `SELECT, INSERT` pada `qris_payment_proofs`. Migrasi tidak mengubah transaksi lama. Transaksi QRIS lama tidak memperoleh bukti secara retroaktif.
+- Akun runtime memerlukan izin `SELECT, INSERT` pada `qris_payment_proofs`. Transaksi QRIS lama tidak memperoleh bukti secara retroaktif.
 - Aktifkan `extension=gd` pada PHP Apache/XAMPP dan pastikan PHP menyediakan `fileinfo` serta dekoder JPG, PNG dan WebP. Batas request harus cukup untuk JSON berisi base64 foto 5 MiB, sekitar 7 MB. Aplikasi memerlukan akses baca/tulis pada `C:/xampp/berkat-ikhtiar/qris-payment-proofs` dan membuat direktori itu bila induknya dapat ditulis. Simpan cadangan direktori privat bersama database.
 - Bukti POS QRIS terikat satu-per-transaksi melalui primary key `sales_transaction_id`, dengan akun Kasir, waktu UTC, nama berkas acak, MIME dan hash. Logika retry membandingkan hash dan mengembalikan transaksi yang sama. Berkas dibersihkan ketika rollback dapat dipastikan. Jika status commit tidak diketahui, berkas dipertahankan agar transaksi yang mungkin sudah tercatat tetap memiliki fotonya.
 
 ## Fase 7L-B
 
-1. Saat pencatatan penjualan dijeda, impor sekali [migrasi 006](migrations/006_google_sheets_sync_outbox.sql) setelah migrasi 002–005 dan sebelum menjalankan kode fase ini. Migrasi mengantrekan transaksi lama berstatus `completed`. Berikan akun runtime izin `SELECT, INSERT, UPDATE` pada `google_sheets_sync_outbox`. Gunakan akun dan konfigurasi runtime yang sama untuk perintah sinkronisasi.
+1. Beri akun runtime izin `SELECT, INSERT, UPDATE` pada `google_sheets_sync_outbox`. Gunakan akun dan konfigurasi runtime yang sama untuk perintah sinkronisasi. Untuk upgrade database lama yang belum punya outbox, [migrasi 006 di arsip](migrations/006_google_sheets_sync_outbox.sql) juga mengantrekan transaksi lama berstatus `completed`.
 2. Tambahkan bagian `google_sheets` dari [struktur konfigurasi contoh](config.example.php) ke `config.php` di root proyek. Isi `web_app_url` dengan HTTPS Web App `/exec`, `spreadsheet_url` dengan URL dokumen, dan `SYNC_TOKEN` dengan nilai yang sama dengan Script Properties. Pengaturan berbagi spreadsheet sebaiknya **Restricted** dengan akun Pemilik diberi akses. Siapkan tiga tab laporan dan ikuti langkah Apps Script di bawah.
 3. Aktifkan ekstensi PHP `curl` untuk Apache dan CLI, dengan verifikasi sertifikat TLS aktif. Buka Laporan Penjualan sebagai Pemilik dan gunakan **Lihat Spreadsheet**. Verifikasi pengiriman pertama pada salinan spreadsheet dengan database sintetis agar ID dan data uji terpisah dari data toko.
 
