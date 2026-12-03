@@ -306,7 +306,7 @@ function saveOrder(PDO $pdo, array $draft): array
             throw new DomainException('Tanggal WITA sudah berganti. Periksa kembali jadwal dan stok pesanan.', 409);
         }
         $kind = $intraday ? 'intraday' : 'scheduled';
-        $number = 'PSN-' . $now->format('Ymd') . '-' . strtoupper(bin2hex(random_bytes(8)));
+        $number = allocateDailyNumber($pdo, $intraday ? 'PSN-H' : 'PSN-T', $now);
         $header = $pdo->prepare("INSERT INTO orders (customer_name, customer_email, customer_phone, address, latitude, longitude,
             scheduled_at, fulfillment_method, payment_method, payment_timing, notes, order_no, order_placed_at, order_kind,
             estimated_total, idempotency_key, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'submitted')");

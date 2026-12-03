@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/mail.php';
 require_once __DIR__ . '/order-email-template.php';
+require_once __DIR__ . '/order-invoice.php';
 
 const EMAIL_OUTBOX_MAX_ATTEMPTS = 5;
 const EMAIL_OUTBOX_RETRY_MINUTES = 5;
@@ -38,6 +39,28 @@ function emailOutboxReady(): bool
     return mailSmtpConfig() !== null
         && extension_loaded('openssl')
         && is_readable(dirname(__DIR__) . '/vendor/autoload.php');
+}
+
+function queueOrderInvoiceEmail(PDO $pdo, int|string $orderId): ?string
+{
+    $invoice = paidOrderInvoice($pdo, $orderId);
+    if ($invoice === null) {
+        throw new RuntimeException('Snapshot invoice untuk pembayaran tidak tersedia.');
+    }
+    $recipient = trim($invoice['customer_email']);
+    if (strlen($recipient) > 254 || !filter_var($recipient, FILTER_VALIDATE_EMAIL)) {
+        return null;
+    }
+    $title = 'Terima Kasih, Pembayaran Anda Telah Dikonfirmasi';
+    [$html, $text] = renderOrderEmail($title,
+        'Halo ' . $invoice['customer_name'] . ', terima kasih telah memesan di Toko Berkat Ikhtiar. Invoice lunas terlampir.', [
+            'Nomor pesanan' => $invoice['order_no'],
+            'Nomor transaksi' => $invoice['transaction_no'],
+            'Metode pembayaran' => $invoice['payment_method'] === 'qris' ? 'QRIS' : 'Tunai',
+            'Total dibayar' => rupiah($invoice['total']),
+        ], $invoice['items']);
+    return queueOrderEmail($pdo, $orderId, ORDER_INVOICE_EMAIL, $recipient,
+        $title . ' — ' . $invoice['order_no'], $html, $text);
 }
 
 function dueOrderEmailIds(PDO $pdo): array
@@ -93,14 +116,28 @@ function syncOrderEmail(PDO $pdo, int|string $id): ?bool
                 $email['html_body'] = orderEmailPaymentHtml($email['html_body'], $note);
                 $email['text_body'] .= "\n\n" . $note;
             }
-            $sent = sendBerkatEmail($email['recipient'], $email['subject'], $email['html_body'], $email['text_body']);
+            $attachment = null;
+            $errorCode = 'smtp_failed';
+            if ($email['notification_type'] === ORDER_INVOICE_EMAIL) {
+                try {
+                    $invoice = paidOrderInvoice($pdo, $email['order_id']);
+                    if ($invoice === null || trim($invoice['customer_email']) !== $email['recipient']) {
+                        throw new RuntimeException('Invoice tidak sesuai dengan penerima antrean.');
+                    }
+                    $attachment = orderInvoicePdf($invoice);
+                } catch (Throwable) {
+                    $errorCode = 'invoice_failed';
+                }
+            }
+            $sent = $errorCode !== 'invoice_failed'
+                && sendBerkatEmail($email['recipient'], $email['subject'], $email['html_body'], $email['text_body'], $attachment);
 
             $finish = $sent
                 ? "UPDATE email_outbox SET status = 'sent', sent_at = UTC_TIMESTAMP(),
                         next_attempt_at = NULL, last_error = NULL WHERE id = ?"
-                : "UPDATE email_outbox SET last_error = 'smtp_failed',
+                : "UPDATE email_outbox SET last_error = ?,
                         next_attempt_at = TIMESTAMPADD(MINUTE, ?, UTC_TIMESTAMP()) WHERE id = ?";
-            $pdo->prepare($finish)->execute($sent ? [$id] : [EMAIL_OUTBOX_RETRY_MINUTES, $id]);
+            $pdo->prepare($finish)->execute($sent ? [$id] : [$errorCode, EMAIL_OUTBOX_RETRY_MINUTES, $id]);
             return $sent;
         } finally {
             $pdo->prepare("DO RELEASE_LOCK($lockKey)")->execute([$id]);

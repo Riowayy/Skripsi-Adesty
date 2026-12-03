@@ -18,6 +18,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const action = modal.querySelector('[data-order-action]');
     const pay = modal.querySelector('[data-confirm-payment]');
     const viewProof = modal.querySelector('[data-view-payment-proof]');
+    const viewInvoice = modal.querySelector('[data-view-invoice]');
     const proofViewer = modal.querySelector('[data-payment-proof-viewer]');
     const proofImage = proofViewer?.querySelector('img');
     const proofMessage = proofViewer?.querySelector('[data-proof-message]');
@@ -140,6 +141,14 @@ document.addEventListener('DOMContentLoaded', () => {
             if (viewProof) {
                 viewProof.hidden = !order.payment_proof;
             }
+            if (data.has_invoice) {
+                url.searchParams.delete('detail');
+                url.searchParams.set('invoice', data.number);
+                viewInvoice.href = url;
+            } else {
+                viewInvoice.removeAttribute('href');
+            }
+            viewInvoice.hidden = !data.has_invoice;
             for (const field of modal.querySelectorAll('[data-order-field]')) {
                 field.textContent = data[field.dataset.orderField];
             }

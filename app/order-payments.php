@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/google-sheets-sync.php';
+require_once __DIR__ . '/transaction-numbers.php';
+require_once __DIR__ . '/email-outbox.php';
 
 function canConfirmOrderPayment(array $order): bool
 {
@@ -47,13 +49,14 @@ function confirmOrderPayment(string $kind, int $actor, array $input): void
         }
         $method = $order['payment_method'];
         $cash = $method === 'cash';
-        $transactionNo = 'TRX-' . date('Ymd') . '-' . strtoupper(bin2hex(random_bytes(8)));
+        $now = new DateTimeImmutable('now', new DateTimeZone('UTC'));
+        $transactionNo = allocateDailyNumber($pdo, $kind === 'intraday' ? 'TRX-H' : 'TRX-T', $now);
         $insert = $pdo->prepare("INSERT INTO sales_transactions
             (transaction_no, cashier_id, order_id, payment_method, total, amount_received, change_amount, sold_at, status, idempotency_key)
-            VALUES (?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), 'completed', ?)");
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'completed', ?)");
         $insert->execute([
             $transactionNo, $actor, $order['id'], $method, $total,
-            $cash ? $total : null, $cash ? '0.00' : null, 'order-payment:' . $order['id'],
+            $cash ? $total : null, $cash ? '0.00' : null, $now->format('Y-m-d H:i:s'), 'order-payment:' . $order['id'],
         ]);
         $copy = $pdo->prepare('INSERT INTO sales_transaction_items
             (sales_transaction_id, product_id, product_name_snapshot, unit_snapshot, unit_price, quantity, subtotal)
@@ -65,6 +68,7 @@ function confirmOrderPayment(string $kind, int $actor, array $input): void
             throw new RuntimeException('Jumlah rincian penjualan tidak cocok.');
         }
         queueGoogleSheetsSale($pdo, $saleId);
+        $emailId = queueOrderInvoiceEmail($pdo, $order['id']);
         $pdo->commit();
     } catch (Throwable $error) {
         if ($pdo->inTransaction()) {
@@ -73,4 +77,7 @@ function confirmOrderPayment(string $kind, int $actor, array $input): void
         throw $error;
     }
     syncGoogleSheetsSale($pdo, $saleId);
+    if ($emailId !== null) {
+        syncOrderEmail($pdo, $emailId);
+    }
 }

@@ -3,17 +3,13 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/qris-proof-image.php';
+require_once __DIR__ . '/transaction-numbers.php';
 
 const ORDER_PROOF_FOLDER = 'order-payment-proofs';
 const ORDER_PROOF_QUEUE_PATHS = [
     'owner' => 'dashboard%20owner/kelola_pesanan.php',
     'cashier' => 'kasir/pesanan_harian.php',
 ];
-
-function validOrderNumber(mixed $number): bool
-{
-    return is_string($number) && preg_match('/\APSN-\d{8}-[A-F0-9]{16}\z/', $number) === 1;
-}
 
 function requiresOrderPaymentProof(array $order): bool
 {

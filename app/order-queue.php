@@ -287,13 +287,20 @@ function loadOrderQueue(
     if ($actor !== null && isset($_GET['proof'])) {
         serveQueuedOrderProof($kind, $_GET['proof']);
     }
-    if (!isset($_GET['detail'])) {
+    $invoiceRequested = isset($_GET['invoice']);
+    if ($invoiceRequested) {
+        header('Cache-Control: private, no-store, max-age=0');
+    }
+    if (!$invoiceRequested && !isset($_GET['detail'])) {
         return orderQueue($kind, null, $history, $historyMonth);
     }
-    $number = $_GET['detail'];
+    $number = $invoiceRequested ? $_GET['invoice'] : $_GET['detail'];
     $order = validOrderNumber($number) ? (orderQueue($kind, $number, $history, $historyMonth)[0] ?? null) : null;
     if ($order === null || ($history && !orderHistoryMatches($order, $historySearch))) {
         rejectAuthRequest(404, 'Pengajuan tidak ditemukan.');
+    }
+    if ($invoiceRequested) {
+        serveOrderInvoice(paidOrderInvoice(database(), $order['id']), ($_GET['download'] ?? '') === '1');
     }
     $placed = orderLocalTime($order['order_placed_at']);
     $scheduled = orderLocalTime($order['scheduled_at']);
@@ -331,6 +338,7 @@ function loadOrderQueue(
         'payment' => $order['payment_method'] === 'cash' ? 'Tunai' : 'QRIS',
         'payment_timing' => orderPaymentTimingLabel($order['payment_timing'], $fulfillment),
         'payment_status' => orderPaymentStatusLabel($order['payment_sale']),
+        'has_invoice' => $order['payment_sale'] !== null && validTransactionNumber($order['payment_sale']),
         'payment_proof' => $hasProof,
         'payment_proof_status' => $hasProof && $order['payment_sale'] === null ? 'Bukti dikirim — Menunggu pemeriksaan' : '',
         'payment_receipt' => $order['payment_sale'] === null ? '' : $order['payment_sale'] . ' · '

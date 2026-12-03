@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/catalog-photos.php';
+require_once __DIR__ . '/transaction-numbers.php';
 
 const STOCK_MAX_QUANTITY = 4294967295;
 
@@ -204,13 +205,14 @@ function usedDailyStock(PDO $pdo, int $productId, string $date, int|string|null 
                     AND t.status = 'completed' AND t.order_id IS NULL), 0)
             + COALESCE((SELECT SUM(previous_quantity - new_quantity)
                 FROM stock_adjustment_logs
-                WHERE stock_id = ? AND reason REGEXP '^Konfirmasi pesanan intraday PSN-[0-9]{8}-[A-F0-9]{16}[.]$'
+                WHERE stock_id = ? AND reason REGEXP ?
                     AND previous_quantity > new_quantity), 0)");
         $query->execute([
             $productId,
             $start->setTimezone($utc)->format('Y-m-d H:i:s'),
             $start->modify('+1 day')->setTimezone($utc)->format('Y-m-d H:i:s'),
             $stockId,
+            '^Konfirmasi pesanan intraday ' . INTRADAY_ORDER_NUMBER_PATTERN . '[.]$',
         ]);
     } catch (PDOException $error) {
         if (in_array((int) ($error->errorInfo[1] ?? 0), [1142, 1143], true)) {

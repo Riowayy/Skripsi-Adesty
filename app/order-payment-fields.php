@@ -2,6 +2,8 @@
     <p>Waktu pembayaran <span class="font-semibold" data-order-field="payment_timing"></span></p>
     <p>Status pembayaran <span class="font-semibold" data-order-field="payment_status"></span></p>
     <p class="break-all" data-order-field="payment_receipt"></p>
+    <a class="rounded-lg border border-[#184C3A] px-3 py-2 font-semibold text-[#184C3A] hover:bg-[#EBF5F0] [&:not([hidden])]:inline-block"
+        data-view-invoice target="_blank" rel="noopener noreferrer" hidden>Lihat Invoice</a>
 <?php if ($actor ?? null): ?>
     <p class="font-semibold text-[#184C3A]" data-order-field="payment_proof_status"></p>
     <button class="rounded-lg border border-[#184C3A] px-3 py-2 font-semibold text-[#184C3A] hover:bg-[#EBF5F0]"

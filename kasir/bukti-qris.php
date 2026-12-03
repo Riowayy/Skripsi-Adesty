@@ -11,7 +11,7 @@ if (!in_array($_SERVER['REQUEST_METHOD'], ['GET', 'HEAD'], true)) {
     rejectAuthRequest(405, 'Metode permintaan tidak didukung.');
 }
 $number = $_GET['nomor'] ?? null;
-if (!is_string($number) || !preg_match('/\ATRX-\d{8}-[A-F0-9]{16}\z/', $number)) {
+if (!validTransactionNumber($number)) {
     rejectAuthRequest(404, 'Bukti QRIS tidak tersedia.');
 }
 session_write_close();

@@ -180,7 +180,7 @@ function posSaveSale(PDO $pdo, array $draft, int $cashier): array
         if ($draft['date'] !== $now->format('Y-m-d')) {
             throw new DomainException('Tanggal penjualan sudah berganti. Muat ulang halaman.', 409);
         }
-        $number = 'TRX-' . $now->format('Ymd') . '-' . strtoupper(bin2hex(random_bytes(8)));
+        $number = allocateDailyNumber($pdo, 'TRX-P', $now);
         $header = $pdo->prepare("INSERT INTO sales_transactions
             (transaction_no, cashier_id, payment_method, total, amount_received, change_amount, sold_at, status, idempotency_key)
             VALUES (?, ?, ?, ?, ?, ?, ?, 'completed', ?)");

@@ -5,8 +5,8 @@ Fase 7A mengaktifkan login dan hak akses. Fase 7B mengintegrasikan katalog dan s
 ## XAMPP
 
 - Gunakan PHP 8.2+ dengan `pdo_mysql`, InnoDB, dan Apache dengan `mod_rewrite` serta `AllowOverride All` untuk direktori proyek. Kombinasi yang diuji adalah PHP 8.5 dan MariaDB 10.11 bawaan XAMPP. DDL ditulis menggunakan sintaks yang juga tersedia di MySQL 8.0.16+, tetapi server MySQL Oracle belum diuji.
-- Buat dan pilih database kosong di phpMyAdmin, lalu impor [schema.sql](schema.sql) **satu kali**. File ini memuat seluruh struktur final, termasuk hasil migrasi 002–009, tanpa data awal. Lanjutkan dengan konfigurasi dan pembuatan akun awal di bawah.
-- Folder [migrations/](migrations/) menjadi arsip sementara untuk upgrade bertahap atau pemeriksaan riwayat skema. Untuk database lama yang berisi data, identifikasi migrasi yang sudah diterapkan dan uji upgrade pada salinan. Impor skema final hanya untuk database kosong.
+- Buat dan pilih database kosong di phpMyAdmin, lalu impor [schema.sql](schema.sql) **satu kali**. File ini memuat seluruh struktur final, termasuk hasil migrasi 002–010, tanpa data awal. Lanjutkan dengan konfigurasi dan pembuatan akun awal di bawah.
+- Migrasi 002–009 di folder [migrations/](migrations/) menjadi arsip untuk upgrade bertahap atau pemeriksaan riwayat skema. Untuk database lama yang berisi data, identifikasi migrasi yang sudah diterapkan dan uji upgrade pada salinan. Impor skema final hanya untuk database kosong.
 - Salin [config.example.php](config.example.php) menjadi `config.php` di root proyek, misalnya `C:/xampp/htdocs/skripsi-adesty/config.php`, lalu isi konfigurasi MySQL lokal. Web dan CLI memakai file ini. Untuk pengujian, `BERKAT_CONFIG_FILE` dapat menunjuk ke file alternatif di luar document root. Jika proyek dipindahkan lewat ZIP, sertakan `config.php` secara lokal karena file ini diabaikan Git.
 - Akun database memerlukan `SELECT` pada `users` dan `SELECT, INSERT, UPDATE` pada `auth_login_attempts` untuk login. Jika memakai CLI pembuatan akun, akun yang dipakai CLI juga memerlukan `INSERT` pada `users`.
 - Bootstrap mengatur zona waktu PHP ke `Asia/Makassar` dan koneksi basis data ke UTC. Kolom `DATETIME` menggunakan UTC, sementara `stock_date` menggunakan tanggal bisnis WITA.
@@ -55,6 +55,18 @@ Fase 7A mengaktifkan login dan hak akses. Fase 7B mengintegrasikan katalog dan s
 
 - Jika akses dibatasi per kolom, akun runtime perlu `SELECT` dan `INSERT` untuk `orders.customer_phone`.
 - Pesanan baru memerlukan nomor telepon. Pesanan lama tetap memiliki nilai `NULL` dan menampilkan **Belum tercatat** di detail. Jika kode aplikasi perlu dikembalikan ke versi sebelumnya, biarkan kolom tetap tersedia agar nomor yang sudah dicatat tersimpan.
+
+## Nomor urut harian
+
+- Database yang sudah memakai struktur 002–009 cukup menerapkan [migrasi 010](migrations/010_daily_number_counters.sql) sekali sebelum memakai kode baru. Instalasi baru mendapat tabel ini langsung dari `schema.sql`.
+- Beri akun runtime izin `SELECT, INSERT, UPDATE` pada `daily_number_counters`. Akun yang mengimpor migrasi memerlukan izin `CREATE`.
+- Nomor `PSN-H`, `PSN-T`, `TRX-P`, `TRX-H`, dan `TRX-T` masing-masing dimulai dari `0001` untuk setiap tanggal WITA. PSN memakai tanggal pengajuan. TRX memakai tanggal penjualan atau konfirmasi pembayaran. Batasnya 9.999 nomor per jenis per hari. Nomor lama tetap tersedia dan tidak memakai jatah urutan baru.
+
+## Invoice pesanan
+
+- Jalankan `composer install` dengan PHP XAMPP untuk memasang Dompdf. Invoice memakai tabel pembayaran dan antrean email yang sudah ada, termasuk `email_outbox` dari migrasi 007. Akun runtime perlu izin baca penjualan dan rincian serta izin antrean email yang dijelaskan di atas.
+- Konfirmasi pembayaran pesanan mengantrekan satu email invoice untuk alamat pelanggan yang valid. PDF dilampirkan ketika SMTP siap. Gunakan `php bin/sync-email.php` untuk mencoba ulang event yang jatuh tempo. Kegagalan PDF atau SMTP setelah commit tidak membatalkan pembayaran. Konfirmasi ulang tidak menambah event. Transaksi lama yang sudah dibayar dapat dilihat melalui detail yang berwenang tanpa pengiriman email retroaktif.
+- Invoice memakai snapshot item penjualan dan identitas serta jadwal pesanan saat ini, yang tetap sejak pengajuan dalam alur aplikasi. Jika pengeditan identitas atau jadwal setelah pembayaran ditambahkan, pertahankan nilai asli untuk penerbitan ulang invoice.
 
 ## Akun awal
 

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/qris-proof-image.php';
+require_once __DIR__ . '/transaction-numbers.php';
 
 const QRIS_PROOF_MAX_BASE64 = 6_990_508;
 

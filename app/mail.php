@@ -35,7 +35,8 @@ function mailSmtpConfig(): ?array
     return $mail;
 }
 
-function sendBerkatEmail(string $recipient, string $subject, string $html, string $plainText): bool
+/** @param array{filename: string, bytes: string}|null $pdf */
+function sendBerkatEmail(string $recipient, string $subject, string $html, string $plainText, ?array $pdf = null): bool
 {
     $config = mailSmtpConfig();
     $autoload = dirname(__DIR__) . '/vendor/autoload.php';
@@ -63,6 +64,9 @@ function sendBerkatEmail(string $recipient, string $subject, string $html, strin
         $mail->Subject = $subject;
         $mail->Body = $html;
         $mail->AltBody = $plainText;
+        if ($pdf !== null) {
+            $mail->addStringAttachment($pdf['bytes'], $pdf['filename'], PHPMailer::ENCODING_BASE64, 'application/pdf');
+        }
         return $mail->send();
     } catch (Throwable) {
         // SMTP exceptions can contain server replies and private addresses.
